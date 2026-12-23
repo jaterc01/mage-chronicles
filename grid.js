@@ -2,6 +2,17 @@
 export function stepTime(dx,dy,fast=false){
   return dx&&dy?(fast?400:500):(fast?300:350);
 }
+// The same pace for a stretch that starts or ends between two tiles.
+export function legTime(dx,dy,fast=false){
+  const a=Math.max(Math.abs(dx),Math.abs(dy)),b=Math.min(Math.abs(dx),Math.abs(dy));
+  return a?a*stepTime(1,0,fast)+b*(stepTime(1,1,fast)-stepTime(1,0,fast)):0;
+}
+// Where a walker is on its present leg. Before the leg starts it is still finishing the last one.
+export function legAt(leg,time){
+  if(time<leg.start&&leg.prev)return legAt(leg.prev,time);
+  const t=leg.end>leg.start?Math.max(0,Math.min(1,(time-leg.start)/(leg.end-leg.start))):1;
+  return {x:leg.x+(leg.tx-leg.x)*t,y:leg.y+(leg.ty-leg.y)*t};
+}
 const adjacent=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 export function legalStep(x,y,dx,dy,pass){
   return pass(x+dx,y+dy)&&(!dx||!dy||(pass(x+dx,y)&&pass(x,y+dy)));

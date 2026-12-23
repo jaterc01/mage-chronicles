@@ -1,4 +1,6 @@
 // Local saves contain the complete world, never a cloud key or a network session.
+import {legAt,legTime} from './grid.js';
+import {hasty} from './intent.js';
 const slot='mage.solo',id='solo';
 // Browsers may clear site data, so a hero can also travel as text.
 const mark='MAGE1.';
@@ -44,8 +46,40 @@ export class Solo {
     return saved;
   }
   backup(){return packHero(this.world.save(id))}
+  // Interrupt the present leg. The hero stays where it is drawn and belongs to the
+  // tile under its feet, so a release or a turn acts at once.
+  cut(time,keep,dir){
+    const w=this.world,p=this.player,leg=this.leg;
+    if(!leg||time>=leg.end)return;
+    const at=legAt(leg,time),here={x:p.x,y:p.y},under={x:Math.round(at.x),y:Math.round(at.y)};
+    let rest=Math.abs(at.x-p.x)<=.5&&Math.abs(at.y-p.y)<=.5;
+    if(!rest&&!keep&&w.route(p,under,false,true)){Object.assign(p,under);rest=true}
+    if(dir&&!w.route(p,{x:p.x+dir.dx,y:p.y+dir.dy},false,true)){Object.assign(p,here);return}
+    // When the other tile is taken, finish only as far as the near edge of this one.
+    const edge=k=>p[k]+Math.max(-.5,Math.min(.5,at[k]-p[k]));
+    const tx=rest?at.x:edge('x'),ty=rest?at.y:edge('y');
+    this.leg={...at,tx,ty,start:time,end:time+legTime(tx-at.x,ty-at.y,hasty(p,w.time))};
+    p.next=Math.max(w.time,this.leg.end-50,p.stagger||0);
+    // A spell cuts the leg between two ticks, and the next frame must show it.
+    if(this.shown)this.shown.leg=this.leg;
+  }
+  // Turn the tile the world just entered into a timed path from the drawn position.
+  follow(from){
+    const w=this.world,p=this.player;
+    if(p.warp!==from.warp||Math.max(Math.abs(p.x-from.x),Math.abs(p.y-from.y))>1){this.leg=null;return}
+    if(p.x===from.x&&p.y===from.y)return;
+    const last=this.leg,x=last?.tx??from.x,y=last?.ty??from.y;
+    const start=Math.max(w.time,last?.end||0);
+    if(last)last.prev=null;
+    this.leg={x,y,tx:p.x,ty:p.y,start,end:start+legTime(p.x-x,p.y-y,hasty(p,w.time)),prev:last};
+    // Enter the next tile one tick early, so legs join without a pause.
+    p.next=this.leg.end-50;
+  }
   command(c){
     const w=this.world,p=this.player;
+    if(c.type==='step'&&(this.walk?.dx!==c.dx||this.walk?.dy!==c.dy)||c.type==='move')this.turn=c.type==='step'?c:null;
+    if(c.type==='stop'){this.turn=null;this.halt=!!this.leg}
+    else if(c.type==='step'||c.type==='move')this.halt=false;
     if(c.type==='step'){
       if(this.walk?.dx!==c.dx||this.walk?.dy!==c.dy)this.assistAt=w.time+125;
       this.walk=c;
@@ -54,7 +88,8 @@ export class Solo {
     if(c.type==='stop'&&w.paths.get(id)?.step&&p.next<=w.time)return;
     const {casting,warp}=p;
     w.command(id,c);
-    if(p.warp!==warp||p.casting&&p.casting!==casting)this.walk=null;
+    if(p.warp!==warp){this.leg=null;this.walk=null}
+    if(p.casting&&p.casting!==casting){this.walk=this.turn=null;this.cut(w.time+this.elapsed,true)}
   }
   advance(ms,update){
     const w=this.world,p=this.player;
@@ -62,8 +97,13 @@ export class Solo {
     this.last=ms;
     while(this.elapsed>=50){
       this.elapsed-=50;
+      if(this.halt)this.cut(w.time+50,false);
+      else if(this.turn&&!p.casting)this.cut(w.time+50,false,this.turn);
+      this.halt=false;this.turn=null;
       if(this.walk&&!p.casting&&p.next<=w.time+50)this.command(this.walk);
+      const from={x:p.x,y:p.y,warp:p.warp};
       w.tick();
+      this.follow(from);
       update();
     }
     return w.time+this.elapsed;
@@ -71,6 +111,7 @@ export class Solo {
   snapshot(){
     const state=this.world.snapshot();
     state.players[0].next=this.player.next;
+    this.shown=Object.assign(state.players[0],{leg:this.leg});
     return {id,state,saved:this.saved};
   }
 }

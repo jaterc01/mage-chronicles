@@ -25,8 +25,6 @@ function weather(c,strength=1) {
     }
     g.putImageData(pixels,0,0)
   }
-  c.setTransform(1,0,0,1,0,0)
-  c.globalCompositeOperation='source-atop'
   c.globalAlpha=strength
   c.drawImage(grain,0,0)
   c.globalAlpha=1
@@ -61,6 +59,17 @@ function dyeFor(id, hash) {
 
 const pi=Math.PI
 function paint(c,kind,dye,role,angle,phase,idle,cast,attack,hurt) {
+  if(kind!=='npc'){
+    if(!paintGraveMonster._wired){
+      paintGraveMonster._wired=true
+      paintGraveMonster.onReady?.(()=>{
+        // Only monsters change their looks. Everybody else keeps the finished drawings.
+        for(const cache of [frames,strides])for(const key of cache.keys())
+          if(!/^(mage|npc)\//.test(key))cache.delete(key)
+      })
+    }
+    if(paintGraveMonster.atlas?.(c,kind,dye,role,angle,phase,idle,attack,hurt))return true
+  }
   const boss=kind==='boss', human=kind==='npc'
   const shop=role==='shop', smith=role==='smith', vault=role==='storage', oracle=role==='teleport'
   const pet=kind==='pet', bow=kind==='archer', feral=kind==='ghoul', corpse=kind==='zombie'
@@ -425,8 +434,12 @@ function paint(c,kind,dye,role,angle,phase,idle,cast,attack,hurt) {
   }
 }
 
-function finish(c,hit,strength) {
-  weather(c,strength)
+const varied=new Set(['skeleton','zombie','ghoul','slime'])
+export function finish(c,hit,strength) {
+  // Colour the figure only, never the clear space around it.
+  c.setTransform(1,0,0,1,0,0)
+  c.globalCompositeOperation='source-atop'
+  if(strength)weather(c,strength)
   if(hit){
     c.fillStyle=hit===2?'#fff7daba':'#ff654760'
     c.fillRect(0,0,c.canvas.width,c.canvas.height)
@@ -438,7 +451,8 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
   let hash=0
   for(const ch of String(actor.id))hash=(hash*31+ch.charCodeAt(0))>>>0
   const dye=kind==='mage'?dyeFor(actor.id,hash):kind==='pet'?2:kind==='archer'?1:
-    [1,2,3,4][roles.indexOf(role)]??0
+    // A pack of the same monster comes in three shades.
+    varied.has(kind)&&!role?hash%3:[1,2,3,4][roles.indexOf(role)]??0
   const direction=(Math.round(angle*4/pi)%8+8)%8
   const flipped=direction>2&&direction<6
   const dir=flipped?(12-direction)%8:direction
@@ -454,9 +468,13 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
   const attack=pose.attack>0?Math.min(1,Math.max(1,Math.round(pose.attack*20))/20):0
   const hurt=pose.hurt>0?Math.min(1,Math.max(1,Math.round(pose.hurt*16))/16):0
   const hit=flash>.55?2:flash>0?1:0
-  const active=attack||hurt||cast
+  // charge runs 0 to 1 while a spell is prepared, release 0 to 1 after it leaves the staff.
+  const spell=kind==='mage'&&pose.spell?{skill:pose.spell.skill,
+    charge:Math.round(pose.spell.charge*10)/10,release:Math.round(pose.spell.release*14)/14}:null
+  const active=attack||hurt||cast||spell
   const blink=kind==='mage'&&!moving&&!active&&dir<3&&(ms+hash%4300)%4300<130
-  const key=[kind,role,dye,dir,moving?tick:idle+40,cast,hit,attack,hurt,blink,outfit].join('/')
+  const key=[kind,role,dye,dir,moving?tick:idle+40,cast,hit,attack,hurt,blink,outfit,
+    spell?spell.skill+spell.charge+':'+spell.release:''].join('/')
   const top=kind==='boss'?140:kind==='slime'?44:active?122:101
   const half=kind==='boss'?(active?119:59):kind==='slime'?36:active?88:kind==='archer'?60:kind==='ghoul'?59:kind==='zombie'?48:41
   const bottom=kind==='boss'?19:14
@@ -476,9 +494,10 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
     c.clearRect(0,0,w,h)
     c.setTransform(2,0,0,2,half*2,top*2)
     const phase=moving?tick*2*pi/steps:null
-    if(kind==='mage')paintMage(c,{dye,angle:dir*pi/4,phase,idle,cast,attack,hurt,gear,blink})
-    else paint(c,kind,dye,role,dir*pi/4,phase,idle,cast,attack,hurt)
-    finish(c,hit,kind==='mage'?.3:1)
+    if(kind==='mage')image.tip=paintMage(c,{dye,angle:dir*pi/4,phase,idle,cast,attack,hurt,gear,blink,spell})
+    // Painted sprites already have their texture. The grain is for drawn shapes only.
+    const sprite=kind!=='mage'&&paint(c,kind,dye,role,dir*pi/4,phase,idle,cast,attack,hurt)
+    finish(c,hit,kind==='mage'?.3:sprite?0:1)
   }else cache.delete(key)
   cache.set(key,image)
   const radius=kind==='boss'?33:kind==='slime'?26:21
@@ -496,4 +515,6 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
   if(flipped){ctx.save();ctx.scale(-1,1)}
   ctx.drawImage(image,-half,-top,half*2,top+bottom)
   if(flipped)ctx.restore()
+  // Where the staff crystal is now, so that spells can start there.
+  return image.tip&&{x:flipped?-image.tip.x:image.tip.x,y:image.tip.y}
 }

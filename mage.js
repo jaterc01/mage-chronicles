@@ -19,7 +19,7 @@ const looks=[
   {cloth:'#a26d34',hair:'#dfc282',skin:'#eab68e',eye:'#487c98',jewel:'#ffe79d',cut:'tousle'}
 ];
 
-export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
+export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink,spell}){
   const look=looks[dye]||looks[0];
   const skin=tone(look.skin),hair=tone(look.hair),jewel=look.jewel;
   const royal=gear?.robe==='royal',robed=royal||gear?.robe==='robe',cloak=gear?.cape==='cape';
@@ -27,14 +27,22 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
   const lining=tone(cloak?'#8f293d':blend(look.cloth,'#1a1424',.32));
   const hooded=look.cut==='hood'&&!gear?.hat;
 
-  const kine=mageKinematics({angle,phase,idle,cast,attack,hurt});
+  const kine=mageKinematics({angle,phase,idle,cast,attack,hurt,spell});
   const {
     front,side,back,profile,quarter,walking,
     step,pass,shoulderSwing,wristSwing,
     recoil,wind,strike,follow,channel,
     sway,lean,rise,tilt,chestY,shoulder,
-    trail,flutter,drag,capeBillow
+    trail,flutter,drag,capeBillow,sp
   }=kine;
+  const w=sp?sp.w:0;
+  const castLit=sp?sp.glow>.28:cast>0;
+  // Spell effects light the crystal themselves, in the colour of the spell.
+  const staffLit=!sp&&cast>0;
+  const origin=c.getTransform();
+  let tip=null;
+  // Character-local (forward, up, lateral) -> screen offset for the current view.
+  const proj=(fwd,up,lat)=>[side*fwd+front*lat,front*fwd*.72-up-side*lat*.42];
   c.lineJoin=c.lineCap='round';
 
   // Rigid parts are painted once per look at 2x (matching actors.js backing scale for
@@ -156,7 +164,7 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
   function leg({k,x,hip,knee,depth,lift,roll}){
     const pitch=roll*side,pivot=pitch>0?6:-3,y=depth-lift-pivot*Math.sin(pitch);
     const hipY=-39-rise-k*tilt*.5;
-    const joint=(hipY+depth)*.5-lift*.9+front*lift*.22,ankle=y-4;
+    const joint=(hipY+depth)*.5-lift*1.15+front*lift*.22,ankle=y-4;
     const trouser=tube([hip,hipY],[knee,joint],[x,ankle],4.5,3.6,2.5,MAT.dark,1.35);
     crease(trouser[5],1.4,MAT.dark,-1);crease(trouser[4],1,MAT.dark);
 
@@ -179,7 +187,7 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
       strokePts(c,[[q.x-q.w,q.y],[q.x,q.y+1.1],[q.x+q.w,q.y-.1]],bootHide.d,1.15);
       if(!back)oval(c,q.x+side*1.4,q.y+.7,booted?.9:.75,booted?.85:.75,booted?GOLD_BRIGHT:MAT.brass.l,booted?INK:null,.25);
     }
-    c.save();c.translate(x+pivot*(1-Math.cos(pitch)),y);c.rotate(pitch);
+    c.save();c.translate(x-pivot*(1-Math.cos(pitch)),y);c.rotate(pitch);
     if(!profile&&!quarter&&k<0)c.scale(-1,1);
     part('boot',[booted?1:0,profile?2:quarter?1:0,back?1:0],[-6,-8,16,12],boot,true);
     c.restore();
@@ -187,7 +195,7 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
 
   // ---- ROBE SKIRT & CAPE ----
   const feet=legs.map(l=>l.x),knees=legs.map(l=>l.knee-sway),robeHem=royal?-7.5:robed?-8.5:-15.5;
-  const hemY=robeHem-pass*pass*1.2+flutter*.6;
+  const hemY=robeHem-pass*pass*1.2+flutter*.6-(sp?sp.robeLift*w:0);
   const flare=lerp(royal?14.2:robed?13.6:11.6,royal?9.8:robed?9.4:8.2,side);
   const hemL=Math.min(-flare,Math.min(...feet)-3.8)+drag*.5;
   const hemR=Math.max(Math.max(flare,Math.max(...feet)+3.8)+drag*.35,Math.max(...knees)+side*4.6);
@@ -271,10 +279,10 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
     const wideBoost=cloak?2.2:0;
     const l=back?lerp(-15.5-wideBoost*.6,-13.0,side):-lerp(15.2+wideBoost,13.4+wideBoost*.5,side);
     const r=back?lerp(15.5+wideBoost*.6,8.8,side):lerp(14.6+wideBoost,6.8,side);
-    const low=(cloak?-5.2:-10.8)+flutter*.85;
-    const pull=drag*1.25;
+    const low=(cloak?-5.2:-10.8)+flutter*.85-(sp?sp.capeLift*w:0);
+    const pull=drag*1.25+(walking?trail*1.2:0);
     const neck=lerp(7.8,5.2,side);
-    const flareOut=capeBillow*.55;
+    const flareOut=capeBillow*.55+(sp?sp.capeBlow*.16*w:0);
 
     c.beginPath();
     c.moveTo(lean+neck,shoulder-1);
@@ -328,7 +336,9 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
 
   // ---- TORSO, BELT, AMULET ----
   function chest(draw){
-    c.save();c.translate(0,-40);c.transform(1,tilt/22,-lean/22,1-chestY/22,0,0);c.translate(0,40);draw();c.restore();
+    c.save();c.translate(0,-40);
+    c.transform(1,tilt/22+(sp?sp.twist*.12*w:0),-lean/22,1-chestY/22,0,0);
+    c.translate(0,40);draw();c.restore();
   }
 
   function torso(){
@@ -479,8 +489,8 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
   const wide=lerp(9.2,1.8,smooth(side*side));
   function arm(k){
     const armed=k===1;
-    const x=k*(wide-side*shoulderSwing*1.4)+lean,y=shoulder+k*tilt*(1-.5*side)+.8;
-    const swing=-k*wristSwing*(armed?5.5:9)*(1-channel)*(1-wind-strike),ext=side+.32*(1-side);
+    const x=k*(wide-side*shoulderSwing*1.4)*(1-w)+lean,y=shoulder+k*tilt*(1-.5*side)+.8;
+    const swing=-k*wristSwing*(armed?5.5:9)*(1-channel)*(1-wind-strike)*(1-w),ext=side+.32*(1-side);
     let hand=x+k*(armed?5:4.4)*(1-.4*side)+side*(armed?10:3)+side*swing;
     let level=y+(armed?18:26)+front*swing*.55-swing*swing*.034;
     if(armed){
@@ -490,10 +500,15 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
       hand+=ext*(wind*10-strike*9+channel*22.5)-recoil*7;
       level-=wind*11+strike*5+channel*(30.5-front*6)+recoil*13;
     }
-    const elbow=(x+hand)*.5+k*(3.2+wind*2)*(1-.6*side)-side*4;
-    const bend=(level+y)*.5+Math.max(1,7-Math.abs(level-y)*.22)-recoil*2;
+    const flare=sp?sp.sleeveFlare*w:0;
+    if(sp){
+      const p=proj(...(armed?sp.staffHand:sp.freeHand));
+      hand=lerp(hand,x+p[0],w);level=lerp(level,y+p[1],w);
+    }
+    const elbow=(x+hand)*.5+k*(3.2+wind*2+flare*.6)*(1-.6*side)-side*4;
+    const bend=(level+y)*.5+Math.max(1,7-Math.abs(level-y)*.22)-recoil*2+flare*.8;
     const aim=Math.atan2(level-bend,hand-elbow),wx=Math.cos(aim),wy=Math.sin(aim);
-    const sleeve=tube([x,y],[elbow,bend],[hand-wx*(robed?1.2:2),level-wy*(robed?1.2:2)],4.55,robed?4.4:3.75,robed?5.9:3.0,cloth);
+    const sleeve=tube([x,y],[elbow,bend],[hand-wx*(robed?1.2:2),level-wy*(robed?1.2:2)],4.55+flare*.3,robed?4.4+flare*.3:3.75+flare*.3,robed?5.9:3.0,cloth,1.7+flare*.22);
     crease(sleeve[4],1.7,cloth,k);crease(sleeve[5],1.3,cloth,k);crease(sleeve[2],1.5,cloth,-k);
 
     const e=sleeve[10];
@@ -504,19 +519,26 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
     c.save();c.translate(hand,level);
     if(armed){
       const arc=1.24+front*(1.04-.66*side);
-      const turn=.09+side*.1+step*.07+pass*.11+channel*.34-wind*1.20+strike*arc+follow*.58-recoil*.52;
+      let turn=.09+side*.1+step*.07+pass*.11+channel*.34-wind*1.20+strike*arc+follow*.58-recoil*.52;
+      if(sp){
+        const tip=proj(sp.staffTip[0],sp.staffTip[1],0);
+        if(Math.hypot(tip[0],tip[1])>.3)turn=lerp(turn,Math.atan2(tip[1],tip[0])+Math.PI/2,w);
+      }
       c.save();c.rotate(turn);
       gripBack();
-      part('staff',[gear?.weapon,cast>0],[-16,-50,32,96],()=>drawStaff(c,{weapon:gear?.weapon,cast:cast>0,jewel}),true);
+      part('staff',[gear?.weapon,staffLit],[-16,-50,32,96],()=>drawStaff(c,{weapon:gear?.weapon,cast:staffLit,jewel}),true);
       gripFront();
+      // The spell effects start at the crystal, wherever the pose has put it.
+      const m=c.getTransform(),scale=Math.hypot(origin.a,origin.b);
+      tip={x:(m.e-m.c*33.4-origin.e)/scale,y:(m.f-m.d*33.4-origin.f)/scale};
       c.restore();
     }else{
       c.save();c.rotate(aim-Math.PI/2);
-      openHand(k,channel>.2);
+      openHand(k,sp?sp.freeOpen>.45:channel>.2);
       c.restore();
       if(channel>.05){
         // Channeling arcane sigil burst around casting hand
-        glow(c,wx*5,wy*5-1,9.5*channel,jewel);
+        glow(c,wx*5,wy*5-1,9.5*channel,sp?sp.color:jewel);
         oval(c,wx*5,wy*5-1,4.6*channel,4.6*channel,null,'#fff8dfcc',.6);
       }
     }
@@ -524,9 +546,9 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
   }
 
   // ---- HEAD: SCULPTED FACE, EXPRESSIONS, 5 HAIRSTYLES, DEEP MAGE HOOD, HEADWEAR ----
-  const eyesShut=blink||recoil>.45;
-  const shout=strike>.3||recoil>.45||channel>.6;
-  const fierce=wind+strike>.4;
+  const eyesShut=blink||recoil>.45||(sp&&sp.s>.62);
+  const shout=strike>.3||recoil>.45||(sp?sp.s>.42||sp.glow>.85:channel>.6);
+  const fierce=wind+strike>.4||(sp&&(sp.s>.25||sp.a>.45));
 
   function eye(x,y,w,lookX){
     if(eyesShut){
@@ -777,8 +799,9 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
   }
 
   function headPose(fn){
-    c.save();c.translate(lean+side*(strike-recoil*3)+side*.8,shoulder-3.6);
-    c.rotate(side*(wind*.14+strike*.15-recoil*.52)+tilt*.03+(walking?0:idle*.012));
+    c.save();
+    c.translate(lean+side*(strike-recoil*3)+side*.8+(sp?sp.twist*2.4*w:0),shoulder-3.6);
+    c.rotate(side*(wind*.14+strike*.15-recoil*.52)+tilt*.03+(walking?0:idle*.012)+(sp?sp.headPitch*.045*w:0));
     fn();c.restore();
   }
 
@@ -841,10 +864,10 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
     if(!gear?.shield)return;
     const tx=(back?6.5:-9.2)*(1-.55*side)-side*2,ty=-33+Math.abs(trail);
     c.save();c.translate(tx+sway,ty);c.rotate(.1+trail*.09);
-    part('tome',[channel>.1?1:0],[-8,-11,16,20],()=>drawTomeLocal(c,{cast:channel>.1}),true);
+    part('tome',[castLit?1:0],[-8,-11,16,20],()=>drawTomeLocal(c,{cast:castLit}),true);
     c.restore();
   }
-  const raised=!back&&!profile&&(channel>.1||wind+strike>.25);
+  const raised=!back&&!profile&&(sp?['turn','heal','summon'].includes(sp.skill):channel>.1||wind+strike>.25);
   if(!back)cape();
   c.save();c.translate(sway,-rise);lapel();c.restore();
   for(const l of legs)leg(l);
@@ -867,4 +890,5 @@ export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink}){
   if(raised)arm(-1);
   if(profile)looseHair();
   head();
+  return tip;
 }

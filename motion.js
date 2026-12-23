@@ -1,4 +1,4 @@
-import {routeStep,steerStep,stepTime} from './grid.js';
+import {legAt,routeStep,steerStep,stepTime} from './grid.js';
 
 // Client positions are display-only. Each frame spends its remaining time on the next stride.
 export class Motion {
@@ -11,10 +11,6 @@ export class Motion {
     const severe=this.pos&&Math.max(Math.abs(player.x-this.pos.x),Math.abs(player.y-this.pos.y))>12;
     if(joining||!this.pos||this.me.id!==player.id||this.me.warp!==player.warp||severe){
       this.pos={x:player.x,y:player.y};this.last=now;this.clear();this.impact=undefined;
-      this.stride=null;
-    }else if(player.next>now&&(player.x!==this.me.x||player.y!==this.me.y)){
-      // Only the local world supplies the exact end time of a legal stride.
-      this.stride={x:this.me.x,y:this.me.y,start:now,end:player.next};
     }
     if(this.dir&&this.me){
       const [dx,dy]=this.dir;
@@ -40,14 +36,8 @@ export class Motion {
     const p=this.pos,m=this.me;
     if(!p)return;
     if(localTime!==undefined){
-      // A release or turn changes the next command, never a stride already in progress.
-      const s=this.stride;
-      if(!s||localTime>=s.end){p.x=m.x;p.y=m.y;this.stride=null}
-      else{
-        const t=Math.max(0,(localTime-s.start)/(s.end-s.start));
-        p.x=s.x+(m.x-s.x)*t;p.y=s.y+(m.y-s.y)*t;
-      }
-      return p;
+      // The local world plans the whole path, so there is nothing to predict.
+      return Object.assign(p,m.leg?legAt(m.leg,localTime):{x:m.x,y:m.y});
     }
     let dt=Math.min(50,Math.max(0,now-this.last));this.last=now;
     if(now>=this.impact&&now<this.impact+100)return p;

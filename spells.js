@@ -1,0 +1,470 @@
+// Spell art. Film strips and ice come from art/fx; circles, glows and rays are painted once at start.
+// Everything is a pure function of time, so a slow frame never leaves a particle behind.
+const tau=Math.PI*2;
+const clamp=x=>Math.max(0,Math.min(1,x));
+const out=t=>1-(1-clamp(t))**3;
+const back=t=>{t=clamp(t)-1;return 1+2.7*t*t*t+1.7*t*t};
+const roll=n=>{n=Math.sin(n*127.1+11.7)*43758.5453;return n-Math.floor(n)};
+export const hue={fire:'#ff7a26',light:'#ffe28f',ice:'#6fd6ff',turn:'#ffd45b',heal:'#67f79d',summon:'#3fe6d6',
+  drain:'#58a8ff',level:'#ffdc70',hurt:'#ff5a4c',attack:'#ffe9c4',kill:'#b9d2ec',drink:'#ff8f7a',loot:'#ffe07a',ember:'#ff9b3d'};
+const strips={boom:[192,192,8,16],ball:[160,96,4,8],wisp:[64,128,8,8]};
+const ice={spike:[[0,0,192,256],[192,0,192,256],[384,0,192,256]],back:[0,256,256,288],front:[256,256,256,288],
+  shard:[[576,0,64,64],[640,0,64,64],[704,0,64,64],[768,0,64,64]],star:[576,64,192,192],feather:[768,64,64,192]};
+
+const art={},cache=new Map();
+let loading;
+export function loadArt(){
+  if(loading||typeof Image==='undefined')return;
+  loading=true;
+  for(const k of ['boom','ball','wisp','ice']){
+    const i=new Image();
+    i.src=new URL('./fx-'+k+'.webp',import.meta.url).href;
+    // Without the picture the glows below still tell the story.
+    i.decode().then(()=>createImageBitmap(i)).then(b=>{
+      art[k]=b;
+      if(k==='wisp')for(const c of ['heal','summon','turn','drain','ember','kill'])later(()=>wisps(c));
+    }).catch(()=>{});
+  }
+  // Paint the rest in small idle steps, so that the first spell does not stutter.
+  for(const k of Object.keys(figures))later(()=>circle(k));
+  for(const k of Object.keys(hue))later(()=>{glow(hue[k]);dot(hue[k])});
+  for(const k of ['fire','light','ice','heal','level','attack'])later(()=>ray(hue[k]));
+  for(const k of ['fire','light','turn','level','kill'])later(()=>shock(hue[k]));
+  for(const k of ['turn','level','heal','summon'])later(()=>shaft(hue[k]));
+  for(const paint of [scorch,cracks,rime])later(paint);
+}
+const queue=[];
+function later(paint){
+  queue.push(paint);
+  if(queue.length>1)return;
+  const next=()=>{queue[0]();queue.shift();if(queue.length)setTimeout(next,24)};
+  setTimeout(next,300);
+}
+function made(key,w,h,paint){
+  let i=cache.get(key);
+  if(!i){
+    i=document.createElement('canvas');i.width=w;i.height=h;
+    const c=i.getContext('2d');c.translate(w/2,h/2);paint(c,w,h);cache.set(key,i);
+  }
+  return i;
+}
+const glow=color=>made('glow'+color,96,96,c=>{
+  const g=c.createRadialGradient(0,0,0,0,0,48);
+  for(const [p,a] of [[0,'ff'],[.12,'d8'],[.3,'70'],[.55,'26'],[.8,'08'],[1,'00']])g.addColorStop(p,color+a);
+  c.fillStyle=g;c.fillRect(-48,-48,96,96);
+});
+const dot=color=>made('dot'+color,24,24,c=>{
+  const g=c.createRadialGradient(0,0,0,0,0,12);
+  g.addColorStop(0,'#fffdf2');g.addColorStop(.28,'#fff4cf');g.addColorStop(.45,color+'c0');g.addColorStop(1,color+'00');
+  c.fillStyle=g;c.fillRect(-12,-12,24,24);
+});
+// A comet pointing right. Its head is at the right end.
+const ray=color=>made('ray'+color,128,24,c=>{
+  for(const [h,a] of [[11,.28],[6,.5],[2.6,1]]){
+    const g=c.createLinearGradient(-64,0,60,0);
+    g.addColorStop(0,color+'00');g.addColorStop(.7,color+'90');g.addColorStop(.95,a===1?'#ffffff':color);g.addColorStop(1,color+'00');
+    c.globalAlpha=a;c.fillStyle=g;c.beginPath();c.moveTo(-64,0);c.quadraticCurveTo(30,-h,62,0);c.quadraticCurveTo(30,h,-64,0);c.fill();
+  }
+});
+const shock=color=>made('shock'+color,256,256,c=>{
+  const g=c.createRadialGradient(0,0,70,0,0,126);
+  g.addColorStop(0,color+'00');g.addColorStop(.55,color+'2e');g.addColorStop(.82,color+'c8');g.addColorStop(.88,'#fffbe8');g.addColorStop(.93,color+'90');g.addColorStop(1,color+'00');
+  c.fillStyle=g;c.fillRect(-128,-128,256,256);
+});
+const shaft=color=>made('shaft'+color,128,256,(c,w,h)=>{
+  const g=c.createLinearGradient(-64,0,64,0);
+  for(const [p,a] of [[0,'00'],[.18,'12'],[.34,'55'],[.44,'c0'],[.56,'c0'],[.66,'55'],[.82,'12'],[1,'00']])g.addColorStop(p,color+a);
+  c.fillStyle=g;c.fillRect(-64,-h/2,w,h);
+  const m=c.createLinearGradient(-22,0,22,0);
+  m.addColorStop(0,'#fffbe600');m.addColorStop(.5,'#fffdf4');m.addColorStop(1,'#fffbe600');
+  c.fillStyle=m;c.fillRect(-22,-h/2,44,h);
+  // Fade out toward the sky.
+  c.globalCompositeOperation='destination-in';
+  const v=c.createLinearGradient(0,-h/2,0,h/2);
+  v.addColorStop(0,'#0000');v.addColorStop(.45,'#000a');v.addColorStop(.92,'#000');v.addColorStop(1,'#0008');
+  c.fillStyle=v;c.fillRect(-64,-h/2,w,h);
+});
+// Each school has its own figure inside two rings of invented letters.
+const figures={fire:[3,1],light:[4,1],ice:[6,2],turn:[8,3],heal:[6,1],summon:[5,2],level:[8,3]};
+const circle=kind=>made('circle'+kind,320,320,c=>{
+  const color=hue[kind],[n,skip]=figures[kind];
+  c.strokeStyle=color;c.lineCap=c.lineJoin='round';
+  const stroke=(w,a,draw)=>{for(const [k,b] of [[4.5,.16],[2.2,.3],[1,1]]){c.lineWidth=w*k;c.globalAlpha=a*b;c.beginPath();draw();c.stroke()}};
+  const ring=(r,w,a=1)=>stroke(w,a,()=>c.arc(0,0,r,0,tau));
+  ring(150,2.6);ring(143,1,.7);ring(114,2);ring(108,.8,.6);ring(46,1.6);
+  stroke(1.8,1,()=>{for(let s=0;s<skip&&s<n;s++)for(let i=0;i<=n;i++){
+    const a=((i*skip+s)%n)*tau/n-tau/4;c[i?'lineTo':'moveTo'](Math.cos(a)*107,Math.sin(a)*107);
+  }});
+  for(let i=0;i<n;i++){
+    const a=i*tau/n-tau/4;
+    stroke(1.6,1,()=>c.arc(Math.cos(a)*107,Math.sin(a)*107,9,0,tau));
+  }
+  // The letters are strokes between nine points, chosen by a fixed seed.
+  const letters=26;
+  for(let i=0;i<letters;i++){
+    c.save();c.rotate(i*tau/letters);c.translate(0,-128.5);
+    stroke(1.7,.95,()=>{
+      for(let j=0;j<3;j++){
+        const p=q=>[(Math.floor(roll(i*9+j*3+q+n*31)*3)-1)*5,(Math.floor(roll(i*7+j*5+q+n*17)*3)-1)*6];
+        c.moveTo(...p(0));c.lineTo(...p(1));
+      }
+    });
+    c.restore();
+  }
+  c.globalAlpha=.5;c.drawImage(glow(color),-60,-60,120,120);
+});
+const wisps=kind=>art.wisp&&made('wisp'+kind,512,128,(c,w,h)=>{
+  c.drawImage(art.wisp,-w/2,-h/2);
+  c.globalCompositeOperation='source-atop';
+  const g=c.createLinearGradient(0,-h/2,0,h/2);
+  g.addColorStop(0,hue[kind]);g.addColorStop(.6,hue[kind]);g.addColorStop(.86,'#fffdf0');
+  c.globalAlpha=.8;c.fillStyle=g;c.fillRect(-w/2,-h/2,w,h);
+});
+const scorch=()=>made('scorch',160,160,c=>{
+  for(let i=0;i<46;i++){
+    const a=i*2.4,r=roll(i)*46,s=14+roll(i+90)*26,g=c.createRadialGradient(0,0,0,0,0,s);
+    g.addColorStop(0,'#120a0670');g.addColorStop(1,'#120a0600');
+    c.save();c.translate(Math.cos(a)*r,Math.sin(a)*r);c.fillStyle=g;c.fillRect(-s,-s,s*2,s*2);c.restore();
+  }
+});
+const cracks=()=>made('cracks',160,160,c=>{
+  c.lineCap='round';
+  for(const [w,color] of [[6,'#ff541838'],[3,'#ff8a2c80'],[1.2,'#ffe49a']]){
+    c.strokeStyle=color;c.lineWidth=w;c.beginPath();
+    for(let i=0;i<9;i++){
+      let a=i*tau/9+roll(i)*.5,x=Math.cos(a)*8,y=Math.sin(a)*8;c.moveTo(x,y);
+      for(let j=0;j<4;j++){a+=(roll(i*5+j)-.5)*1.3;x+=Math.cos(a)*13;y+=Math.sin(a)*13;c.lineTo(x,y)}
+    }
+    c.stroke();
+  }
+});
+const rime=()=>made('rime',192,192,c=>{
+  const g=c.createRadialGradient(0,0,0,0,0,92);
+  g.addColorStop(0,'#dff6ffb8');g.addColorStop(.5,'#a7dcf580');g.addColorStop(1,'#8fd0f000');
+  c.fillStyle=g;c.fillRect(-96,-96,192,192);
+  c.lineCap='round';
+  const fern=(len,w,depth)=>{
+    c.lineWidth=w;c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke();
+    if(depth)for(let i=1;i<6;i++)for(const s of [-1,1]){
+      c.save();c.translate(len*i/6,0);c.rotate(s*1.02);fern(len*.3*(1-i/8),w*.6,depth-1);c.restore();
+    }
+  };
+  for(let i=0;i<9;i++){
+    c.save();c.rotate(i*tau/9+roll(i)*.4);c.strokeStyle=i%2?'#ffffffd0':'#d3f3ffc0';fern(52+roll(i+5)*34,1.7,2);c.restore();
+  }
+});
+
+let low=false;
+function put(c,image,x,y,w,h,alpha=1,turn=0,src){
+  if(!image||alpha<=.004)return;
+  c.save();c.translate(x,y);if(turn)c.rotate(turn);
+  c.globalAlpha*=Math.min(1,alpha);
+  if(src)c.drawImage(image,...src,-w/2,-h/2,w,h);
+  else c.drawImage(image,-w/2,-h/2,w,h);
+  c.restore();
+}
+const add=c=>{c.globalCompositeOperation='lighter'};
+const normal=c=>{c.globalCompositeOperation='source-over'};
+const orb=(c,x,y,r,color,alpha)=>put(c,glow(color),x,y,r*2,r*2,alpha);
+function film(c,name,t,x,y,w,alpha=1,turn=0,image=art[name]){
+  const [fw,fh,cols,count]=strips[name];
+  const i=Math.min(count-1,Math.floor(clamp(t)*count));
+  put(c,image,x,y,w,w*fh/fw,alpha,turn,[i%cols*fw,Math.floor(i/cols)*fh,fw,fh]);
+}
+const wisp=(c,kind,ms,seed,x,y,h,alpha,turn=0)=>
+  film(c,'wisp',((ms*.0011+roll(seed))%1),x,y-h*.4,h/2,alpha,turn,wisps(kind));
+const star=(c,x,y,size,alpha,turn=0)=>art.ice?put(c,art.ice,x,y,size,size,alpha,turn,ice.star):orb(c,x,y,size*.2,'#fff6d8',alpha);
+// Ground pictures are squashed to the 2:1 view.
+function flat(c,image,x,y,r,alpha,turn=0){
+  if(alpha<=.004)return;
+  c.save();c.translate(x,y);c.scale(1,.5);c.rotate(turn);c.globalAlpha*=Math.min(1,alpha);c.drawImage(image,-r,-r,r*2,r*2);c.restore();
+}
+// Sparks thrown from one point. They slow down in the air and fall.
+function sparks(c,t,n,x,y,{speed=70,fall=90,color,size=5,seed=0,rise=0,streak=false}){
+  if(low)n=Math.ceil(n/2);
+  const image=streak?ray(color):dot(color);
+  for(let i=0;i<n;i++){
+    const life=.55+.45*roll(seed+i*3.1),k=t/life;
+    if(k>=1)continue;
+    const a=i*2.4+roll(seed+i)*.9,v=speed*(.4+.6*roll(seed+i*7.7)),d=out(k)*v;
+    const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.75-rise*k+fall*k*k,s=size*(1-k*.7);
+    if(streak)put(c,image,px,py,s*7,s*1.3,1-k*k,Math.atan2(Math.sin(a)*.75*(1-k)*v+fall*k,Math.cos(a)*(1-k)*v));
+    else put(c,image,px,py,s,s,1-k*k);
+  }
+}
+function shards(c,t,n,x,y,{speed=62,seed=0,size=17}={}){
+  if(!art.ice)return sparks(c,t,n,x,y,{color:hue.ice,seed});
+  if(low)n=Math.ceil(n*.6);
+  for(let i=0;i<n;i++){
+    const a=i*2.4+seed,v=speed*(.45+.55*roll(seed+i)),k=clamp(t);
+    const px=x+Math.cos(a)*v*out(k),py=y+Math.sin(a)*v*.5*out(k)-34*Math.sin(Math.min(1,k*1.25)*Math.PI*.8)+52*k*k;
+    const s=size*(.55+.6*roll(seed+i*5));
+    put(c,art.ice,px,py,s,s,(1-k)*3,a+k*(roll(i)-.5)*14,ice.shard[i%4]);
+  }
+}
+// One spike, rooted at its foot, bursting up with a slight overshoot.
+function spike(c,x,y,h,grow,alpha,kind,flip){
+  if(!art.ice||grow<=0||alpha<=0)return;
+  const src=ice.spike[kind],w=h*.75,k=back(grow);
+  c.save();c.translate(x,y);c.scale(flip?-1:1,1);c.globalAlpha*=Math.min(1,alpha);
+  c.drawImage(art.ice,...src,-w/2*(.7+.3*k),-h*k*.83,w*(.7+.3*k),h*k);c.restore();
+}
+function motes(c,t,n,x,y,{color,width=26,height=90,seed=0,size=6,ms=0}){
+  if(low)n=Math.ceil(n/2);
+  for(let i=0;i<n;i++){
+    const k=(t*(1+roll(seed+i)*.7)+roll(seed+i*3))%1,a=i*2.4+ms*.0016+k*3;
+    put(c,dot(color),x+Math.cos(a)*width*(1-.35*k),y+Math.sin(a)*width*.3-k*height,size*(1-k*.5),size*(1-k*.5),Math.sin(k*Math.PI)*(1-t*t));
+  }
+}
+
+export const travel={fire:156,light:156,ice:156,drain:330};
+// How long each picture lasts after it lands.
+export const lasts={fire:760,light:340,ice:980,turn:1500,heal:1050,summon:1250,level:1500,drain:320,attack:260,hurt:280,kill:620,drink:760,loot:520,thaw:460,miss:0};
+export const marks={fire:2600,ice:2200};
+
+// Light gathering at the staff. (x,y) is the staff head.
+export function charge(c,skill,k,x,y,ms,quiet){
+  const color=hue[skill];if(!color)return;
+  const grow=out(k),pulse=1+.08*Math.sin(ms*.03);
+  add(c);
+  orb(c,x,y,(16+30*grow)*pulse,color,.5+.4*grow);
+  if(!quiet)for(let i=0,n=low?4:8;i<n;i++){
+    // Motes fall in along a spiral and speed up as the spell fills.
+    const p=(ms*.0028+i/n)%1,a=i*2.4+p*2.6,r=(1-p)*(30+12*roll(i));
+    put(c,dot(color),x+Math.cos(a)*r,y+Math.sin(a)*r*.8,5*p+1.5,5*p+1.5,p*k*1.4);
+  }
+  if(skill==='fire')wisp(c,'ember',ms*1.7,1,x,y+9,30+30*grow,.5+.5*grow);
+  else if(skill==='ice'&&art.ice){
+    normal(c);
+    for(let i=0;i<5;i++){
+      const a=i*tau/5+ms*.006,r=24-11*grow;
+      put(c,art.ice,x+Math.cos(a)*r,y+Math.sin(a)*r*.55,15*grow+4,15*grow+4,grow,a*.3+i,ice.shard[i%4]);
+    }
+    add(c);
+  }else if(skill==='summon')for(let i=0;i<3;i++){
+    const a=i*tau/3+ms*.005;wisp(c,'summon',ms,i,x+Math.cos(a)*13,y+Math.sin(a)*6+6,26+12*grow,.75*grow);
+  }
+  if(!quiet&&skill!=='summon')star(c,x,y,(26+(skill==='light'||skill==='turn'?64:34)*grow)*pulse,.35+.6*grow,ms*.0012);
+}
+export function chargeGround(c,skill,k,release,x,y,ms){
+  const kind=figures[skill]?skill:'light',r=(skill==='turn'||skill==='summon'?44:34)*(.55+.45*out(k*1.5)+release*.5);
+  add(c);
+  flat(c,glow(hue[kind]),x,y,r*1.7,.34*k*(1-release));
+  flat(c,circle(kind),x,y,r,Math.min(1,k*2.4)*(1-release)**1.5,ms*.0011);
+}
+
+// Under the actors. a is the time since the spell left the staff, b since it landed.
+export function ground(c,f,from,at,a,b,ms,quiet){
+  const {type,seed}=f,{x,y}=at;
+  add(c);
+  if(b<0){
+    if(type==='ice'){
+      // Ice breaks through the soil along the way to the target.
+      normal(c);
+      for(let i=1;i<5;i++){
+        const p=i/5.2,g=(a-p*140)/90;
+        spike(c,from.x+(x-from.x)*p+(i%2?5:-5),from.y+(y-from.y)*p,25+i*4,g,1,i%3,i%2);
+      }
+    }else if(type==='fire'||type==='light'){
+      const p=a/f.delay;
+      flat(c,glow(hue[type]),from.x+(x-from.x)*p,from.y+(y-from.y)*p,type==='fire'?62:40,.4);
+    }
+    return;
+  }
+  const t=clamp(b/f.duration),flash=1-clamp(b/260);
+  switch(type){
+    case 'fire':
+      flat(c,glow(hue.fire),x,y,125,.75*(1-clamp(b/520)));
+      if(!quiet)flat(c,shock(hue.fire),x,y,18+92*out(b/340),.85*(1-clamp(b/340)));
+      break;
+    case 'light':flat(c,glow(hue.light),x,y,64,.6*flash);break;
+    case 'ice':{
+      flat(c,glow(hue.ice),x,y,96,.55*(1-t));
+      normal(c);
+      for(let i=1;i<5;i++){
+        const p=i/5.2;spike(c,from.x+(x-from.x)*p+(i%2?5:-5),from.y+(y-from.y)*p,25+i*4,1,1-(b-160)/170,i%3,i%2);
+      }
+      if(!f.held)for(let i=0;i<3;i++)
+        spike(c,x+[-23,3,25][i],y+[-7,-13,-6][i],[58,76,62][i],(b-i*22)/110,(560-b)/70,i,i===2);
+      break;
+    }
+    case 'turn':
+      flat(c,glow(hue.turn),x,y,135,.6*Math.sin(Math.PI*clamp(t*1.25)));
+      flat(c,circle('turn'),x,y,74*out(b/240),1-clamp((t-.55)/.45),b*.0009);
+      if(!quiet)flat(c,shock(hue.turn),x,y,20+110*out(b/460),.7*(1-clamp(b/460)));
+      break;
+    case 'heal':
+      flat(c,glow(hue.heal),x,y,72,.5*(1-t));
+      flat(c,circle('heal'),x,y,38+10*out(t*2),.9*(1-t*t),-b*.0012);
+      break;
+    case 'summon':
+      flat(c,glow(hue.summon),x,y,96,.6*(1-t));
+      flat(c,circle('summon'),x,y,62*out(b/260),1-clamp((t-.6)/.4),b*.0014);
+      break;
+    case 'level':
+      flat(c,glow(hue.level),x,y,120,.6*(1-t));
+      flat(c,circle('level'),x,y,64*out(b/300),1-clamp((t-.55)/.45),b*.001);
+      if(!quiet)flat(c,shock(hue.level),x,y,20+100*out(b/520),.8*(1-clamp(b/520)));
+      break;
+    case 'kill':flat(c,shock(hue.kill),x,y,14+30*out(t*1.6),.35*(1-t));break;
+    case 'hurt':flat(c,glow(hue.hurt),x,y,42,.35*(1-t));break;
+  }
+}
+export function mark(c,type,x,y,age){
+  const t=clamp(age/marks[type]);
+  if(type==='fire'){
+    normal(c);flat(c,scorch(),x,y,62,.85*Math.min(1,age/90)*(1-t**3),.4);
+    add(c);flat(c,cracks(),x,y,44*(.6+.4*out(age/200)),(1-clamp(age/1500))**1.4,.4);
+  }else{
+    normal(c);flat(c,rime(),x,y,66*out(age/320),.8*(1-t**2.4),.3);
+  }
+}
+
+// Above the world, in screen space scaled to world pixels. (0,0) is the target's feet.
+export function flight(c,f,start,a,ms,quiet){
+  const p=clamp(a/f.delay),{type,seed}=f,end={x:0,y:-36};
+  const arc=type==='drain'?-46:type==='fire'?-16:0;
+  const point=q=>({x:start.x+(end.x-start.x)*q,y:start.y+(end.y-start.y)*q+Math.sin(q*Math.PI)*arc});
+  const now=point(p),next=point(p+.04),angle=Math.atan2(next.y-now.y,next.x-now.x);
+  add(c);
+  if(type==='fire'){
+    orb(c,now.x,now.y,74,hue.fire,.7);
+    sparks(c,p*.8,low?5:10,point(p*.6).x,point(p*.6).y,{color:hue.ember,speed:20,fall:26,size:6,seed});
+    if(art.ball)film(c,'ball',(ms*.004)%1,now.x-Math.cos(angle)*26,now.y-Math.sin(angle)*26,112,1,angle);
+    else put(c,ray(hue.fire),now.x,now.y,90,34,1,angle);
+  }else if(type==='light'){
+    const reach=Math.hypot(now.x-start.x,now.y-start.y);
+    put(c,ray(hue.light),(start.x+now.x)/2,(start.y+now.y)/2,reach,12,.55,angle);
+    put(c,ray(hue.light),now.x-Math.cos(angle)*34,now.y-Math.sin(angle)*34,92,20,1,angle);
+    orb(c,now.x,now.y,38,hue.light,.8);
+    if(!quiet)star(c,now.x,now.y,50,.9,ms*.004);
+  }else if(type==='ice'){
+    for(let i=0;i<3;i++){
+      const q=point(clamp(p-i*.09)),off=[0,-11,10][i];
+      put(c,ray(hue.ice),q.x-Math.cos(angle)*24,q.y+off-Math.sin(angle)*24,74,13,.9,angle);
+      if(art.ice){normal(c);put(c,art.ice,q.x,q.y+off,30,30,1,angle+Math.PI,ice.shard[0]);add(c)}
+    }
+    orb(c,now.x,now.y,46,hue.ice,.55);
+  }else if(type==='drain'){
+    for(let i=0;i<(low?4:8);i++){
+      const q=point(clamp(p*1.15-i*.05)),s=1-i/9;
+      orb(c,q.x+Math.sin(i*2.1+p*9)*5,q.y+Math.cos(i*1.7+p*8)*5,20*s,hue.drain,.75*s);
+    }
+    wisp(c,'drain',ms,2,now.x,now.y+12,40,.9,angle+Math.PI/2);
+  }
+}
+export function impact(c,f,start,b,ms,quiet){
+  const {type,seed}=f,t=clamp(b/f.duration),flash=quiet?0:1-clamp(b/170);
+  add(c);
+  switch(type){
+    case 'fire':
+      orb(c,0,-38,150,hue.fire,.8*(1-clamp(b/420)));
+      if(art.boom){normal(c);film(c,'boom',b/690,0,-52,178);add(c)}
+      else orb(c,0,-38,80*out(t),'#ffcf70',1-t);
+      if(flash)star(c,0,-40,190,flash,seed);
+      sparks(c,b/720,low?9:20,0,-42,{color:hue.ember,speed:104,fall:92,rise:26,size:7,seed});
+      break;
+    case 'light':{
+      const angle=Math.atan2(-36-start.y,-start.x);
+      put(c,ray(hue.light),start.x/2,(start.y-36)/2,Math.hypot(start.x,start.y+36),9*(1-t),.5*(1-clamp(b/130)),angle);
+      orb(c,0,-37,62,hue.light,.8*(1-t));
+      if(!quiet)star(c,0,-37,70+86*out(t),1-t*t,.4+seed);
+      put(c,shock(hue.light),0,-37,24+74*out(t),24+74*out(t),.7*(1-t));
+      sparks(c,t,10,0,-37,{color:hue.light,speed:64,fall:18,size:5,seed,streak:true});
+      break;
+    }
+    case 'ice':
+      orb(c,0,-30,92,hue.ice,.75*(1-clamp(b/360)));
+      if(flash)star(c,0,-34,150,flash,seed);
+      if(!f.held){
+        normal(c);
+        for(let i=0;i<4;i++)spike(c,[-31,-11,14,32][i],[8,15,16,6][i],[42,50,46,38][i],(b-20-i*20)/110,(560-b)/70,(i+1)%3,i%2);
+        if(b>540)shards(c,(b-540)/440,16,0,-26,{seed});
+        add(c);
+      }
+      shards(c,b/380,low?4:7,0,-34,{seed:seed+3,speed:50,size:13});
+      add(c);sparks(c,t,low?6:12,0,-34,{color:'#c9f1ff',speed:70,fall:40,size:5,seed});
+      break;
+    case 'turn':{
+      const w=(b<120?out(b/120):1-clamp((t-.42)/.5)**1.5)*(1+.06*Math.sin(ms*.05));
+      put(c,shaft(hue.turn),0,-168,150*w,340,.62);
+      put(c,shaft(hue.turn),0,-168,50*w,340,.42*(1-t));
+      orb(c,0,-26,90,hue.turn,.8*(1-t));
+      if(flash)star(c,0,-30,210,flash,.2);
+      motes(c,t,low?8:18,0,2,{color:hue.turn,width:40,height:190,seed,size:7,ms});
+      wisp(c,'turn',ms,1,0,-20-130*out(clamp((b-120)/900)),76,(1-clamp((b-120)/900))*.9);
+      if(art.ice){
+        normal(c);
+        for(let i=0,n=low?4:8;i<n;i++){
+          const k=clamp((b-60-i*45)/1150);if(!k||k===1)continue;
+          const sway=Math.sin(k*7+i*1.9);
+          put(c,art.ice,(i-n/2+.5)*15+sway*15,-190+172*k,9,27,Math.sin(k*Math.PI)*1.6,sway*.75+.3,ice.feather);
+        }
+      }
+      break;
+    }
+    case 'heal':
+      put(c,shaft(hue.heal),0,-62,74,140,.42*Math.sin(Math.PI*clamp(t*1.2)));
+      orb(c,0,-40,54,hue.heal,.45*(1-t));
+      for(let i=0;i<(low?3:6);i++){
+        const k=clamp(t*1.35-i*.06),a=i*tau/6+k*5.2;
+        put(c,ray(i%2?hue.heal:hue.level),Math.cos(a)*27,-6-k*92+Math.sin(a)*8,46,9,Math.sin(k*Math.PI),-Math.PI/2+Math.cos(a)*.35);
+      }
+      motes(c,t,low?6:14,0,0,{color:hue.heal,width:29,height:104,seed,size:7,ms});
+      break;
+    case 'summon':
+      put(c,shaft(hue.summon),0,-82,120*Math.sin(Math.PI*clamp(t*1.1)),190,.45);
+      for(let i=0;i<(low?4:7);i++){
+        const a=i*tau/7+b*.0022,h=54+26*roll(i);
+        wisp(c,'summon',ms,i,Math.cos(a)*50,Math.sin(a)*25-34*t,h,Math.sin(Math.PI*clamp(t*1.15))*.9);
+      }
+      motes(c,t,low?6:12,0,0,{color:hue.summon,width:46,height:120,seed,size:6,ms});
+      break;
+    case 'level':{
+      const w=b<200?out(b/200):1-clamp((t-.4)/.6)**1.4;
+      put(c,shaft(hue.level),0,-150,130*w,320,.5);
+      if(flash)star(c,0,-40,220,flash,.3);
+      motes(c,t,low?9:22,0,2,{color:hue.level,width:44,height:170,seed,size:8,ms});
+      for(let i=0;i<5;i++){const k=clamp(t*1.4-i*.09);star(c,(i-2)*21,-28-k*110,30,Math.sin(k*Math.PI),k*2+i)}
+      break;
+    }
+    case 'drain':orb(c,0,-40,52,hue.drain,1-t);sparks(c,t,8,0,-40,{color:hue.drain,speed:34,fall:-20,size:6,seed});break;
+    case 'attack':
+      if(!quiet)star(c,0,-37,78,1-t,seed);
+      sparks(c,t,8,0,-37,{color:hue.attack,speed:52,fall:34,size:4,seed,streak:true});break;
+    case 'hurt':
+      orb(c,0,-38,46,hue.hurt,.7*(1-t));
+      sparks(c,t,7,0,-38,{color:hue.hurt,speed:46,fall:46,size:5,seed});break;
+    case 'kill':
+      wisp(c,'kill',ms,seed,0,-14-62*out(t),58,.75*(1-t));
+      sparks(c,t,8,0,-28,{color:hue.kill,speed:44,fall:24,size:5,seed});break;
+    case 'drink':
+      orb(c,0,-40,44,f.color,.5*(1-t));
+      motes(c,t,low?5:11,0,-4,{color:f.color,width:20,height:80,seed,size:7,ms});break;
+    case 'loot':orb(c,0,-8,30,hue.loot,.6*(1-t));star(c,0,-10,58*(1-t*.4),1-t,t);break;
+    case 'thaw':
+      normal(c);shards(c,t,20,0,-30,{seed,speed:78,size:20});
+      add(c);orb(c,0,-32,64,hue.ice,.6*(1-t));break;
+  }
+}
+// Ice around a frozen monster: one half behind it, one in front.
+export function prison(c,half,x,y,age,scale=1,ending=1){
+  if(!art.ice||age<0)return;
+  const k=back(age/130),w=126*scale,h=142*scale;
+  normal(c);
+  c.save();c.translate(x,y);c.globalAlpha*=half==='front'?.82:.95;
+  c.drawImage(art.ice,...ice[half],-w/2,-h*k*.83,w,h*k);
+  add(c);
+  // The ice flickers when it is about to give way.
+  if(half==='front'&&ending<250&&Math.sin(ending*.07)>0)orb(c,0,-34*scale,40*scale,hue.ice,.5);
+  c.restore();
+}
+export function chill(c,x,y,ms){
+  add(c);
+  for(let i=0;i<3;i++){
+    const k=(ms*.0008+i/3)%1,a=i*2.1+ms*.001;
+    put(c,dot(hue.ice),x+Math.cos(a)*17,y-6-k*46,5,5,Math.sin(k*Math.PI)*.8);
+  }
+  flat(c,glow(hue.ice),x,y,34,.3);
+}
+export const saving=on=>{low=!!on};

@@ -626,7 +626,7 @@ const data={
       "sp": 3
     }
   },
-  "rules": {
+  "rules": {"carry":70,
     "reviveHp": 0.5,
     "reviveMp": 0.3,
     "resetAfter": 10000,
@@ -717,6 +717,8 @@ function visible(a,b) {
   return true;
 }
 
+// Half of what a mage can carry stops mana recovery outside the village.
+const carry=data.rules.carry,laden=carry/2;
 function weight(p) {
   return Object.entries(p.items).reduce((sum,[k,count]) => sum + count*(items[k]?.weight??0),0)-4;
 }
@@ -806,7 +808,7 @@ export class World {
         const slot=items[k].slot;
         if(p.items[k]||p.bank[k]||slot!=='weapon'&&p.gear[slot])continue;
         // A free item must never turn off an existing character's mana tick.
-        if(p.weight+items[k].weight>=20||!this.giveItem(p,k)){p.bank[k]=1;continue}
+        if(p.weight+items[k].weight>=laden||!this.giveItem(p,k)){p.bank[k]=1;continue}
         if(fresh&&data.starterWorn.includes(k))p.gear[slot]=k;
       }
       p.outfitted=true;
@@ -1045,7 +1047,7 @@ export class World {
   spend(p,n){ if(p.gold<n) return false; p.gold-=n; return true; }
   giveItem(p,item,count=1){
     if(!Object.hasOwn(items,item)) return false;
-    if(p.weight+(items[item].weight||0)*count>40||(!p.items[item]&&Object.keys(p.items).length>=32)) return false;
+    if(p.weight+(items[item].weight||0)*count>carry||(!p.items[item]&&Object.keys(p.items).length>=32)) return false;
     p.items[item]=(p.items[item]||0)+count; p.weight=weight(p); return true;
   }
   takeItem(p,item,count=1){
@@ -1340,7 +1342,7 @@ export class World {
       if(!canPick) return true;
       if(d.item==='gold') p.gold+=d.count;
       else{
-        if(p.weight+(items[d.item]?.weight||0)*d.count>40||
+        if(p.weight+(items[d.item]?.weight||0)*d.count>carry||
           (!p.items[d.item]&&Object.keys(p.items).length>=32)){
           full=true; return true;
         }
@@ -1539,7 +1541,7 @@ export class World {
     while(this.drops.length&&this.drops[0].expires<=this.time) this.drops.shift();
     for(const [i,t] of this.respawn) if(t<=this.time) this.spawnMonster(i);
     for(const p of this.players.values()){
-      if(this.time%5000===0&&(p.weight<20||safe(p))){
+      if(this.time%5000===0&&(p.weight<laden||safe(p))){
         const gain=5+stat(p,'regen')+(p.blueUntil>=this.time?5:0)+Math.floor(p.level/5);
         p.mp=Math.min(p.maxMp,p.mp+gain);
       }

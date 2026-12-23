@@ -7,12 +7,14 @@ import {Outbox} from './outbox.js';
 import {fieldHint,practice} from './quest.js';
 import {academy,combatLabel} from './academy.js';
 import {terrain} from './land.js';
+import {preloadMonsters} from './monster-atlas.js';
 import {castBlock,castHold,distance,hasty,sight} from './intent.js';
 const $=id=>document.getElementById(id);
 const data=await fetch('data.json').then(r=>r.json());
 const npcs=data.npcs.map(n=>({...n,kind:'npc',dx:1,dy:1}));
 const motion=new Motion(data.map);
 const renderer=createRenderer($('world'),data.map,npcs), fx=createFX();
+setTimeout(preloadMonsters,400);
 const token=()=>crypto.randomUUID().replaceAll('-','');
 const txt=(id,t)=>{if($(id).textContent!==String(t))$(id).textContent=t};
 const on=(id,fn)=>$(id).onclick=fn;
@@ -22,6 +24,7 @@ const storage={
 };
 let state={preview:true,time:0,players:[{kind:'mage',x:data.spawn.x,y:data.spawn.y,hp:90,maxHp:90,id:'demo',name:'',dx:1,dy:0}],pets:[],monsters:[],events:[],drops:[]};
 let me=null,target=null,key=storage.get('code')||token(),session=token();
+const load=()=>Math.round(me.weight/data.rules.carry*100),laden=()=>me.weight*2>=data.rules.carry;
 const outbox=new Outbox();
 let timer,working=false,live=false,lastEvent=0,toastTimer,repeatAttack=false,save=false,exit=false;
 let stickPointer=null;
@@ -372,6 +375,8 @@ function combatFeedback(before,events){
   log(text);feedback={text,until:state.time+1800};
  }
 }
+// Leave text alone when it stays the same. The browser then has nothing to lay out.
+function put(el,text){text=String(text);if(el.textContent!==text)el.textContent=text}
 function update(before,events){
  if(!me)return;
  if(events)combatFeedback(before,events);
@@ -382,12 +387,12 @@ function update(before,events){
  }
  txt('level',me.level);
  const percent=Math.min(100,Math.max(0,100*(me.xp-me.xpFloor)/Math.max(1,me.xpNext-me.xpFloor)));
- txt('weight','AC '+me.ac+'　負重 '+(me.weight*2.5)+'%');
+ txt('weight','AC '+me.ac+'　負重 '+load()+'%');
  txt('virtue','飽食 '+Math.floor(me.food)+'%　正義 '+me.lawful);
  txt('expLabel','Exp '+percent.toFixed(4)+'%');
  $('xp').style.width=percent+'%';
  const safe=inVillage();
- txt('buffs',(me.title?'經驗 +25%　':'')+[me.doll,me.form].filter(Boolean).map(k=>data.collections[k].name+' ').join('')+(me.weight>=20&&!safe?'負重停魔　':'')+(me.wardUntil>t&&!safe?'✚ 重連保護 ':'')+(me.poisonUntil>t?'☠ 中毒 ':'')+(me.greenUntil>t?'✦ 加速 ':'')+(me.blueUntil>t?'✧ 回魔 ':''));
+ txt('buffs',(me.title?'經驗 +25%　':'')+[me.doll,me.form].filter(Boolean).map(k=>data.collections[k].name+' ').join('')+(laden()&&!safe?'負重停魔　':'')+(me.wardUntil>t&&!safe?'✚ 重連保護 ':'')+(me.poisonUntil>t?'☠ 中毒 ':'')+(me.greenUntil>t?'✦ 加速 ':'')+(me.blueUntil>t?'✧ 回魔 ':''));
  const area=safe?'海島村':me.x>=40&&me.y>=40?'古堡王座':me.y>=36&&me.x>=28?'荒塚墓園':me.x>=28?'東境林地':'海岸草原';
  txt('place',area+'　'+(safe?'Safety Zone':'狩獵區')+(solo?'':'　'+state.players.length+'/5'));
  $('place').classList.toggle('safe',safe);
@@ -405,16 +410,16 @@ function update(before,events){
  }
  $('level').dataset.school=me.level>=30&&me.core&&state.schools?.includes(me.school)?me.school:'';
  if(dialog.open&&mode==='academy'&&academyKey!==schoolKey())showAcademy(previewSchool);
- const guard=pet();petMenu.textContent=guard?petLabels[guard.mode]+' · '+guard.hp:'召喚';
+ const guard=pet();put(petMenu,guard?petLabels[guard.mode]+' · '+guard.hp:'召喚');
  summon.firstChild.src!==icon(guard?'pet':'summon')&&(summon.firstChild.src=icon(guard?'pet':'summon'));
  const hidePick=!state.drops.some(d=>distance(d,me)<=1);
  if(pick.hidden&&!hidePick)pickReady=performance.now()+250;
  pick.hidden=hidePick;
  for(const b of document.querySelectorAll('.slot')){
   const k=b.dataset.k;
-  if(data.items[k]&&b.parentElement.id!=='tools')b.querySelector('span').textContent=me.items[k]||0;
+  if(data.items[k]&&b.parentElement.id!=='tools')put(b.querySelector('span'),me.items[k]||0);
   const left=(me.cd[data.items[k]?'drink':k]||0)-t;
-  b.querySelector('b').textContent=left>0?(left/1000).toFixed(1):'';
+  put(b.querySelector('b'),left>0?(left/1000).toFixed(1):'');
  }
  const skipLesson=dialog.open||state.monsters.some(m=>m.slam>t&&distance(me,m)<=6)||
    ([2,3].includes(me.level)&&storage.get('skipLesson.'+me.id)==='1');
@@ -481,7 +486,7 @@ let shoppingGear=false;
 function trade(){
  bagKey=inventoryKey();content.replaceChildren();
  const role=service.role;
- el('div',service.name+'　金幣 '+me.gold+'　負重 '+me.weight*2.5+'%');
+ el('div',service.name+'　金幣 '+me.gold+'　負重 '+load()+'%');
  const row=(k,name)=>{
    const line=el('div','');line.className='item';
    el('img','',line).src=icon(k);el('span',name,line);return line;
@@ -543,7 +548,7 @@ function drawSheets(){
   }else{
    const layout=el('div','',root);layout.className='attributes';
    const list=el('div','',layout);
-   for(const [k,v] of Object.entries({'HP':me.hp+'/'+me.maxHp,'MP':me.mp+'/'+me.maxMp,'AC':me.ac,Weight:me.weight*2.5+'%',Str:8,Dex:10,Con:12,Int:me.gear.hat?17:16,Wis:14,Cha:8,'Magic Level':Math.min(10,Math.ceil(me.level/4)),'Magic Bonus':Math.floor(((me.gear.hat?17:16)-10)/2),'抗性':me.mr+'%'})){
+   for(const [k,v] of Object.entries({'HP':me.hp+'/'+me.maxHp,'MP':me.mp+'/'+me.maxMp,'AC':me.ac,Weight:load()+'%',Str:8,Dex:10,Con:12,Int:me.gear.hat?17:16,Wis:14,Cha:8,'Magic Level':Math.min(10,Math.ceil(me.level/4)),'Magic Bonus':Math.floor(((me.gear.hat?17:16)-10)/2),'抗性':me.mr+'%'})){
     const line=el('div',k,list);el('b',v,line);
    }
    const gear=el('div','',layout);gear.className='gear';
@@ -645,7 +650,7 @@ function gearNote(k){
  return [data.slots[item.slot],statsText(item),k==='mana'?'近戰吸魔':k==='power'?'近戰 +4':k==='book'?'研讀 +80 經驗':''].filter(Boolean).join(' · ');
 }
 function dress(){
- const summary=el('div','AC '+me.ac+'　近戰 '+me.attack+'　魔攻 '+me.sp+'　魔防 '+me.mr+'%　回魔 '+(me.weight>=20&&!inVillage()?'暫停（負重）':'+'+me.regen));
+ const summary=el('div','AC '+me.ac+'　近戰 '+me.attack+'　魔攻 '+me.sp+'　魔防 '+me.mr+'%　回魔 '+(laden()&&!inVillage()?'暫停（負重）':'+'+me.regen));
  summary.className='gearSummary';
  const slots=el('div','');slots.className='rack';
  for(const [slot,label] of Object.entries(data.slots)){
@@ -684,7 +689,7 @@ function bag(){
  for(const [key,label] of Object.entries({items:'背包',equipment:'裝備',forge:'強化',collection:'娃娃變身',castle:'攻城'})){
    btn(label,()=>{tab=key;gearFocus='';bag();content.scrollTop=0},nav).classList.toggle('chosen',key===tab);
  }
- el('small','金幣 '+me.gold+'　負重 '+me.weight+' / 40　'+me.weight*2.5+'%　城印 '+me.seals);
+ el('small','金幣 '+me.gold+'　負重 '+me.weight+' / '+data.rules.carry+'　'+load()+'%　城印 '+me.seals);
  if(tab==='equipment')return dress();
  if(tab==='forge')return forge();
  if(tab==='collection')return collection();

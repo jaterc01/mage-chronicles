@@ -25,7 +25,7 @@ export function fieldHint(data,me,target,state,step,skip=false){
  if(!inTown&&me.hp<=me.maxHp*.35)return me.mp>=9?'血量偏低，先用治癒術':'血量偏低，先離開戰鬥';
  if(skip&&me.level<5)return quest(data,me,target,true);
  if(!inTown&&me.level<=4&&me.mp<(step?3:8)){
-  if(me.weight>=20)return '負重過半，回村回魔或整理背包';
+  if(me.weight*2>=data.rules.carry)return '負重過半，回村回魔或整理背包';
   if(me.items.blue&&me.blueUntil<=state.time)return '魔力不足，喝藍水加快回魔';
   return me.gear.weapon==='mana'?'靠近敵人，用吸魔杖敲擊回魔':'先拉開距離，等魔力恢復';
  }

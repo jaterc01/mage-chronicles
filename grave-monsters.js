@@ -1,4 +1,5 @@
 import {gait,smooth} from './pose.js'
+import {paintMonsterAtlas,onMonsterAtlasReady} from './monster-atlas.js'
 
 const patina=['#19242b','#8ea79a','#485f5e','#20323a']
 const fur=['#3d201b','#c36d39','#853c22','#411d20']
@@ -324,3 +325,6 @@ export function paintGraveMonster(c,pose,art){
   else skull()
   c.restore()
 }
+
+paintGraveMonster.atlas = paintMonsterAtlas
+paintGraveMonster.onReady = onMonsterAtlasReady

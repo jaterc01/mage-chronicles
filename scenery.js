@@ -2868,16 +2868,344 @@ function buildRuin(variant) {
 }
 
 // ============================================================================
+// Blender WebP Atlas Loader & World/Graveyard Prop Sprites
+// ============================================================================
+const ATLAS = {trees: null, nature: null, graveyard: null};
+const ATLAS_KINDS = {
+  trees: ['tree', 'pine', 'fir', 'birch', 'autumn', 'sapling', 'willow', 'deadtree'],
+  nature: ['bush', 'fern', 'rock', 'pebbles', 'log', 'mushroom', 'ruin'],
+  graveyard: ['tomb', 'open_grave', 'fence_x', 'fence_y', 'fence_post', 'mausoleum', 'grave_lantern'],
+};
+
+function clearKinds(kinds) {
+  for (const key of CACHE.keys()) {
+    const k = key.split(':')[0];
+    if (kinds.includes(k)) CACHE.delete(key);
+  }
+}
+
+for (const [name, file] of [
+  ['trees', './map-trees.webp'],
+  ['nature', './map-nature.webp'],
+  ['graveyard', './map-graveyard.webp'],
+]) {
+  if (typeof Image !== 'undefined') {
+    const img = new Image();
+    img.src = new URL(file, import.meta.url).href;
+    img.decode().then(() => {
+      ATLAS[name] = img;
+      clearKinds(ATLAS_KINDS[name]);
+    }).catch(() => {});
+  }
+}
+
+// Crop a baked sprite canvas to its tight non-empty alpha bounds so per-frame
+// drawImage calls never composite huge transparent margins.
+function trimCanvas(src, ax, ay) {
+  const w = src.width, h = src.height;
+  let data;
+  try {
+    data = src.getContext('2d').getImageData(0, 0, w, h).data;
+  } catch {
+    return {canvas: src, ax, ay, w, h};
+  }
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w * 4;
+    for (let x = 0; x < w; x++) {
+      if (data[row + x * 4 + 3] > 3) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < x0) return {canvas: src, ax, ay, w, h};
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+  const trimmed = makeCanvas(cw, ch);
+  trimmed.getContext('2d').drawImage(src, x0, y0, cw, ch, 0, 0, cw, ch);
+  return {canvas: trimmed, ax: ax - x0, ay: ay - y0, w: cw, h: ch};
+}
+
+// Bake a pre-rendered atlas cell with soft directional ground shadow & optional lantern glow.
+function bakeAtlasProp(img, sx, sy, sw, sh, ax, ay, opts = {}) {
+  const {
+    flip = false,
+    scale = 1,
+    shadowRx = 34,
+    shadowRy = 14,
+    shadowOx = 18,
+    shadowOy = 6,
+    shadowAlpha = 0.34,
+    contactRx = 20,
+    contactRy = 9,
+    glow = null,
+    padRight = 46,
+  } = opts;
+  const dw = Math.round(sw * scale);
+  const dh = Math.round(sh * scale);
+  const outW = dw + padRight;
+  const outH = dh + 22;
+  const outAx = Math.round(ax * scale);
+  const outAy = Math.round(ay * scale);
+  const out = makeCanvas(outW, outH);
+  // Keep this one in main memory. Reading pixels back from the graphics card stops the game.
+  const c = out.getContext('2d', {willReadFrequently: true});
+
+  // Soft cast shadow down-right from top-left light
+  c.save();
+  c.translate(outAx, outAy);
+  if (shadowRx > 0) paintSoftShadowEllipse(c, shadowOx, shadowOy, shadowRx, shadowRy, shadowAlpha, 0.08);
+  if (contactRx > 0) paintSoftShadowEllipse(c, 0, 2, contactRx, contactRy, Math.min(0.48, shadowAlpha + 0.12), 0);
+  c.restore();
+
+  // Draw crisp Blender render
+  c.save();
+  if (flip) {
+    c.translate(outAx * 2, 0);
+    c.scale(-1, 1);
+  }
+  c.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+  c.restore();
+
+  // Optional subtle warm lantern/candle glow pool baked onto sprite
+  if (glow) {
+    c.save();
+    c.translate(outAx, outAy);
+    for (const [gx, gy, gr, col, a] of glow) {
+      const rg = c.createRadialGradient(gx, gy, 1, gx, gy, gr);
+      rg.addColorStop(0, col);
+      rg.addColorStop(0.45, `rgba(255,168,64,${(a * 0.45).toFixed(3)})`);
+      rg.addColorStop(1, 'rgba(255,140,40,0)');
+      c.fillStyle = rg;
+      c.beginPath();
+      c.arc(gx, gy, gr, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  return trimCanvas(out, outAx, outAy);
+}
+
+function makeTreeBuilder(cells, opts = {}, fallback = buildTree) {
+  return variant => {
+    if (!ATLAS.trees) return fallback(variant);
+    const [col, row] = cells[variant % cells.length];
+    const scale = (opts.scales?.[variant % opts.scales.length]) ?? 0.94;
+    const flip = (variant % 2 === 1) && (opts.allowFlip !== false);
+    return bakeAtlasProp(ATLAS.trees, col * 256, row * 256, 256, 256, 128, 224, {
+      flip,
+      scale,
+      shadowRx: opts.shadowRx ?? 56,
+      shadowRy: opts.shadowRy ?? 22,
+      shadowOx: opts.shadowOx ?? 34,
+      shadowOy: opts.shadowOy ?? 9,
+      shadowAlpha: opts.shadowAlpha ?? 0.30,
+      contactRx: opts.contactRx ?? 24,
+      contactRy: opts.contactRy ?? 10,
+      padRight: 64,
+    });
+  };
+}
+
+function makeNatureBuilder(cells, opts = {}, fallback = null) {
+  return variant => {
+    if (!ATLAS.nature) return fallback ? fallback(variant) : buildSimpleFallback(opts.kind || 'rock', variant);
+    const [col, row] = cells[variant % cells.length];
+    const scale = (opts.scales?.[variant % opts.scales.length]) ?? 0.95;
+    const flip = (variant % 2 === 1) && (opts.allowFlip !== false);
+    return bakeAtlasProp(ATLAS.nature, col * 160, row * 160, 160, 160, 80, 128, {
+      flip,
+      scale,
+      shadowRx: opts.shadowRx ?? 28,
+      shadowRy: opts.shadowRy ?? 12,
+      shadowOx: opts.shadowOx ?? 14,
+      shadowOy: opts.shadowOy ?? 5,
+      shadowAlpha: opts.shadowAlpha ?? 0.30,
+      contactRx: opts.contactRx ?? 18,
+      contactRy: opts.contactRy ?? 8,
+      padRight: 40,
+    });
+  };
+}
+
+function makeGraveBuilder(cells, opts = {}) {
+  return variant => {
+    if (!ATLAS.graveyard) return buildSimpleFallback(opts.kind || 'tomb', variant);
+    const [col, row] = cells[variant % cells.length];
+    const scale = (opts.scales?.[variant % opts.scales.length]) ?? 1.0;
+    const flip = (variant % 2 === 1) && (opts.allowFlip === true);
+    const glow = typeof opts.glow === 'function' ? opts.glow(variant) : opts.glow;
+    return bakeAtlasProp(ATLAS.graveyard, col * 160, row * 192, 160, 192, 80, 152, {
+      flip,
+      scale,
+      shadowRx: opts.shadowRx ?? 30,
+      shadowRy: opts.shadowRy ?? 13,
+      shadowOx: opts.shadowOx ?? 18,
+      shadowOy: opts.shadowOy ?? 6,
+      shadowAlpha: opts.shadowAlpha ?? 0.32,
+      contactRx: opts.contactRx ?? 20,
+      contactRy: opts.contactRy ?? 9,
+      glow,
+      padRight: 44,
+    });
+  };
+}
+
+// Organic gothic melted-wax candle cluster on mossy stone (walkable graveyard accent).
+function buildCandles(variant) {
+  const seedInt = hashString(`candles:${variant}`);
+  const r = createRng(seedInt);
+  const w = 78, h = 68, ax = 39, ay = 46;
+  const out = makeCanvas(w, h);
+  const c = out.getContext('2d');
+  c.translate(ax, ay);
+  // Warm amber candlelight spill across cold graveyard soil
+  const g = c.createRadialGradient(0, -3, 1, 0, -3, 32);
+  g.addColorStop(0, 'rgba(255,196,88,0.46)');
+  g.addColorStop(0.45, 'rgba(240,138,44,0.18)');
+  g.addColorStop(1, 'rgba(220,108,28,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, -3, 32, 0, TAU);
+  c.fill();
+  // Irregular weathered stone fragment + melted wax puddle
+  poly(c, [[-11, 2], [-5, 6], [8, 5], [12, 0], [6, -4], [-7, -3]], '#484d50', '#232629', 0.8);
+  ellipse(c, 0, 1, 7.5, 3.2, 'rgba(198,184,148,0.52)');
+  const layout = [
+    [-5.5, 1.2, 6.5, 2.5, -0.08],
+    [-0.5, -0.8, 12.0, 3.2, 0.04],
+    [4.8, 1.5, 8.2, 2.7, 0.11],
+  ];
+  if (variant % 2 === 1) layout.push([2.2, 2.8, 4.8, 2.2, -0.05]);
+  for (const [bx, by, ch, cw, tilt] of layout) {
+    const h = ch + (r() - 0.5) * 2.2;
+    c.save();
+    c.translate(bx, by);
+    c.rotate(tilt);
+    c.fillStyle = '#d2c49e';
+    c.fillRect(-cw * 0.5, -h, cw, h);
+    c.fillStyle = '#8f8266';
+    c.fillRect(0.2, -h, cw * 0.45, h);
+    // Tiny dark wick + warm layered flame droplet
+    c.fillStyle = '#241b14';
+    c.fillRect(-0.4, -h - 1.5, 0.8, 1.6);
+    ellipse(c, 0, -h - 3.2, 1.5, 2.7, '#ffaa32');
+    ellipse(c, 0, -h - 2.7, 0.75, 1.4, '#fff6ca');
+    c.restore();
+  }
+  return {canvas: out, ax, ay, w, h};
+}
+
+// Fast clean procedural fallback used only before WebP sheets decode or if offline.
+function buildSimpleFallback(kind, variant) {
+  if (kind === 'ruin') return buildRuin(variant);
+  const w = 110, h = 110, ax = 55, ay = 86;
+  const out = makeCanvas(w, h);
+  const c = out.getContext('2d');
+  c.translate(ax, ay);
+  paintSoftShadowEllipse(c, 6, 3, 22, 9, 0.32);
+  if (kind === 'bush' || kind === 'fern') {
+    ellipse(c, 0, -10, 20, 12, '#3d5224', '#1a2410', 1);
+    ellipse(c, -6, -14, 12, 8, '#536b30');
+  } else if (kind === 'mushroom') {
+    ellipse(c, 0, -3, 10, 5, '#3b4a22');
+    for (const [mx, my, r] of [[-5, -9, 5], [4, -11, 6], [1, -6, 4]]) {
+      c.fillStyle = '#cfc3a8';
+      c.fillRect(mx - 1.2, my, 2.4, 7);
+      ellipse(c, mx, my, r, r * 0.6, '#a85432', '#26140c', 0.8);
+    }
+  } else if (kind === 'log') {
+    poly(c, [[-28, -4], [24, 12], [28, 4], [-24, -12]], '#584432', '#1c150f', 1);
+  } else if (kind === 'open_grave') {
+    poly(c, [[-26, -6], [6, -18], [28, 4], [-4, 16]], '#1a1816', '#4a4339', 2);
+  } else if (kind === 'fence_x' || kind === 'fence_y') {
+    const s = kind === 'fence_x' ? 1 : -1;
+    c.strokeStyle = '#252930';
+    c.lineWidth = 3;
+    for (let i = -2; i <= 2; i++) {
+      c.beginPath();
+      c.moveTo(i * 11 * s, i * 5.5);
+      c.lineTo(i * 11 * s, i * 5.5 - 38);
+      c.stroke();
+    }
+  } else if (kind === 'mausoleum') {
+    poly(c, [[-28, 0], [0, 14], [28, 0], [28, -36], [0, -56], [-28, -36]], '#5d6368', '#1b1e22', 1.2);
+  } else if (kind === 'grave_lantern') {
+    c.fillStyle = '#22262c';
+    c.fillRect(-3, -64, 6, 64);
+    ellipse(c, -12, -56, 7, 9, '#ffbf48');
+  } else {
+    // Tombstone / rock / fence_post
+    poly(c, [[-12, 2], [12, 2], [10, -34], [0, -44], [-10, -34]], '#686e72', '#1e2124', 1.1);
+  }
+  return {canvas: out, ax, ay, w, h};
+}
+
+// ============================================================================
 // Builder Registry & Cached Public Entrypoint
 // ============================================================================
 const BUILDERS = {
+  // Village architecture (kept crisp & untouched with buildings.js)
   house: buildHouse,
   stall: buildStall,
-  tree: buildTree,
-  pine: buildPine,
   well: buildWell,
   crate: buildCrate,
-  ruin: buildRuin,
+
+  // Trees (Blender atlas with procedural fallback)
+  tree: makeTreeBuilder([[0, 0], [1, 0]], {scales: [0.96, 1.04, 0.90, 1.0]}, buildTree),
+  pine: makeTreeBuilder([[2, 0], [3, 0]], {scales: [0.96, 1.04, 0.90, 0.98], shadowRx: 44, shadowRy: 17}, buildPine),
+  fir: makeTreeBuilder([[3, 0], [2, 0]], {scales: [0.94, 0.86, 1.0, 0.90], shadowRx: 40, shadowRy: 16}, buildPine),
+  birch: makeTreeBuilder([[4, 0]], {scales: [0.95, 1.02, 0.88, 0.98], shadowRx: 44, shadowRy: 18}, buildTree),
+  autumn: makeTreeBuilder([[0, 1]], {scales: [0.94, 1.02, 0.88, 0.98], shadowRx: 50, shadowRy: 20}, buildTree),
+  sapling: makeTreeBuilder([[1, 1]], {scales: [0.92, 1.0, 0.85, 0.96], shadowRx: 34, shadowRy: 14, contactRx: 16, contactRy: 7}, buildTree),
+  willow: makeTreeBuilder([[2, 1]], {scales: [0.98, 1.05, 0.92, 1.0], shadowRx: 56, shadowRy: 22}, buildTree),
+  deadtree: makeTreeBuilder([[3, 1], [4, 1]], {scales: [0.96, 1.04, 0.90, 1.0], shadowRx: 42, shadowRy: 16, shadowAlpha: 0.26}, buildRuin),
+
+  // Forest & Wilderness props
+  bush: makeNatureBuilder([[0, 0], [2, 0]], {kind: 'bush', scales: [0.92, 1.02, 0.86, 0.96], shadowRx: 26, shadowRy: 11}),
+  fern: makeNatureBuilder([[1, 0]], {kind: 'fern', scales: [0.88, 0.98, 0.80, 0.92], shadowRx: 20, shadowRy: 8, shadowAlpha: 0.20, contactRx: 14, contactRy: 6}),
+  rock: makeNatureBuilder([[3, 0], [4, 0]], {kind: 'rock', scales: [1.0, 1.12, 0.92, 1.06], shadowRx: 36, shadowRy: 15}),
+  pebbles: makeNatureBuilder([[5, 0]], {kind: 'pebbles', scales: [0.85, 0.95, 0.78, 0.90], shadowRx: 16, shadowRy: 7, shadowAlpha: 0.22, contactRx: 12, contactRy: 5}),
+  log: makeNatureBuilder([[0, 1], [1, 1]], {kind: 'log', scales: [1.04, 1.10, 0.96, 1.06], allowFlip: false, shadowRx: 40, shadowRy: 16, shadowOx: 12}),
+  mushroom: makeNatureBuilder([[2, 1], [3, 1]], {kind: 'mushroom', scales: [0.88, 0.96, 0.82, 0.92], shadowRx: 16, shadowRy: 7, shadowAlpha: 0.22, contactRx: 10, contactRy: 5}),
+  ruin: makeNatureBuilder([[4, 1], [5, 1]], {kind: 'ruin', scales: [1.0, 1.08, 0.94, 1.04], shadowRx: 42, shadowRy: 17, shadowOx: 22}, buildRuin),
+
+  // 荒塚墓園 Graveyard props
+  tomb: makeGraveBuilder([[0, 0], [1, 0], [2, 0], [3, 0]], {
+    kind: 'tomb',
+    scales: [1.04, 1.04, 1.04, 1.02],
+    shadowRx: 32,
+    shadowRy: 13,
+    glow: v => (v % 4 === 0 ? [[12, -16, 20, 'rgba(255,198,94,0.42)', 0.65]] : null),
+  }),
+  open_grave: makeGraveBuilder([[4, 0], [5, 0]], {
+    kind: 'open_grave',
+    scales: [1.02, 1.02],
+    shadowRx: 0,
+    contactRx: 0,
+  }),
+  fence_x: makeGraveBuilder([[0, 1]], {kind: 'fence_x', scales: [1.02], shadowRx: 34, shadowRy: 12, shadowOx: 12, contactRx: 24, contactRy: 9}),
+  fence_y: makeGraveBuilder([[1, 1]], {kind: 'fence_y', scales: [1.02], shadowRx: 34, shadowRy: 12, shadowOx: 12, contactRx: 24, contactRy: 9}),
+  fence_post: makeGraveBuilder([[2, 1]], {kind: 'fence_post', scales: [1.02], shadowRx: 28, shadowRy: 12, shadowOx: 18, contactRx: 18, contactRy: 8}),
+  mausoleum: makeGraveBuilder([[3, 1], [4, 1]], {kind: 'mausoleum', scales: [1.08, 1.08], shadowRx: 46, shadowRy: 20, shadowOx: 24, contactRx: 32, contactRy: 14}),
+  grave_lantern: makeGraveBuilder([[5, 1]], {
+    kind: 'grave_lantern',
+    scales: [1.05],
+    shadowRx: 26,
+    shadowRy: 11,
+    shadowOx: 16,
+    contactRx: 14,
+    contactRy: 6,
+    glow: [
+      [-16, -74, 42, 'rgba(255,204,96,0.58)', 0.95],
+      [0, -4, 34, 'rgba(255,178,72,0.28)', 0.55],
+      [10, -14, 18, 'rgba(255,186,78,0.40)', 0.6],
+    ],
+  }),
+  candles: buildCandles,
 };
 
 function getSprite(kind, seed) {

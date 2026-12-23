@@ -1,5 +1,5 @@
+import * as spells from './spells.js'
 // All timings use the presentation clock. No spell results are predicted here.
-const tau = Math.PI * 2
 const clamp = x => Math.max(0, Math.min(1, x))
 const ink = {
   fire:'#ff7125', light:'#ffdf90', ice:'#70dfff', turn:'#ffd45b',
@@ -144,85 +144,6 @@ function soundBank() {
   return { unlock, loadSound, play, mute(b) { muted=!!b; gain() }, volume(v) { if (Number.isFinite(v)) volume=clamp(v); gain() } }
 }
 
-function halo(c,x,y,r,color,strength=1) {
-  const g = c.createRadialGradient(x,y,0,x,y,r)
-  g.addColorStop(0,color)
-  g.addColorStop(.35,color+'77')
-  g.addColorStop(1,color+'00')
-  const alpha = c.globalAlpha
-  c.globalAlpha *= clamp(strength)
-  c.fillStyle = g
-  c.fillRect(x-r,y-r,2*r,2*r)
-  c.globalAlpha = alpha
-}
-
-function diamond(c,x,y,w,h,color) {
-  c.fillStyle=color
-  c.beginPath()
-  c.moveTo(x,y-h)
-  c.lineTo(x+w,y)
-  c.lineTo(x,y+h)
-  c.lineTo(x-w,y)
-  c.closePath()
-  c.fill()
-}
-
-function sigil(c,t,color,r) {
-  c.save()
-  c.scale(1,.5)
-  c.rotate(t*1.8)
-  c.strokeStyle=color
-  c.lineWidth=1.2
-  for (const size of [r,r*.84]) {
-    c.beginPath()
-    c.arc(0,0,size,0,tau)
-    c.stroke()
-  }
-  c.beginPath()
-  for (let i=0;i<=5;i++) c.lineTo(r*.8*Math.sin(i*tau*.4),r*.8*Math.cos(i*tau*.4))
-  c.stroke()
-  for (let i=0;i<10;i++) {
-    c.rotate(tau/10)
-    diamond(c,r,0,4,2,'#fff6ca')
-  }
-  c.restore()
-}
-
-function beam(c,t,color,up) {
-  const h=300*(up ? Math.min(1,t*4) : 1)
-  const width=8+Math.sin(t*Math.PI)*31
-  const shaft=c.createLinearGradient(-width,0,width,0)
-  for (const [p,col] of [[0,color+'00'],[.38,color+'90'],[.5,'#fffee3'],[.62,color+'90'],[1,color+'00']])
-    shaft.addColorStop(p,col)
-  c.fillStyle=shaft
-  c.fillRect(-width,-h,width*2,h)
-  for(let i=0;i<10;i++){
-    const x=Math.sin(i*1.99)*width
-    const y= -h*((i*.19+(up?t:1-t))%1)
-    diamond(c,x,y,.9,28,'#fff4af')
-  }
-  sigil(c,t,color,19+t*56)
-  halo(c,0,-24,120,color,.7)
-}
-
-function ribbon(c,dx,dy,t,color,drain) {
-  const point = u => ({
-    x:dx*(1-u)+Math.sin(Math.PI*u)*(drain ? 18 : 0),
-    y:dy*(1-u)-Math.sin(Math.PI*u)*(drain ? 68 : 24)-33
-  })
-  const head=point(t)
-  for(let i=12;i>=0;i--){
-    const p=point(clamp(t-i*.035)), k=1-i/14
-    c.fillStyle=i<3?'#fffbde':color
-    c.beginPath()
-    c.arc(p.x,p.y,k*(drain?3:6),0,tau)
-    c.fill()
-    diamond(c,p.x+Math.sin(i*6+t*17)*6,p.y+Math.cos(i*2)*6,1,3*k,color)
-  }
-  halo(c,head.x,head.y,54,color,.85)
-  diamond(c,head.x,head.y,3,14,'#ffffff')
-}
-
 function label(e) {
   const v=e.value
   switch(e.type) {
@@ -236,9 +157,18 @@ function label(e) {
   }
 }
 
+// Effects keep their place in world pixels, taken from where the actors are drawn.
+const tint = (e) => e.type !== 'drink' ? ink[e.type] : /blue/i.test(e.item) ? '#6fb4ff' : /green/i.test(e.item) ? '#8df58f' : '#ff8f7a'
+
 export function createFX() {
-  const audio=soundBank(), effects=[]
-  let shock=0, impact=0
+  const audio=soundBank(), effects=[], scars=[], spots=new Map(), tips=new Map(), cold=new Map()
+  let shock=0, impact=0, serial=0
+  spells.loadArt()
+  const spot=(id,x,y) => spots.get(id) || {x:(x-y)*48,y:(x+y)*24}
+  function begin(type,e,now,delay=0,extra) {
+    effects.push({type,e,now,delay,duration:spells.lasts[type]??600,seed:++serial%97,text:label(e),color:tint(e),...extra})
+    if (effects.length>48) effects.shift()
+  }
   const fx={
     reduced:false, unlock:audio.unlock, loadSound:audio.loadSound,
     mute:audio.mute, volume:audio.volume,
@@ -253,17 +183,20 @@ export function createFX() {
         }
         if (!Object.hasOwn(ink,type) || !Number.isFinite(e.x) || !Number.isFinite(e.y)) continue
         if (type==='drain' && !e.value) continue
-        const travel=e.arrow?290:projectiles.has(type) ? 156 : type==='drain' ? 330 : 0
+        const travel=e.arrow?290:spells.travel[type]||0
         if (projectiles.has(type)) flights.set(e.target, travel)
         const contact=type==='attack'||type==='hurt'&&e.source!==e.target
         if(contact)flights.set(e.target,travel||130)
         const delay = travel || (contact?130:0) || (type==='kill' ? flights.get(e.target) :
           type==='loot' ? flights.get(e.source) : 0) || 0
-        const color=ink[type==='cast' ? e.skill : type] || ink.cast
-        const heavy=type==='turn' || type==='level'
-        const duration=heavy ? 1180 : type==='cast' ? 325 : type==='kill' ? 460 : 820
-        effects.push({e,color,now,delay,duration,heavy,travel,text:label(e)})
-        if (effects.length>48) effects.shift()
+        // The charge is drawn on the caster, not as an event.
+        if (type!=='cast') {
+          begin(type,e,now,delay,{flies:!!travel,tip:tips.get(e.source)})
+          if (spells.marks[type]) {
+            scars.push({type,e,at:now+delay})
+            if (scars.length>14) scars.shift()
+          }
+        }
         if (projectiles.has(type)) audio.play('release')
         audio.play(type,e.item,type==='drain'?0:delay/1000)
         if ((e.source===meId || e.target===meId) && ['fire','ice','turn'].includes(type)) {
@@ -276,83 +209,118 @@ export function createFX() {
       const age=ms-impact, a=fx.reduced || age<0 ? 0 : shock*clamp(1-age/(shock*40))
       return {x:Math.sin(age*.31)*a,y:Math.cos(age*.19)*a*.66}
     },
+    // Below the actors, in world pixels.
+    ground(c,iso,ms) {
+      spells.saving(fx.lowPower)
+      c.save()
+      for (let i=scars.length-1;i>=0;i--) {
+        const s=scars[i],age=ms-s.at
+        if (age>spells.marks[s.type]) { scars.splice(i,1); continue }
+        if (age<0) continue
+        s.p||={...spot(s.e.target,s.e.x,s.e.y)}
+        spells.mark(c,s.type,s.p.x,s.p.y,age)
+      }
+      for (const t of tips.values()) if (t.skill && ms-t.ms<90) spells.chargeGround(c,t.skill,t.charge,t.release,t.x,t.y,ms)
+      for (const f of effects) {
+        const a=ms-f.now, b=a-f.delay
+        if (a<0 || b<0&&!f.flies || b>f.duration || f.e.arrow) continue
+        spells.ground(c,f,spot(f.e.source,f.e.fromX??f.e.x,f.e.fromY??f.e.y),spot(f.e.target,f.e.x,f.e.y),a,b,ms,fx.reduced)
+      }
+      for (const [id,k] of cold) {
+        if (ms-k.ms>90 || k.done) {
+          // It has thawed or died: the ice bursts.
+          cold.delete(id)
+          if (ms>k.at) begin('thaw',{type:'thaw',target:id,x:0,y:0},ms,0,{fixed:{x:k.x,y:k.y}})
+        } else spells.prison(c,'back',k.x,k.y,ms-k.at,k.scale)
+      }
+      c.restore()
+    },
+    // On top of one actor, with its feet at the origin. e holds its drawn position.
+    actor(c,a,ms,time,spell,e) {
+      let s=spots.get(a.id)
+      if (!s) {
+        if (spots.size>300) { spots.clear(); tips.clear() }
+        spots.set(a.id,s={x:0,y:0})
+      }
+      s.x=e.x; s.y=e.y
+      if (spell) {
+        const side=Math.sign(Math.round(Math.cos(e.angle)*4)), t=tips.get(a.id)||{}
+        const head=e.tip||{x:side*20,y:-84}
+        Object.assign(t,{skill:spell.skill,charge:spell.charge,release:spell.release,x:e.x,y:e.y,ms,head})
+        tips.set(a.id,t)
+        c.save()
+        c.globalAlpha=fx.reduced?.6:1
+        if (!spell.release) spells.charge(c,spell.skill,spell.charge,head.x,head.y,ms,fx.reduced)
+        c.restore()
+      }
+      if (a.frozenUntil>time) {
+        let k=cold.get(a.id)
+        if (!k) cold.set(a.id,k={at:ms+spells.travel.ice})
+        const scale=a.kind==='boss'?1.5:a.kind==='slime'?.75:1
+        Object.assign(k,{x:e.x,y:e.y,ms,scale})
+        c.save(); spells.prison(c,'front',0,0,ms-k.at,scale,a.frozenUntil-time); c.restore()
+      } else {
+        const k=cold.get(a.id)
+        if (k) k.done=true
+        if (a.slowUntil>time) { c.save(); spells.chill(c,0,0,ms); c.restore() }
+      }
+    },
+    // Above everything, in screen space.
     draw(c,project,ms,scale) {
-      let budget=fx.reduced||fx.lowPower?48:120
+      spells.saving(fx.lowPower)
+      const place=p => project(p.x/96+p.y/48,p.y/48-p.x/96)
       for (let i=effects.length-1;i>=0;i--) {
-        const {e,color,now,delay,duration,heavy,travel,text}=effects[i]
-        const type=e.type, elapsed=ms-now
-        if (elapsed<delay && !travel) continue
-        const stop=fx.reduced ? 0 : type==='turn' ? 60 : type==='fire'||type==='ice' ? 35 : 0
-        const t=clamp((elapsed-delay-stop)/duration)
-        if (t>=1) { effects.splice(i,1); continue }
-        const end=type==='cast' ? project(e.fromX??e.x,e.fromY??e.y) : project(e.x,e.y)
+        const f=effects[i], {e,delay,duration}=f
+        const a=ms-f.now, b=a-delay
+        if (b>=Math.max(duration,f.text?820:0)) { effects.splice(i,1); continue }
+        if (a<0 || b<0&&!f.flies) continue
+        const at=f.fixed||spot(e.target,e.x,e.y), end=place(at)
+        const from=spot(e.source,e.fromX??e.x,e.fromY??e.y)
+        const head=f.type==='drain'?{x:0,y:-36}:f.tip?.head||{x:0,y:-60}
+        const start={x:from.x+head.x-at.x,y:from.y+head.y-at.y}
+        if (b>=0) f.held??=cold.has(e.target)
         c.save()
         c.translate(end.x,end.y)
         c.scale(scale,scale)
-        c.globalCompositeOperation='lighter'
-        c.globalAlpha=(fx.reduced ? .55 : 1)*clamp((1-t)*2)
-        if (elapsed<delay && delay>0) {
-          const start=project(e.fromX??e.x,e.fromY??e.y)
-          if(e.arrow){
-            if(elapsed>130){
-              const dx=(start.x-end.x)/scale,dy=(start.y-end.y)/scale-14;
-              const remaining=(delay-elapsed)/160;
-              c.translate(dx*remaining,dy*remaining-35);
-              c.rotate(Math.atan2(-dy,-dx));
-              c.fillStyle='#ebc983';c.fillRect(-29,-1,29,2);
-              diamond(c,0,0,6,3,'#fff1bf');
-            }
-          }else ribbon(c,(start.x-end.x)/scale,(start.y-end.y)/scale,clamp(elapsed/delay),color,type==='drain')
-          c.restore()
-          continue
-        }
-        const rising=heavy || ['heal','drink','summon','drain','cast'].includes(type)
-        const y=type==='loot'?-6:-33
-        if (heavy) beam(c,t,color,type==='level')
-        else if (type==='cast'||type==='summon'||type==='heal') {
-          sigil(c,t,color,21+12*t)
-          halo(c,0,-42,44,color,.5)
-          diamond(c,0,-60-12*t,3,9,'#fffceb')
-        } else if (type!=='miss') {
-          const radius=type==='fire'?122:type==='ice'?85:47
-          halo(c,0,y,radius,color,.82*(1-t)**3)
-          if (t<.3) diamond(c,0,y,5*(1-t),23*(1-t*3),'#fff7db')
-        }
-        const count=Math.min(budget,heavy?30:projectiles.has(type)?21:type==='miss'?0:8)
-        budget-=count
-        for(let j=0;j<count;j++) {
-          const angle=j*2.4, extent=(.5+.5*Math.sin(j*15.23)), k=1-t
-          const d=8+extent*(rising?31:74*(1-k**3))
-          const px=Math.cos(angle)*d, py=y+Math.sin(angle)*d*.7+(rising?-t*95:58*t*t)
-          const size=(1.2+extent*2)*k
-          if (type==='ice') {
-            c.save()
-            c.translate(px,py)
-            c.rotate(angle+4*t)
-            diamond(c,0,0,size*.85,size*3,'#94dfff')
-            diamond(c,0,-size,size*.36,size*1.7,'#ffffff')
-            c.restore()
-          } else diamond(c,px,py,size*.6,size*1.5,j%4?color:'#fffbe0')
-        }
-        if(text) {
-          c.globalCompositeOperation='source-over'
-          c.globalAlpha=clamp((1-t)*3.8)
-          const bounce=fx.reduced ? 0 : Math.sin(Math.PI*t)*(projectiles.has(type)?37:19)
-          const pop=heavy && !fx.reduced ? Math.sin(Math.min(1,t*4)*Math.PI)*.35 : 0
-          c.translate(heavy&&!fx.reduced?4*Math.sin(t*44)*(1-t)**5:0,-67-34*t-bounce)
-          c.scale(1+pop,1+pop)
-          c.font=heavy?'900 25px serif':'bold 18px sans-serif'
-          c.textAlign='center'
-          c.lineJoin='round'
-          c.strokeStyle='#130f18'
-          c.lineWidth=4
-          c.strokeText(text,0,0)
-          c.fillStyle=projectiles.has(type)?'#ffb44e':type==='attack'?'#fff':color
-          c.fillText(text,0,0)
-        }
+        c.globalAlpha=fx.reduced ? .6 : 1
+        if (e.arrow) { if (b<0) arrow(c,start,clamp(a/delay)); else spells.impact(c,f,start,b,ms,fx.reduced) }
+        else if (b<0) spells.flight(c,f,start,a,ms,fx.reduced)
+        else if (b<duration) spells.impact(c,f,start,b,ms,fx.reduced)
+        c.restore()
+      }
+      // Numbers go last so that no flame can hide them.
+      for (const f of effects) {
+        const b=ms-f.now-f.delay
+        if (!f.text || b<0) continue
+        const end=place(spot(f.e.target,f.e.x,f.e.y)), kind=f.type, heavy=kind==='turn'||kind==='level'
+        const t=clamp(b/(heavy?1180:820)), hit=projectiles.has(kind)
+        c.save()
+        c.translate(end.x,end.y)
+        c.scale(scale,scale)
+        c.globalAlpha=clamp((1-t)*3.8)
+        const bounce=fx.reduced ? 0 : Math.sin(Math.PI*t)*(hit?37:19)
+        const pop=fx.reduced ? 0 : heavy ? Math.sin(Math.min(1,t*4)*Math.PI)*.35 : hit ? .7*(1-clamp(b/140))**2 : 0
+        c.translate(heavy&&!fx.reduced?4*Math.sin(t*44)*(1-t)**5:0,-67-34*t-bounce)
+        c.scale(1+pop,1+pop)
+        c.font=heavy?'900 25px serif':hit?'900 20px sans-serif':'bold 18px sans-serif'
+        c.textAlign='center'
+        c.lineJoin='round'
+        c.strokeStyle='#130f18'
+        c.lineWidth=4
+        c.strokeText(f.text,0,0)
+        c.fillStyle={fire:'#ffb44e',ice:'#a8e6ff',light:'#fff0b0',attack:'#fff'}[kind]||f.color
+        c.fillText(f.text,0,0)
         c.restore()
       }
     }
   }
   return fx
+}
+function arrow(c,start,p) {
+  if (p<.45) return
+  const q=(p-.45)/.55, x=start.x*(1-q), y=start.y*(1-q)-36*q
+  c.translate(x,y)
+  c.rotate(Math.atan2(-36-start.y,-start.x))
+  c.fillStyle='#ebc983';c.fillRect(-29,-1,29,2)
+  c.fillStyle='#fff1bf';c.beginPath();c.moveTo(6,0);c.lineTo(-4,-3.5);c.lineTo(-4,3.5);c.fill()
 }
