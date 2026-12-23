@@ -626,7 +626,7 @@ const data={
       "sp": 3
     }
   },
-  "rules": {"carry":70,
+  "rules": {"pickup": 4,"carry":70,
     "reviveHp": 0.5,
     "reviveMp": 0.3,
     "resetAfter": 10000,
@@ -694,6 +694,7 @@ function stat(p,k){
 }
 const LIMIT = 30;
 const rules = data.rules;
+const DROP_LIFE = 120000;
 
 function xpNeed(level){ return Math.floor(80*level*level + 40*level); }
 function levelFor(xp){ let l=1; while(l<LIMIT && xp>=xpNeed(l)) l++; return l; }
@@ -1248,14 +1249,15 @@ export class World {
       m.slam=this.time+1800;
       this.event('warning',m,m);
     }
-    this.event(type,a,m,amount);
+    this.event(type,a,m,amount,{kind:m.kind,elite:!!m.elite,heavy:amount>=m.maxHp*.25,lethal:m.hp<=0});
     if(m.hp>0) return;
-    this.killMonster(a,m,credit);
+    this.killMonster(a,m,credit,type);
   }
 
-  killMonster(a,m,credit){
+  killMonster(a,m,credit,by){
     for(const p of this.players.values())if(p.combo?.target===m.id)delete p.combo;
-    this.event('kill',a,m);
+    // How it died decides how the body falls.
+    this.event('kill',a,m,0,{by,kind:m.kind,elite:!!m.elite});
     this.monsters.delete(m.id);
     const idx=Number(String(m.id).slice(1));
     const stats=statsOf(m)||{};
@@ -1294,7 +1296,7 @@ export class World {
     const isBoss=m.kind==='boss';
     const drop=(item,count=1)=>{
       if(!Object.hasOwn(items,item)) return;
-      const d={id:'d'+ ++this.serial,...point(m),item,count,name:items[item].name,expires:this.time+120000};
+      const d={id:'d'+ ++this.serial,...point(m),item,count,name:items[item].name,expires:this.time+DROP_LIFE};
       this.drops.push(d);
       this.event('loot',m,d,count,{item,count});
     };
@@ -1335,11 +1337,12 @@ export class World {
     }
   }
 
-  pick(p) {
+  // Everything within reach at once. Loot nearby comes in by itself after it has landed.
+  pick(p,auto=false) {
     const found=[]; let full=false;
     this.drops=this.drops.filter(d=>{
-      const canPick = dist(p,d)<=1 && (visible(p,d) || dist(p,d)===0);
-      if(!canPick) return true;
+      if(dist(p,d)>rules.pickup || !visible(p,d)) return true;
+      if(auto&&d.expires-this.time>DROP_LIFE-600) return true;
       if(d.item==='gold') p.gold+=d.count;
       else{
         if(p.weight+(items[d.item]?.weight||0)*d.count>carry||
@@ -1350,9 +1353,15 @@ export class World {
         p.weight=weight(p);
       }
       found.push((d.name||d.item)+' x'+d.count);
+      this.event('pickup',d,p,d.count,{item:d.item});
       return false;
     });
-    this.msg(p,found.join('、')+(full?' 背包已滿':'')||'請靠近掉落物');
+    if(auto){
+      if(full&&!(p.fullAt>this.time)){p.fullAt=this.time+20000;found.push('背包已滿')}
+      if(!found.length)return;
+      return this.msg(p,found.join('、'));
+    }
+    this.msg(p,found.join('、')+(full?' 背包已滿':'')||'附近沒有掉落物');
   }
 
   protectedItem(p,k){
@@ -1549,6 +1558,7 @@ export class World {
         p.poisonTick=(p.poisonTick||this.time)+2000;
         this.hurt(p,p,2);
       }
+      if(this.drops.length&&this.time%200===0)this.pick(p,true);
       if(p.casting&&p.casting.end<=this.time) this.release(p);
       if(p.stagger>this.time)continue;
       const dest=this.paths.get(p.id);

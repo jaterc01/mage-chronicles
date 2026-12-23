@@ -2,6 +2,7 @@
 // arms, cuffs, hands/gauntlets, legs, boots and layered garments.
 // Origin is between the soles, one unit is one world pixel.
 import {smooth,gait,mageKinematics} from './pose.js';
+import {paintMageAtlas} from './mage-atlas.js';
 import {
   INK,GOLD,GOLD_BRIGHT,MAT,blend,tone,pathOf,shape,line,oval,ramp,round,strokePts,glow,gem,
   drawStaff,drawHatBack,drawHatFront,drawMantle,drawSleeveCuff,drawTomeLocal,drawTabard
@@ -19,7 +20,11 @@ const looks=[
   {cloth:'#a26d34',hair:'#dfc282',skin:'#eab68e',eye:'#487c98',jewel:'#ffe79d',cut:'tousle'}
 ];
 
-export function paintMage(c,{dye,angle,phase,idle,cast,attack,hurt,gear,blink,spell}){
+export function paintMage(c,pose){
+  // The rendered sorceress. The drawing below stands in when her pictures are missing.
+  const sprite=paintMageAtlas(c,pose);
+  if(sprite)return sprite;
+  const {dye,angle,phase,idle,cast,attack,hurt,gear,blink,spell}=pose;
   const look=looks[dye]||looks[0];
   const skin=tone(look.skin),hair=tone(look.hair),jewel=look.jewel;
   const royal=gear?.robe==='royal',robed=royal||gear?.robe==='robe',cloak=gear?.cape==='cape';

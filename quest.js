@@ -34,9 +34,9 @@ export function fieldHint(data,me,target,state,step,skip=false){
   return step.back?'現在用光箭追擊':'冰錐命中，往空地退一步';
  }
  if(!target){
-  const drops=state.drops.filter(d=>distance(me,d)<=5&&sight(data.map,me,d)).sort((a,b)=>distance(me,a)-distance(me,b));
+  const drops=state.drops.filter(d=>distance(me,d)<=8&&sight(data.map,me,d)).sort((a,b)=>distance(me,a)-distance(me,b));
   const drop=drops.find(d=>d.item!=='gold')??drops[0];
-  if(drop&&me.level<=15)return distance(me,drop)<=1?'拾取 '+drop.name+' ×'+drop.count:'靠近'+drop.name+'再拾取';
+  if(drop&&me.level<=15&&distance(me,drop)>data.rules.pickup)return '走近'+drop.name+'會自動拾取';
   if(inTown&&state.schools?.length&&me.level>=10&&(!me.school||me.level>=15&&!me.core))
    return '魔法書 → 元素專精，'+(me.level<15?'可免費試用':'可確認核心');
   if(me.level===3){
@@ -64,7 +64,7 @@ export function quest(data,me,target,skip=false){
   const slot=data.items[k]?.slot;
   return slot&&slot!=='weapon'&&!me.gear[slot];
  });
- if(!me.kills)return data.map[me.y]?.[me.x]==='s'?'往右下方走出村莊，找骷髏練功':'鎖定敵人，再施放光箭';
+ if(!me.kills)return data.map[me.y]?.[me.x]==='s'?'往右下方走出村莊，找骷髏練功':'點選敵人，再點一次就會追過去攻擊';
  if(me.level<5){
   if(!skip&&[2,3].includes(me.level)&&me.hp>me.maxHp*.35&&target&&
     target.kind!=='boss'&&!target.elite&&data.monsters[target.kind]&&target.kind!=='archer'&&

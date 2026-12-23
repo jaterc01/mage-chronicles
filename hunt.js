@@ -1,0 +1,39 @@
+// Walk to a chosen enemy, then use the skill. This only decides; main.js sends the commands.
+import {FAR,SAFE} from './intent.js';
+
+export class Hunt{
+ constructor(){this.clear()}
+ clear(){this.id=null}
+ start(id,skill,repeat,now){Object.assign(this,{id,skill,repeat,since:now,moved:-Infinity,at:''})}
+ get on(){return !!this.id}
+ // reason comes from castBlock. Returns 'cast', 'move', 'wait' or 'stop'.
+ step(me,target,reason,now){
+  if(!target||target.hp<=0)return 'stop';
+  if(reason===null){this.since=now;return 'cast'}
+  if(reason!==FAR&&reason!==SAFE)return reason?'stop':'wait';
+  if(me.casting)return 'wait';
+  const at=me.x+','+me.y;
+  if(at!==this.at){this.at=at;this.since=now}
+  // No way through.
+  if(now-this.since>2500)return 'stop';
+  if(now-this.moved<350)return 'wait';
+  this.moved=now;
+  return 'move';
+ }
+}
+
+// The enemy nearest to a click. Fingers are less exact than a mouse.
+export function closest(hits,px,py,slack=0){
+ let best=null,score=Infinity;
+ for(const {x,y,a} of hits){
+  const foe=!!a.maxHp&&!a.owner&&a.kind!=='mage'&&a.kind!=='npc';
+  const half=a.kind==='boss'?46:a.elite?30:24,top=a.kind==='boss'?128:a.kind==='slime'?42:92;
+  const give=foe?slack:0;
+  const dx=Math.max(0,Math.abs(px-x)-half),dy=Math.max(0,y-top-py,py-y-12);
+  if(dx>give||dy>give)continue;
+  // An enemy wins over anyone standing in front of it.
+  const s=Math.hypot(dx,dy)*4+Math.abs(px-x)+(foe?0:200)-y*.001;
+  if(s<score){score=s;best=a}
+ }
+ return best;
+}

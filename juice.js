@@ -1,17 +1,19 @@
 import * as spells from './spells.js'
+import {cues,loadBank,pick} from './sounds.js'
 // All timings use the presentation clock. No spell results are predicted here.
 const clamp = x => Math.max(0, Math.min(1, x))
 const ink = {
-  fire:'#ff7125', light:'#ffdf90', ice:'#70dfff', turn:'#ffd45b',
+  fire:'#ff7125', light:'#62a8ff', ice:'#70dfff', turn:'#ffd45b',
   summon:'#43f2e3', level:'#ffdf76', heal:'#66ffac', drink:'#7dffbd',
   attack:'#ffeacf', hurt:'#ff6358', drain:'#58acff', loot:'#ffde70',
-  miss:'#c0b6ad', kill:'#bcc9df', cast:'#b5deff'
+  pickup:'#ffde70', miss:'#c0b6ad', kill:'#bcc9df', cast:'#b5deff'
 }
 const projectiles = new Set(['fire','light','ice'])
 
 function soundBank() {
   let ac, output, noise, voices = 0, volume = .72, muted = false
-  const clips = new Map(), recent = new Map()
+  const recent = new Map(), lastClip = new Map()
+  let bank = null
   function gain() {
     if (output) output.gain.setTargetAtTime(muted ? 0 : volume, ac.currentTime, .02)
   }
@@ -27,6 +29,8 @@ function soundBank() {
         limiter.ratio.value = 6
         output.connect(limiter).connect(ac.destination)
         gain()
+        // Recorded sounds. Until they arrive, or without them, the tones below play.
+        loadBank(ac).then(b => { bank = b })
         noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)
         const samples = noise.getChannelData(0)
         for (let i=0; i<samples.length; i++) samples[i] = Math.random()*2-1
@@ -102,19 +106,35 @@ function soundBank() {
     env.connect(output)
     start(node, when, length+.01)
   }
+  const silent = () => muted || !volume || ac?.state !== 'running' || document.hidden
+  // Plays the recorded layers of one game event. Returns false when there are none.
+  function sample(event, delay=0, level=1) {
+    if (silent()) return true
+    if (!bank) return false
+    const list = cues(event)
+    for (const {id,gain,delay:wait,rate} of list) {
+      const when = ac.currentTime + delay + wait/1000
+      // One blow that strikes a crowd must not add up to a roar.
+      if (voices >= 24 || Math.abs(when - (recent.get(id) ?? -1)) < .05) continue
+      const clip = pick(id, lastClip.get(id)), at = bank.offsets[clip]
+      if (!at) continue
+      recent.set(id,when); lastClip.set(id,clip)
+      const src = ac.createBufferSource(), vol = ac.createGain()
+      src.buffer = bank.buffer
+      src.playbackRate.value = rate[0] + Math.random()*(rate[1]-rate[0])
+      vol.gain.value = gain*level
+      src.connect(vol).connect(output)
+      voices++
+      src.onended = () => { voices-- }
+      src.start(when, at[0]+bank.shift, at[1])
+    }
+    return list.length>0
+  }
   function play(type, item, delay=0) {
-    if (muted || !volume || ac?.state !== 'running' || document.hidden || voices >= 12) return
+    if (silent() || voices >= 12) return
     const t = ac.currentTime
     if (t - (recent.get(type) ?? -1) < (type === 'loot' ? .1 : .035)) return
     recent.set(type,t)
-    const sample = clips.get(type)
-    if (sample) {
-      const src = ac.createBufferSource()
-      src.buffer = sample
-      src.connect(output)
-      start(src,t+delay,sample.duration)
-      return
-    }
     const tone = (a,b,d,v,dt=0,w='sine') => note(a,b,d,v,delay+dt,w)
     const air = (a,b,d,v) => tone(a,b,d,v,0,'noise')
     const bells = (notes,step=.055,amp=.1) => notes.forEach((n,i) => tone(n,n*.998,.52,amp,i*step))
@@ -141,7 +161,15 @@ function soundBank() {
         else bells([880,1175],.05,.073)
     }
   }
-  return { unlock, loadSound, play, mute(b) { muted=!!b; gain() }, volume(v) { if (Number.isFinite(v)) volume=clamp(v); gain() } }
+  // A deep push under a heavy blow.
+  const thump = delay => { if (!silent()) note(118,34,.34,.42,delay) }
+  return { unlock, sample, thump, play, mute(b) { muted=!!b; gain() }, volume(v) { if (Number.isFinite(v)) volume=clamp(v); gain() } }
+}
+
+// The village square and the castle have stone floors.
+function paved(x,y) {
+  const tx=x/96+y/48, ty=y/48-x/96
+  return tx>39 && ty>39 || Math.hypot(tx-16,ty-16)<4
 }
 
 function label(e) {
@@ -161,8 +189,8 @@ function label(e) {
 const tint = (e) => e.type !== 'drink' ? ink[e.type] : /blue/i.test(e.item) ? '#6fb4ff' : /green/i.test(e.item) ? '#8df58f' : '#ff8f7a'
 
 export function createFX() {
-  const audio=soundBank(), effects=[], scars=[], spots=new Map(), tips=new Map(), cold=new Map()
-  let shock=0, impact=0, serial=0
+  const audio=soundBank(), effects=[], loot=[], scars=[], spots=new Map(), tips=new Map(), cold=new Map()
+  let shock=0, impact=0, serial=0, hero='', foot=0
   spells.loadArt()
   const spot=(id,x,y) => spots.get(id) || {x:(x-y)*48,y:(x+y)*24}
   function begin(type,e,now,delay=0,extra) {
@@ -170,11 +198,20 @@ export function createFX() {
     if (effects.length>48) effects.shift()
   }
   const fx={
-    reduced:false, unlock:audio.unlock, loadSound:audio.loadSound,
+    reduced:false, unlock:audio.unlock,
     mute:audio.mute, volume:audio.volume,
+    // A falling body or a loose bone touches the ground.
+    contact(matter,hit) {
+      const level=Math.min(1,.25+hit.speed/700)
+      audio.sample(matter==='slime'?{type:'attack',kind:'slime'}:
+        {type:'contact',kind:matter==='bone'?'skeleton':matter==='metal'?'boss':'zombie'},0,matter==='slime'?level*.35:level)
+    },
     push(events,meId) {
       const now=performance.now()
       const flights = new Map()
+      hero=meId
+      let gathered=0
+      const many=events.filter(e => e.type==='pickup').length>2
       for (const e of events) {
         const type=e.type
         if(type==='enhance'||type==='break'){
@@ -183,6 +220,14 @@ export function createFX() {
         }
         if (!Object.hasOwn(ink,type) || !Number.isFinite(e.x) || !Number.isFinite(e.y)) continue
         if (type==='drain' && !e.value) continue
+        if (type==='pickup') {
+          // A pile comes in as a short stream, not all at once.
+          const wait=(gathered++)*45
+          if (gathered<=12) loot.push({e,at:now+wait})
+          if (!many || gathered===1)
+            audio.sample({type:'loot',item:e.item,sweep:many},(wait+260)/1000)||audio.play('loot',e.item,(wait+260)/1000)
+          continue
+        }
         const travel=e.arrow?290:spells.travel[type]||0
         if (projectiles.has(type)) flights.set(e.target, travel)
         const contact=type==='attack'||type==='hurt'&&e.source!==e.target
@@ -197,11 +242,20 @@ export function createFX() {
             if (scars.length>14) scars.shift()
           }
         }
-        if (projectiles.has(type)) audio.play('release')
-        audio.play(type,e.item,type==='drain'?0:delay/1000)
-        if ((e.source===meId || e.target===meId) && ['fire','ice','turn'].includes(type)) {
+        if (projectiles.has(type)) audio.sample({type:'cast',skill:type})||audio.play('release')
+        const when=type==='drain'?0:delay/1000
+        if (type==='cast') {
+          audio.play(type)
+          if (e.skill==='turn') audio.sample({type:'cast',skill:'turn'},0,.7)
+        } else {
+          // The fall of the enemy has its own event, so the blow leaves it out.
+          const pet=type==='hurt'&&e.target!==meId
+          audio.sample({type:pet?'attack':type,kind:pet?'pet':e.kind,elite:e.elite,by:e.by,item:e.item},when)||audio.play(type,e.item,when)
+          if (e.heavy) audio.thump(when)
+        }
+        if ((e.source===meId || e.target===meId) && (e.heavy || ['fire','ice','turn'].includes(type))) {
           impact=now+delay
-          shock=type==='turn'?3:2
+          shock=e.heavy?4:type==='turn'?3:2
         }
       }
     },
@@ -243,6 +297,11 @@ export function createFX() {
         spots.set(a.id,s={x:0,y:0})
       }
       s.x=e.x; s.y=e.y
+      if (a.id===hero && e.moving && a.kind==='mage') {
+        // A foot lands twice in each stride.
+        const step=Math.floor(e.phase/Math.PI+.5)%2
+        if (step!==foot) { foot=step; audio.sample({type:'step',surface:paved(e.x,e.y)?'stone':'grass'}) }
+      }
       if (spell) {
         const side=Math.sign(Math.round(Math.cos(e.angle)*4)), t=tips.get(a.id)||{}
         const head=e.tip||{x:side*20,y:-84}
@@ -286,6 +345,23 @@ export function createFX() {
         if (e.arrow) { if (b<0) arrow(c,start,clamp(a/delay)); else spells.impact(c,f,start,b,ms,fx.reduced) }
         else if (b<0) spells.flight(c,f,start,a,ms,fx.reduced)
         else if (b<duration) spells.impact(c,f,start,b,ms,fx.reduced)
+        if (e.heavy) spells.heavy(c,f.type,start,b,fx.reduced)
+        c.restore()
+      }
+      // Loot flies to whoever picked it up.
+      for (let i=loot.length-1;i>=0;i--) {
+        const {e,at}=loot[i], t=(ms-at)/300
+        if (t>=1) { loot.splice(i,1); continue }
+        if (t<0) continue
+        const a=place({x:(e.fromX-e.fromY)*48,y:(e.fromX+e.fromY)*24}), b=place(spot(e.target,e.x,e.y)), q=t*t
+        c.save()
+        c.translate(a.x+(b.x-a.x)*q,a.y+(b.y-a.y)*q-(Math.sin(Math.PI*t)*46+34*q)*scale)
+        c.scale(scale,scale)
+        c.globalCompositeOperation='lighter'
+        c.fillStyle=e.item==='gold'?'#ffb52e66':'#4db8ff66'
+        c.beginPath();c.arc(0,0,8,0,7);c.fill();c.beginPath();c.arc(0,0,5,0,7);c.fill()
+        c.globalCompositeOperation='source-over'
+        c.fillStyle='#fffbe4';c.beginPath();c.arc(0,0,3.4*(1-.4*q),0,7);c.fill()
         c.restore()
       }
       // Numbers go last so that no flame can hide them.
@@ -298,6 +374,7 @@ export function createFX() {
         c.translate(end.x,end.y)
         c.scale(scale,scale)
         c.globalAlpha=clamp((1-t)*3.8)
+        if (f.e.heavy) c.scale(1.35,1.35)
         const bounce=fx.reduced ? 0 : Math.sin(Math.PI*t)*(hit?37:19)
         const pop=fx.reduced ? 0 : heavy ? Math.sin(Math.min(1,t*4)*Math.PI)*.35 : hit ? .7*(1-clamp(b/140))**2 : 0
         c.translate(heavy&&!fx.reduced?4*Math.sin(t*44)*(1-t)**5:0,-67-34*t-bounce)
@@ -308,7 +385,7 @@ export function createFX() {
         c.strokeStyle='#130f18'
         c.lineWidth=4
         c.strokeText(f.text,0,0)
-        c.fillStyle={fire:'#ffb44e',ice:'#a8e6ff',light:'#fff0b0',attack:'#fff'}[kind]||f.color
+        c.fillStyle={fire:'#ffb44e',ice:'#a8e6ff',light:'#a9d2ff',attack:'#fff'}[kind]||f.color
         c.fillText(f.text,0,0)
         c.restore()
       }

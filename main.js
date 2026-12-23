@@ -8,11 +8,13 @@ import {fieldHint,practice} from './quest.js';
 import {academy,combatLabel} from './academy.js';
 import {terrain} from './land.js';
 import {preloadMonsters} from './monster-atlas.js';
-import {castBlock,castHold,distance,hasty,sight} from './intent.js';
+import {preloadMage} from './mage-atlas.js';
+import {FAR,SAFE,castBlock,castHold,distance,hasty,sight} from './intent.js';
+import {Hunt} from './hunt.js';
 const $=id=>document.getElementById(id);
 const data=await fetch('data.json').then(r=>r.json());
 const npcs=data.npcs.map(n=>({...n,kind:'npc',dx:1,dy:1}));
-const motion=new Motion(data.map);
+const motion=new Motion(data.map),hunt=new Hunt();
 const renderer=createRenderer($('world'),data.map,npcs), fx=createFX();
 setTimeout(preloadMonsters,400);
 const token=()=>crypto.randomUUID().replaceAll('-','');
@@ -22,6 +24,8 @@ const storage={
  get(k){try{return localStorage.getItem('mage.'+k)}catch{return null}},
  set(k,v){try{localStorage.setItem('mage.'+k,v)}catch{toast('請在存檔面板備份存檔碼')}}
 };
+// Fetch the clothes she wore last, or those of a new hero, while the lobby is open.
+{let worn=Object.fromEntries(data.starterWorn.map(k=>[data.items[k].slot,k]));try{worn=JSON.parse(storage.get('solo')).state.players[0][1].gear}catch{}preloadMage(worn)}
 let state={preview:true,time:0,players:[{kind:'mage',x:data.spawn.x,y:data.spawn.y,hp:90,maxHp:90,id:'demo',name:'',dx:1,dy:0}],pets:[],monsters:[],events:[],drops:[]};
 let me=null,target=null,key=storage.get('code')||token(),session=token();
 const load=()=>Math.round(me.weight/data.rules.carry*100),laden=()=>me.weight*2>=data.rules.carry;
@@ -195,6 +199,8 @@ async function startSolo(restore){
   }
   const game=new Solo(World,localStorage,name,hero,!!raw);
   const view=game.snapshot();
+  // She must not appear in someone else's body. A slow network waits four seconds at most.
+  await Promise.race([preloadMage(view.state.players[0].gear),new Promise(r=>setTimeout(r,4000))]);
   view.saved=game.save();
   solo=game;nextSave=performance.now()+5000;
   applyState(view,'join',[]);
@@ -322,8 +328,10 @@ function applyState(out,op,commands){
 function hurry(){if(!document.hidden&&!working&&(live||outbox.sent)){clearTimeout(timer);sync()}}
 window.addEventListener('online',hurry);
 document.addEventListener('visibilitychange',hurry);
-function lock(range=6,quiet=false){
- const list=state.monsters.filter(m=>m.kind!=='slime'&&distance(me,m)<=range&&sight(data.map,me,m))
+// Farther than this an enemy is off the screen.
+const VIEW=13;
+function lock(range=9,quiet=false){
+ const list=state.monsters.filter(m=>m.kind!=='slime'&&distance(me,m)<=range&&(!quiet||sight(data.map,me,m)))
   .sort((a,b)=>distance(me,a)-distance(me,b)||a.id.localeCompare(b.id));
  target=list[(list.findIndex(m=>m.id===target)+1)%list.length]?.id;
  if(!target&&!quiet)toast('附近沒有可鎖定的敵人');update();
@@ -336,17 +344,36 @@ function activate(k,on=target,repeat=false){
  if(k==='summon'&&pet())return panel('pet');
  if(k==='heal'||k==='summon')on=ally(on)?.id||me.id;
  else if(!mob(on)){
-  lock(skill.range,repeat);on=target;
+  lock(repeat?skill.range:9,repeat);on=target;
   if(!on||k==='attack')return;
  }
  const reason=castBlock(data,me,k,mob(on)||ally(on),serverTime());
  if(reason!==null){
+  // Too far away: walk there first, unless the player is steering.
+  if((reason===FAR||reason===SAFE)&&mob(on)&&!repeat&&!direction){chase(on,k);return}
   if(!repeat&&reason)toast(reason);
   else if(!repeat&&mob(on)&&me.cd[k]>serverTime())feedback={target:on,text:'冷卻中',until:state.time+500};
   return;
  }
  holdUntil=performance.now()+castHold(skill,hasty(me,state.time));
  send({type:'cast',skill:k,target:on});
+}
+function chase(id,k,again=false){
+ hunt.start(id,k,again,performance.now());pursue(performance.now());
+}
+function pursue(ms){
+ const foe=mob(hunt.id);
+ // Out of mana: carry on with the staff.
+ const k=hunt.repeat&&me.mp<data.skills[hunt.skill].mp?'attack':hunt.skill;
+ const next=direction?'stop':hunt.step(me,foe,foe&&castBlock(data,me,k,foe,serverTime()),ms);
+ if(next==='stop'){
+  if(foe&&!direction)toast('走不到這個敵人');
+  hunt.clear();
+ }else if(next==='move')send({type:'move',x:foe.x,y:foe.y});
+ else if(next==='cast'){
+  send({type:'cast',skill:k,target:hunt.id});
+  if(!hunt.repeat)hunt.clear();
+ }
 }
 function order(m){
  if(m==='attack'&&!mob(target))lock();
@@ -381,7 +408,7 @@ function update(before,events){
  if(!me)return;
  if(events)combatFeedback(before,events);
  const t=state.time;
- if(target&&(!mob(target)&&!ally(target)||mob(target)&&(distance(me,mob(target))>6||!sight(data.map,me,mob(target)))))target=null;
+ if(target&&(!mob(target)&&!ally(target)||mob(target)&&distance(me,mob(target))>VIEW))target=null;
  for(const [id,k,max] of [['health','hp','maxHp'],['mana','mp','maxMp']]){
   $(id).style.setProperty('--v',100*me[k]/me[max]+'%');txt(id,k.toUpperCase()+'　'+me[k]+' / '+me[max]);
  }
@@ -412,7 +439,8 @@ function update(before,events){
  if(dialog.open&&mode==='academy'&&academyKey!==schoolKey())showAcademy(previewSchool);
  const guard=pet();put(petMenu,guard?petLabels[guard.mode]+' · '+guard.hp:'召喚');
  summon.firstChild.src!==icon(guard?'pet':'summon')&&(summon.firstChild.src=icon(guard?'pet':'summon'));
- const hidePick=!state.drops.some(d=>distance(d,me)<=1);
+ // Loot comes in by itself. The button is for what did not fit in the bag.
+ const hidePick=!state.drops.some(d=>d.expires<118500&&distance(d,me)<=data.rules.pickup&&sight(data.map,me,d));
  if(pick.hidden&&!hidePick)pickReady=performance.now()+250;
  pick.hidden=hidePick;
  for(const b of document.querySelectorAll('.slot')){
@@ -781,12 +809,28 @@ function setPower(mode){
 }
 setPower(storage.get('power'));
 let tap=null;
-$('world').onpointerdown=e=>tap={x:e.clientX,y:e.clientY,id:e.pointerId};
+$('world').onpointerdown=e=>tap={x:e.clientX,y:e.clientY,id:e.pointerId,touch:e.pointerType==='touch'};
+// The mouse shows what can be attacked or talked to.
+let hoverAt=0;
+$('world').onpointermove=e=>{
+ if(e.pointerType!=='mouse'||!live||e.timeStamp-hoverAt<70)return;
+ hoverAt=e.timeStamp;
+ const {id}=renderer.pick(e.clientX,e.clientY,6);
+ const look=mob(id)?'crosshair':npcs.some(n=>n.id===id)?'pointer':'';
+ if($('world').style.cursor!==look)$('world').style.cursor=look;
+};
 $('world').onpointerup=e=>{
  if(!live||tap?.id!==e.pointerId||Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>9)return;
- const {id,x,y}=renderer.pick(e.clientX,e.clientY);
+ const {id,x,y}=renderer.pick(e.clientX,e.clientY,tap.touch?20:6);
   if(aim){send({type:'pet',mode:'stay',x,y});aim='';return}
- if(id){const n=npcs.find(a=>a.id===id);if(n)return visit(n);target=id;update();return}
+ if(id){const n=npcs.find(a=>a.id===id);if(n)return visit(n);
+  // The first click selects. A click on the selected enemy attacks until it falls.
+  const again=id===target&&mob(id);
+  target=id;hunt.clear();update();
+  if(again)chase(id,'light',true);
+  return;
+ }
+ hunt.clear();
  if(!direction&&data.map[y]?.[x]&&data.map[y][x]!=='#')send({type:'move',x,y});
 };
 const dirs=[[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]];
@@ -794,14 +838,14 @@ const held=new Set();
 function steer(x,y){
  const next=x||y?dirs[(Math.round(Math.atan2(y,x)*4/Math.PI)+8)%8]:null;
  if(next!==direction){
-  motion.clear();pending=null;holdUntil=0;lastStep=performance.now();
+  motion.clear();hunt.clear();pending=null;holdUntil=0;lastStep=performance.now();
   if(live)send(next?{type:'step',dx:next[0],dy:next[1]}:{type:'stop'});
   if(live&&!next)motion.stop(direction,lastStep);
  }
  direction=next;
 }
 function resetInput(){
- tapGen++;
+ tapGen++;hunt.clear();
  if(live&&(direction||motion.goal))send({type:'stop'});motion.clear();held.clear();stickPointer=null;direction=null;repeatAttack=false;tap=null;$('stick').firstElementChild.style.transform='';
 }
 function keys(){
@@ -820,7 +864,7 @@ window.onkeydown=e=>{
  const i=bindings.indexOf(k.toUpperCase());
  if(i!==-1)return activate(slotKeys[i]);
  if(k===' ')repeatAttack=true;
- if(k==='escape'){aim='';target=null;update()}
+ if(k==='escape'){aim='';target=null;hunt.clear();update()}
  if(k==='tab')lock();
  if(k==='c')activate('summon');
  if(k==='e')send({type:'pick'});
@@ -875,6 +919,7 @@ function frame(ms){
  lastFrame=ms;
  if(live&&!dialog.open){
   if(direction&&ms>holdUntil&&ms-lastStep>220){send({type:'step',dx:direction[0],dy:direction[1]});lastStep=ms}
+  if(hunt.on)pursue(ms);
   if(repeatAttack&&ms-lastAttack>450){activate('attack',target,true);lastAttack=ms}
  }
  let localTime;

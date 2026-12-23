@@ -626,7 +626,7 @@
       "sp": 3
     }
   },
-  "rules": {"carry":70,
+  "rules": {"pickup": 4,"carry":70,
     "reviveHp": 0.5,
     "reviveMp": 0.3,
     "resetAfter": 10000,

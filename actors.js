@@ -1,4 +1,5 @@
 ﻿import {paintMage} from './mage.js'
+import {onMageAtlasReady,pictureOf} from './mage-atlas.js'
 import {smooth,gait} from './pose.js'
 import {paintGraveMonster} from './grave-monsters.js'
 
@@ -58,6 +59,9 @@ function dyeFor(id, hash) {
 }
 
 const pi=Math.PI
+onMageAtlasReady(()=>{
+  for(const cache of [frames,strides])for(const key of cache.keys())if(key.startsWith('mage/'))cache.delete(key)
+})
 function paint(c,kind,dye,role,angle,phase,idle,cast,attack,hurt) {
   if(kind!=='npc'){
     if(!paintGraveMonster._wired){
@@ -473,7 +477,8 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
     charge:Math.round(pose.spell.charge*10)/10,release:Math.round(pose.spell.release*14)/14}:null
   const active=attack||hurt||cast||spell
   const blink=kind==='mage'&&!moving&&!active&&dir<3&&(ms+hash%4300)%4300<130
-  const key=[kind,role,dye,dir,moving?tick:idle+40,cast,hit,attack,hurt,blink,outfit,
+  const picture=kind==='mage'?pictureOf(gear,{phase:moving?tick*2*pi/steps:null,idle,cast,attack,hurt,spell}):''
+  const key=picture?[kind,picture,dir,hit,outfit].join('/'):[kind,role,dye,dir,moving?tick:idle+40,cast,hit,attack,hurt,blink,outfit,
     spell?spell.skill+spell.charge+':'+spell.release:''].join('/')
   const top=kind==='boss'?140:kind==='slime'?44:active?122:101
   const half=kind==='boss'?(active?119:59):kind==='slime'?36:active?88:kind==='archer'?60:kind==='ghoul'?59:kind==='zombie'?48:41
@@ -497,7 +502,7 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
     if(kind==='mage')image.tip=paintMage(c,{dye,angle:dir*pi/4,phase,idle,cast,attack,hurt,gear,blink,spell})
     // Painted sprites already have their texture. The grain is for drawn shapes only.
     const sprite=kind!=='mage'&&paint(c,kind,dye,role,dir*pi/4,phase,idle,cast,attack,hurt)
-    finish(c,hit,kind==='mage'?.3:sprite?0:1)
+    finish(c,hit,kind==='mage'?image.tip?.sprite?0:.3:sprite?0:1)
   }else cache.delete(key)
   cache.set(key,image)
   const radius=kind==='boss'?33:kind==='slime'?26:21

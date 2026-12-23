@@ -1,5 +1,7 @@
 import {drawRelics,drawBanner} from './relics.js';
 import {drawActor} from './actors.js';
+import {closest} from './hunt.js';
+import {Corpses,loadParts} from './corpses.js';
 
 import {createLand,landscape} from './land.js';
 import {drawScenery} from './scenery.js';
@@ -100,15 +102,20 @@ export function createRenderer(canvas,map,npcs=[]) {
     const p=iso(x,y);
     return {x:p.x*k+ox,y:p.y*k+oy};
   }
-  function pick(clientX,clientY){
+  const corpses=new Corpses({
+    wall:(x,y)=>{const u=x/48,v=y/48;return !open(Math.round((v+u)/2),Math.round((v-u)/2))},
+    onContact:(matter,hit)=>sound?.(matter,hit)
+  });
+  let sound=null;
+  loadParts();
+  // Blows push the enemy for a moment, harder from heavy spells.
+  const shove={light:9,fire:13,ice:6,attack:8,turn:0};
+  function pick(clientX,clientY,slack){
     const rect=canvas.getBoundingClientRect();
     const px=(clientX-rect.left-ox)/k,py=(clientY-rect.top-oy)/k;
     const point={x:Math.round(px/96+py/48),y:Math.round(py/48-px/96)};
-    for(let i=hits.length-1;i>=0;i--){
-      const {x,y,a}=hits[i];
-      if(Math.abs(x-px)<22 && py>=y-77 && py<=y+8) return {x:a.x,y:a.y,id:a.id};
-    }
-    return point;
+    const a=closest(hits,px,py,slack/k);
+    return a?{x:a.x,y:a.y,id:a.id}:point;
   }
   function draw(state,me,targetId,ms,fx,predicted){
     const dt=Math.min(100,ms-last); last=ms;
@@ -166,12 +173,21 @@ export function createRenderer(canvas,map,npcs=[]) {
         const e=tracked.get(event.target);
         const melee=event.type==='attack'||event.type==='hurt'&&event.source!==event.target;
         const impact=ms+(event.arrow?290:melee?130:['ice','light','fire'].includes(event.type)?156:0);
-        if(e){e.hurtAt=impact;e.flash=impact+75}
+        if(e){
+          e.hurtAt=impact;e.flash=impact+75;
+          const from=tracked.get(event.source);
+          if(from&&from!==e){e.from=Math.atan2(e.y-from.y,e.x-from.x);e.shove=(shove[event.type]??5)*(event.heavy?1.6:1)/(e.a.kind==='boss'?4:e.a.elite?2:1)}
+        }
         const striker=tracked.get(event.source);
         if(melee&&striker){
           striker.hitAt=ms+130;
           if(e)striker.swingAngle=Math.atan2(e.y-striker.y,e.x-striker.x);
         }
+      }
+      if(event.type==='kill'){
+        const e=tracked.get(event.target);
+        // The body falls when the blow lands, not when the world has decided it.
+        if(e)Object.assign(e,{dieAt:Math.max(ms,e.hurtAt),by:event.by});
       }
       if(['enhance','break','level','teleport'].includes(event.type)){
         const e=tracked.get(event.source);
@@ -183,9 +199,12 @@ export function createRenderer(canvas,map,npcs=[]) {
       }
     }
     for(const [id,e] of tracked)if(e.seen!==ms){
-      if(e.hurtAt+175>ms&&!e.a.owner&&e.a.kind!=='mage'){e.fading=true;e.moving=false}
-      else tracked.delete(id);
+      if(e.dieAt>ms){e.moving=false;e.dying=true;continue}
+      if(e.dieAt)corpses.add({id,kind:e.a.kind,elite:e.a.elite,x:e.x,y:e.y,angle:e.angle,from:e.from??e.angle+Math.PI,by:e.by},ms);
+      tracked.delete(id);
     }
+    corpses.advance(ms,fx?.lowPower);
+    sound=fx?.contact;
     const subject=tracked.get(me?.id)||spawn;
     // The camera trails slightly, so starts and stops do not jerk the whole screen.
     const gap=Math.hypot(subject.x-focus.x,subject.y-focus.y),ease=fx?.reduced||!(gap<190)?1:1-Math.exp(-dt/90);
@@ -208,6 +227,7 @@ export function createRenderer(canvas,map,npcs=[]) {
         path(c,[[0,24],[48,0],[40,-4],[-8,20]],'#03071369');c.restore();
       }
     }
+    corpses.ground(c,ms,visible);
     for(const drop of state.drops||[]){
       const p=iso(drop.x,drop.y);
       if(!visible(p))continue;
@@ -229,11 +249,13 @@ export function createRenderer(canvas,map,npcs=[]) {
     if(open(48,40)&&visible(door))sorted.push({...door,depth:door.y,gate:true});
     const flag=iso(55,54);
     if(visible(flag))sorted.push({...flag,banner:true,depth:flag.y});
+    for(const body of corpses.falling())sorted.push({x:0,y:0,depth:corpses.depth(body),body});
     sorted.sort((a,b)=>a.depth-b.depth||a.x-b.x);
     lights.length=0;hits.length=0;
     for(const e of sorted){
       c.save();c.translate(e.x,e.y);
-      if(e.banner)drawBanner(c,ms,!!state.castle);
+      if(e.body)corpses.draw(c,e.body);
+      else if(e.banner)drawBanner(c,ms,!!state.castle);
       else if(e.kind){
         if(entities.some(u=>e.y>=u.y&&e.y-u.y<155&&Math.abs(u.x-e.x)<(e.kind==='house'?110:65)))c.globalAlpha=.36;
         drawScenery(c,e.kind,e.seed);
@@ -247,8 +269,7 @@ export function createRenderer(canvas,map,npcs=[]) {
       }else if(e.gate)gate(c);
       else{
         const {a}=e;
-        if(e.fading)c.globalAlpha=Math.min(1,Math.max(0,(e.hurtAt+175-ms)/160));
-        else hits.push(e);
+        if(!e.dying)hits.push(e);
         if(a.id===targetId){
           const col=a.id===targetId?'#ffb15e':'#7ae7e2';
           oval(c,0,0,27,13,'#0309104a',col,1.3);
@@ -260,6 +281,11 @@ export function createRenderer(canvas,map,npcs=[]) {
         }
         const flash=e.flash-ms>75?0:Math.max(0,(e.flash-ms)/75);
         if(flash)c.translate(Math.sin(ms*.22)*flash*2,0);
+        const since=(ms-e.hurtAt)/260;
+        if(e.shove&&since>=0&&since<1&&!fx?.reduced){
+          const d=e.shove*Math.min(1,since*6)*(1-since)**2;
+          c.translate(Math.cos(e.from)*d,Math.sin(e.from)*d);
+        }
         const hurt=Math.max(0,(ms-e.hurtAt)/250),attack=(ms-e.hitAt+130)/310;
         const pose={phase:e.phase,hurt:hurt<1?hurt:0,attack:attack>0&&attack<1?attack:0};
         if(e.spell)pose.spell={skill:e.spell.skill,charge:Math.min(1,(ms-e.spell.at)/e.spell.span),
@@ -288,6 +314,7 @@ export function createRenderer(canvas,map,npcs=[]) {
       }
       c.restore();
     }
+    corpses.specks(c,ms,visible,false);
     c.save();c.globalCompositeOperation='lighter';
     const distance=p=>(focus.x-p.x)**2+(focus.y-p.y)**2;
     lights.sort((a,b)=>distance(a)-distance(b));

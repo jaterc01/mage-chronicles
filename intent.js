@@ -2,6 +2,9 @@
 // sending casts that cannot start, so a wasted key press never stops walking.
 export const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 
+// Reasons that walking can solve.
+export const FAR='距離太遠或遭阻擋',SAFE='離開安全區才能攻擊';
+
 export function sight(map,a,b){
  let prev=a;
  for(let i=1,n=distance(a,b);i<=n;i++){
@@ -28,10 +31,10 @@ export function castBlock(data,me,k,target,time,travel=150){
  if(k==='heal'){
   if(target.hp>=target.maxHp)return '生命已滿';
  }else{
-  if(data.map[me.y]?.[me.x]==='s')return '離開安全區才能攻擊';
+  if(data.map[me.y]?.[me.x]==='s')return SAFE;
   if(k==='turn'&&target.kind==='slime')return '只能對不死系施放';
   if(k==='turn'&&(target.kind==='boss'||target.elite))return '首領免疫';
  }
- if(distance(me,target)>skill.range||!sight(data.map,me,target))return '距離太遠或遭阻擋';
+ if(distance(me,target)>skill.range||!sight(data.map,me,target))return FAR;
  return null;
 }

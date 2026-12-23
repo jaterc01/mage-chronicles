@@ -5,7 +5,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const out=t=>1-(1-clamp(t))**3;
 const back=t=>{t=clamp(t)-1;return 1+2.7*t*t*t+1.7*t*t};
 const roll=n=>{n=Math.sin(n*127.1+11.7)*43758.5453;return n-Math.floor(n)};
-export const hue={fire:'#ff7a26',light:'#ffe28f',ice:'#6fd6ff',turn:'#ffd45b',heal:'#67f79d',summon:'#3fe6d6',
+export const hue={fire:'#ff7a26',light:'#3f93ff',ice:'#6fd6ff',turn:'#ffd45b',heal:'#67f79d',summon:'#3fe6d6',
   drain:'#58a8ff',level:'#ffdc70',hurt:'#ff5a4c',attack:'#ffe9c4',kill:'#b9d2ec',drink:'#ff8f7a',loot:'#ffe07a',ember:'#ff9b3d'};
 const strips={boom:[192,192,8,16],ball:[160,96,4,8],wisp:[64,128,8,8]};
 const ice={spike:[[0,0,192,256],[192,0,192,256],[384,0,192,256]],back:[0,256,256,288],front:[256,256,256,288],
@@ -29,8 +29,9 @@ export function loadArt(){
   for(const k of Object.keys(figures))later(()=>circle(k));
   for(const k of Object.keys(hue))later(()=>{glow(hue[k]);dot(hue[k])});
   for(const k of ['fire','light','ice','heal','level','attack'])later(()=>ray(hue[k]));
-  for(const k of ['fire','light','turn','level','kill'])later(()=>shock(hue[k]));
+  for(const k of ['fire','light','turn','level','kill','attack','ice'])later(()=>shock(hue[k]));
   for(const k of ['turn','level','heal','summon'])later(()=>shaft(hue[k]));
+  later(bolt);
   for(const paint of [scorch,cracks,rime])later(paint);
 }
 const queue=[];
@@ -53,9 +54,11 @@ const glow=color=>made('glow'+color,96,96,c=>{
   for(const [p,a] of [[0,'ff'],[.12,'d8'],[.3,'70'],[.55,'26'],[.8,'08'],[1,'00']])g.addColorStop(p,color+a);
   c.fillStyle=g;c.fillRect(-48,-48,96,96);
 });
+// Blue spells have a cold core, the others a warm one.
+const cold=color=>color===hue.light||color===hue.ice;
 const dot=color=>made('dot'+color,24,24,c=>{
   const g=c.createRadialGradient(0,0,0,0,0,12);
-  g.addColorStop(0,'#fffdf2');g.addColorStop(.28,'#fff4cf');g.addColorStop(.45,color+'c0');g.addColorStop(1,color+'00');
+  g.addColorStop(0,cold(color)?'#fbfdff':'#fffdf2');g.addColorStop(.28,cold(color)?'#cfe6ff':'#fff4cf');g.addColorStop(.45,color+'c0');g.addColorStop(1,color+'00');
   c.fillStyle=g;c.fillRect(-12,-12,24,24);
 });
 // A comet pointing right. Its head is at the right end.
@@ -66,9 +69,25 @@ const ray=color=>made('ray'+color,128,24,c=>{
     c.globalAlpha=a;c.fillStyle=g;c.beginPath();c.moveTo(-64,0);c.quadraticCurveTo(30,-h,62,0);c.quadraticCurveTo(30,h,-64,0);c.fill();
   }
 });
+// The magic arrow: a bright head, a thin shaft and two swept vanes of light.
+const bolt=()=>made('bolt',176,72,c=>{
+  c.lineCap=c.lineJoin='round';
+  const shape=()=>{
+    c.beginPath();c.moveTo(80,0);c.lineTo(44,-15);c.quadraticCurveTo(52,-5,46,-3);c.lineTo(-40,-1.6);
+    c.lineTo(-40,1.6);c.lineTo(46,3);c.quadraticCurveTo(52,5,44,15);c.closePath();
+  };
+  const vanes=()=>{
+    for(const s of [-1,1])for(const [x,h] of [[-22,17],[-42,13]]){
+      c.beginPath();c.moveTo(x+18,s*2);c.quadraticCurveTo(x-6,s*4,x-26,s*h);c.quadraticCurveTo(x-10,s*3,x-2,s*2);c.closePath();c.fill();
+    }
+  };
+  c.shadowColor='#1d6dff';c.shadowBlur=14;c.fillStyle='#2f86ff';shape();c.fill();c.fill();vanes();
+  c.shadowBlur=5;c.shadowColor='#7cc0ff';c.fillStyle='#8cc8ff';c.save();c.scale(.96,.72);shape();c.fill();c.restore();
+  c.shadowBlur=0;c.fillStyle='#fafdff';c.save();c.translate(4,0);c.scale(.9,.4);shape();c.fill();c.restore();
+});
 const shock=color=>made('shock'+color,256,256,c=>{
   const g=c.createRadialGradient(0,0,70,0,0,126);
-  g.addColorStop(0,color+'00');g.addColorStop(.55,color+'2e');g.addColorStop(.82,color+'c8');g.addColorStop(.88,'#fffbe8');g.addColorStop(.93,color+'90');g.addColorStop(1,color+'00');
+  g.addColorStop(0,color+'00');g.addColorStop(.55,color+'2e');g.addColorStop(.82,color+'c8');g.addColorStop(.88,cold(color)?'#e6f3ff':'#fffbe8');g.addColorStop(.93,color+'90');g.addColorStop(1,color+'00');
   c.fillStyle=g;c.fillRect(-128,-128,256,256);
 });
 const shaft=color=>made('shaft'+color,128,256,(c,w,h)=>{
@@ -219,7 +238,7 @@ function motes(c,t,n,x,y,{color,width=26,height=90,seed=0,size=6,ms=0}){
 
 export const travel={fire:156,light:156,ice:156,drain:330};
 // How long each picture lasts after it lands.
-export const lasts={fire:760,light:340,ice:980,turn:1500,heal:1050,summon:1250,level:1500,drain:320,attack:260,hurt:280,kill:620,drink:760,loot:520,thaw:460,miss:0};
+export const lasts={fire:760,light:420,ice:980,turn:1500,heal:1050,summon:1250,level:1500,drain:320,attack:260,hurt:280,kill:620,drink:760,loot:520,thaw:460,miss:0};
 export const marks={fire:2600,ice:2200};
 
 // Light gathering at the staff. (x,y) is the staff head.
@@ -333,11 +352,17 @@ export function flight(c,f,start,a,ms,quiet){
     if(art.ball)film(c,'ball',(ms*.004)%1,now.x-Math.cos(angle)*26,now.y-Math.sin(angle)*26,112,1,angle);
     else put(c,ray(hue.fire),now.x,now.y,90,34,1,angle);
   }else if(type==='light'){
-    const reach=Math.hypot(now.x-start.x,now.y-start.y);
-    put(c,ray(hue.light),(start.x+now.x)/2,(start.y+now.y)/2,reach,12,.55,angle);
-    put(c,ray(hue.light),now.x-Math.cos(angle)*34,now.y-Math.sin(angle)*34,92,20,1,angle);
-    orb(c,now.x,now.y,38,hue.light,.8);
-    if(!quiet)star(c,now.x,now.y,50,.9,ms*.004);
+    const reach=Math.hypot(now.x-start.x,now.y-start.y),u=Math.cos(angle),v=Math.sin(angle);
+    put(c,ray(hue.light),(start.x+now.x)/2,(start.y+now.y)/2,reach,16,.6,angle);
+    orb(c,now.x,now.y,58,hue.light,.75);
+    // Two strands of sparks wind around the path behind the arrow.
+    for(let i=0,n=low?6:14;i<n;i++){
+      const q=p-i*.035;if(q<0)break;
+      const w=point(q),side=Math.sin(q*22+(i%2)*Math.PI)*8*(1-i/n),s=7*(1-i/n)+2;
+      put(c,dot(hue.light),w.x-v*side,w.y+u*side,s,s,1-i/n);
+    }
+    put(c,bolt(),now.x-u*22,now.y-v*22,112,46,1,angle);put(c,bolt(),now.x-u*22,now.y-v*22,112,46,.6,angle);
+    if(!quiet)star(c,now.x+u*22,now.y+v*22,34,.8,ms*.004);
   }else if(type==='ice'){
     for(let i=0;i<3;i++){
       const q=point(clamp(p-i*.09)),off=[0,-11,10][i];
@@ -353,6 +378,20 @@ export function flight(c,f,start,a,ms,quiet){
     wisp(c,'drain',ms,2,now.x,now.y+12,40,.9,angle+Math.PI/2);
   }
 }
+// A blow that takes a large part of the life: a hard flash, a ring and cuts along the blow.
+export function heavy(c,type,start,b,quiet){
+  const t=clamp(b/300);if(t===1||b<0)return;
+  const color=hue[type]||hue.attack,angle=Math.atan2(-36-start.y,-start.x);
+  add(c);
+  orb(c,0,-37,120,color,.7*(1-t)**2);
+  if(quiet)return;
+  star(c,0,-37,150+50*out(t),(1-t)**2,angle);
+  put(c,shock(color),0,-37,60+130*out(t),60+130*out(t),.8*(1-t)**1.5);
+  for(let i=0;i<5;i++){
+    const a=angle+(i-2)*.32,d=26+84*out(t)*(1-Math.abs(i-2)*.16);
+    put(c,ray(color),Math.cos(a)*d,-37+Math.sin(a)*d*.8,86*(1-t*.5),12*(1-t),1-t,a);
+  }
+}
 export function impact(c,f,start,b,ms,quiet){
   const {type,seed}=f,t=clamp(b/f.duration),flash=quiet?0:1-clamp(b/170);
   add(c);
@@ -366,11 +405,16 @@ export function impact(c,f,start,b,ms,quiet){
       break;
     case 'light':{
       const angle=Math.atan2(-36-start.y,-start.x);
-      put(c,ray(hue.light),start.x/2,(start.y-36)/2,Math.hypot(start.x,start.y+36),9*(1-t),.5*(1-clamp(b/130)),angle);
-      orb(c,0,-37,62,hue.light,.8*(1-t));
-      if(!quiet)star(c,0,-37,70+86*out(t),1-t*t,.4+seed);
-      put(c,shock(hue.light),0,-37,24+74*out(t),24+74*out(t),.7*(1-t));
-      sparks(c,t,10,0,-37,{color:hue.light,speed:64,fall:18,size:5,seed,streak:true});
+      const u=Math.cos(angle),v=Math.sin(angle),k=out(b/150);
+      put(c,ray(hue.light),start.x/2,(start.y-36)/2,Math.hypot(start.x,start.y+36),10*(1-t),.6*(1-clamp(b/130)),angle);
+      orb(c,0,-37,88,hue.light,.95*(1-t));
+      // The arrow goes through and leaves a streak on the far side.
+      put(c,ray(hue.light),u*(20+46*k),-37+v*(20+46*k),104,24,1-clamp(b/210),angle);
+      if(b<70)put(c,bolt(),u*b*.3,-37+v*b*.3,96,40,1-b/70,angle);
+      if(!quiet)star(c,0,-37,64+80*out(t),1-t*t,.4+seed);
+      c.save();c.translate(0,-37);c.rotate(angle);c.scale(.42,1);
+      put(c,shock(hue.light),0,0,30+92*out(t),30+92*out(t),.95*(1-t));c.restore();
+      sparks(c,t,low?8:16,0,-37,{color:hue.light,speed:86,fall:26,size:6,seed,streak:true});
       break;
     }
     case 'ice':

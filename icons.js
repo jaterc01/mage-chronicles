@@ -3,7 +3,7 @@ const cache = new Map();
 const ink = '#150e10', gold = 'url(#gold)', gem = 'url(#gem)', white = '#ffffec',
   iron = 'url(#iron)', silver = 'url(#silver)', leather = 'url(#leather)';
 const palettes = {
-  light: ['#ffbf26','#873e05'], turn: ['#ffe86b','#994208'],
+  light: ['#4aa0ff','#0b2f86'], turn: ['#ffe86b','#994208'],
   fire: ['#ff5909','#8a0c09'], ice: ['#00dcff','#083eaf'],
   heal: ['#43ea76','#025730'], summon: ['#1fead7','#00606f'],
   attack: ['#c267ff','#50228a'], mana: ['#76bfff','#293f9e'],
@@ -73,7 +73,7 @@ const scroll = group('rotate(29 48 48)',
 const artwork = {
   shop:'<path fill="url(#gold)" d="M16 23H80L88 45Q80 58 70 46Q60 59 49 46Q38 59 27 46Q18 58 8 45ZM17 55H25V73H70V55H79V81H17ZM33 60H63V68H33Z"/>',
   menu:'<path fill="url(#gold)" d="M18 23H78V31H18ZM18 44H78V52H18ZM18 65H78V73H18Z"/>',
-  light: path('M2 90L46 48 17 44 82 4 61 36 80 36Z','#f5a311','#85490c',3) +
+  light: path('M2 90L46 48 17 44 82 4 61 36 80 36Z','#2f86ff','#0c2f78',3) +
     path('M12 80L53 45 31 42 77 9 54 39 72 38Z',white) +
     line('M14 60L29 50M44 74L78 47M15 34L50 16','#ffd559',2) + star(53,43,12),
   fire: path('M17 82Q2 53 43 35L31 35Q46 22 64 21L88 2 74 30 93 19Q89 46 69 53L82 51Q60 98 17 82Z','#df2703') +
