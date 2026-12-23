@@ -1,6 +1,7 @@
 import {drawRelics,drawBanner} from './relics.js';
 import {drawActor} from './actors.js';
 import {closest} from './hunt.js';
+import {travel} from './spells.js';
 import {Corpses,loadParts} from './corpses.js';
 
 import {createLand,landscape} from './land.js';
@@ -32,10 +33,21 @@ function glow(c,x,y,r,colors){
   c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
 }
 
-function treasure(c,d,t) {
+// How far a fresh drop still is from the ground: it jumps out of the body and bounces once.
+export function hop(age){
+  if(!(age>=0&&age<520))return 0;
+  return age<340?30*Math.sin(Math.PI*age/340):8*Math.sin(Math.PI*(age-340)/180);
+}
+// Several things from one body land side by side.
+export function aside(id){
+  const n=Number(String(id).slice(1))||0;
+  return {x:Math.cos(n*2.4)*17,y:Math.sin(n*2.4)*8};
+}
+export function treasure(c,d,t,up=0) {
   const gold=d.item==='gold',rare=/blessed|royal|eclipse|crown|scroll|book|staff|wand|robe|hat|cloak/i.test(d.item);
   const col=gold?'#ffe881':rare?'#e9beff':d.item==='red'?'#ff8173':'#87edff';
-  oval(c,0,0,10,4,'#04090a8a');
+  if(!d.flying)oval(c,0,0,10,4,'#04090a8a');
+  if(up)c.translate(0,-up);
   if(rare)glow(c,0,-8,24,['#bd77e378','#bc75d000']);
   for(let i=0;i<(gold?4:1);i++) {
     if(gold)oval(c,Math.sin(i*4)*5,-i*2,4,2,col,'#ab6827');
@@ -71,7 +83,7 @@ export function createRenderer(canvas,map,npcs=[]) {
   const floors=Array.from({length:32},(_,i)=>floor(i));
   const walls=Array.from({length:10},(_,i)=>wall(i));
   const land=createLand(), props=landscape(map,iso);
-  const tiles=[],blocks=[],tracked=new Map(),lights=[],hits=[];
+  const tiles=[],blocks=[],tracked=new Map(),born=new Map(),lights=[],hits=[];
   const light=layer(340,340,g=>glow(g,170,170,170,['#ffae55e0','#de692f67','#bb56241d','#76291d00']));
   let sx=0,sy=0,safe=0;
   const open=(x,y)=>map[y]?.[x]&&map[y][x]!=='#';
@@ -172,7 +184,7 @@ export function createRenderer(canvas,map,npcs=[]) {
       if(['hurt','attack','ice','light','fire','turn'].includes(event.type)){
         const e=tracked.get(event.target);
         const melee=event.type==='attack'||event.type==='hurt'&&event.source!==event.target;
-        const impact=ms+(event.arrow?290:melee?130:['ice','light','fire'].includes(event.type)?156:0);
+        const impact=ms+(event.arrow?290:melee?130:event.type==='turn'?0:travel[event.type]||0);
         if(e){
           e.hurtAt=impact;e.flash=impact+75;
           const from=tracked.get(event.source);
@@ -228,10 +240,17 @@ export function createRenderer(canvas,map,npcs=[]) {
       }
     }
     corpses.ground(c,ms,visible);
-    for(const drop of state.drops||[]){
+    const lying=state.drops||[];
+    for(const id of born.keys())if(!lying.some(d=>d.id===id))born.delete(id);
+    for(const drop of lying){
       const p=iso(drop.x,drop.y);
-      if(!visible(p))continue;
-      c.save();c.translate(p.x,p.y);treasure(c,drop,ms);c.restore();
+      // The world decides a kill before the spell has landed, so new loot waits for the blow.
+      // expires is the time left of 120 seconds. Older loot is already on the ground.
+      if(!born.has(drop.id))born.set(drop.id,drop.expires>119500?ms:-Infinity);
+      const age=ms-born.get(drop.id)-travel.light;
+      if(age<0||!visible(p))continue;
+      const to=aside(drop.id),out=fx?.reduced?1:Math.min(1,age/340);
+      c.save();c.translate(p.x+to.x*out,p.y+to.y*out);treasure(c,drop,ms,fx?.reduced?0:hop(age));c.restore();
     }
     for(const m of state.monsters||[])if(m.slam){
       const p=iso(m.x,m.y);

@@ -19,7 +19,7 @@ export const KINDS={
 // loose: chance that a joint of a skeleton opens. stiff: frozen in its last pose.
 export const BLOWS={
   attack:{push:170,lift:80,spread:0,twist:150,loose:.55},
-  light:{push:235,lift:60,spread:0,twist:40,loose:.22,high:1},
+  light:{push:235,lift:60,spread:0,twist:40,loose:.4,high:1},
   fire:{push:165,lift:300,spread:150,twist:90,loose:.92},
   ice:{push:120,lift:30,spread:0,twist:20,loose:0,stiff:true},
   turn:{push:0,lift:0,spread:12,twist:0,loose:1},
@@ -55,6 +55,14 @@ export class Ragdoll{
       const vz=blow.lift*(.7+r()*.6)*w;
       const cap=Math.min(1,330/(Math.hypot(vx,vy)||1));
       p.ox=p.x-vx*cap*STEP;p.oy=p.y-vy*cap*STEP;p.oz=p.z-vz*STEP;
+    }
+    // The weapon leaves the hand and lands beside the body.
+    if(this.weapon&&!blow.stiff&&blow.push){
+      const out=(60+r()*70)*side*w,turn=(r()<.5?-1:1)*70*w;
+      this.weapon.forEach((p,i)=>{
+        const s=i?turn:-turn;
+        p.ox-=(-fy*(out+s)+fx*40*w)*STEP;p.oy-=(fx*(out+s)+fy*40*w)*STEP;p.oz-=(70+r()*50)*w*STEP;
+      });
     }
   }
   point(x,y,z,r=3){const p={x,y,z,r,ox:x,oy:y,oz:z};this.p.push(p);return p}
@@ -105,6 +113,7 @@ export class Ragdoll{
       const hand=this.bones.filter(b=>b.hand)[1].b;
       const grip=this.point(hand.x,hand.y,hand.z,2),end=this.point(hand.x+fx*m.weapon*s*.7,hand.y+fy*m.weapon*s*.7,hand.z+m.weapon*s*.7,2);
       this.bone('weapon',grip,end);
+      this.weapon=[grip,end];
     }
     if(blow.stiff)for(let i=0;i<firm;i++)for(let j=i+1;j<firm;j+=2)this.tie(this.p[i],this.p[j]);
   }

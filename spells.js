@@ -236,7 +236,8 @@ function motes(c,t,n,x,y,{color,width=26,height=90,seed=0,size=6,ms=0}){
   }
 }
 
-export const travel={fire:156,light:156,ice:156,drain:330};
+// The arrow flies a little slower than the rest, so that the eye can follow it.
+export const travel={fire:156,light:235,ice:156,drain:330};
 // How long each picture lasts after it lands.
 export const lasts={fire:760,light:420,ice:980,turn:1500,heal:1050,summon:1250,level:1500,drain:320,attack:260,hurt:280,kill:620,drink:760,loot:520,thaw:460,miss:0};
 export const marks={fire:2600,ice:2200};

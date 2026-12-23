@@ -432,7 +432,8 @@ function update(before,events){
  $('enemy').hidden=!focus;
  if(focus){
   const hit=feedback?.target===target&&feedback.until>t?feedback.text:'';
-  const detail=[hit,combatLabel(data,me,focus,state)].filter(Boolean).join(' · ');
+  const chasing=hunt.id===target?castBlock(data,me,hunt.skill,focus,t)===FAR?'追擊中':'攻擊中':'';
+  const detail=[hit||chasing,combatLabel(data,me,focus,state)].filter(Boolean).join(' · ');
   txt('enemy',focus.name+'　'+focus.hp+' / '+focus.maxHp+(detail?'\n'+detail:''));
  }
  $('level').dataset.school=me.level>=30&&me.core&&state.schools?.includes(me.school)?me.school:'';

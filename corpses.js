@@ -85,7 +85,7 @@ export class Corpses{
     let seed=7;for(const ch of id+ms)seed=(seed*31+ch.charCodeAt(0))>>>0;
     // Screen y is half of ground y.
     const doll=new Ragdoll({kind:key,x,y:y*2,angle,from,by,seed,rig:art?.rig?.[key],wall:this.wall});
-    const body={doll,kind:key,by,at:ms,last:ms,shape:seed%7,image:null,noise:0};
+    const body={doll,kind:key,by,at:ms,last:ms,shape:seed%7,image:null,noise:0,dust:0};
     this.list.push(body);
     if(by==='ice')this.scatter('ice',x,y,8,ms,from);
     if(by==='fire')this.scatter('smoke',x,y,5,ms,from);
@@ -95,6 +95,11 @@ export class Corpses{
   // Small loose pieces that only fly and drop.
   scatter(type,x,y,n,ms,from){
     for(let i=0;i<n;i++){
+      if(type==='dust'){
+        const a=Math.random()*7,v=14+Math.random()*22;
+        this.bits.push({type,x:x+Math.cos(a)*4,y,z:3,at:ms,shape:i,spin:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:9,life:620});
+        continue;
+      }
       const a=from+(Math.random()-.5)*2.4,v=type==='smoke'?8:60+Math.random()*130;
       this.bits.push({type,x:x+(Math.random()-.5)*16,y,z:18+Math.random()*44,at:ms,shape:i,spin:Math.random()*7,
         vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:type==='smoke'?26:90+Math.random()*130,life:type==='smoke'?1700:type==='ice'?5200:9000});
@@ -111,6 +116,8 @@ export class Corpses{
       b.doll.advance(dt);
       for(const hit of b.doll.contacts.splice(0))if(hit.speed>150&&ms-b.noise>70){
         b.noise=ms;this.onContact?.(b.doll.type.matter,hit,b.by);
+        // The first hard landings raise dust.
+        if(b.dust<3&&b.kind!=='slime'&&!few){b.dust++;this.scatter('dust',hit.x,hit.y*.5,3,ms,0)}
       }
       if(b.doll.asleep&&(art||ms-b.at>8000))this.bake(b);
     }
@@ -120,7 +127,7 @@ export class Corpses{
       const dt=Math.min(.05,Math.max(0,(ms-(p.last??p.at))/1000));p.last=ms;
       if(p.still)continue;
       p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
-      if(p.type==='smoke'){p.vz*=.99;continue}
+      if(p.type==='smoke'||p.type==='dust'){p.vz*=.99;continue}
       p.vz-=700*dt;p.spin+=dt*9;
       if(p.z<=1){p.z=1;if(p.vz<-60){p.vz*=-.32;p.vx*=.5;p.vy*=.5}else p.still=true}
     }
@@ -174,6 +181,11 @@ export class Corpses{
       if(!!p.still!==!!still||!visible(p))continue;
       const t=(ms-p.at)/p.life,y=p.y-p.z*.87,set=art?.pieces.shared?.[p.type];
       c.save();c.translate(p.x,y);
+      if(p.type==='dust'){
+        const r=5+13*Math.sqrt(t);
+        c.globalAlpha=.34*(1-t);c.fillStyle='#b9a582';
+        c.beginPath();c.ellipse(0,0,r,r*.55,0,0,7);c.fill();c.restore();continue;
+      }
       c.globalAlpha=p.type==='smoke'?Math.max(0,.5*Math.sin(Math.PI*Math.min(1,t))):Math.min(1,(1-t)*4);
       if(p.type==='smoke')c.scale(.7+t*1.5,.7+t*1.5);else c.rotate(p.spin);
       if(set){const [s,sx,sy,sw,sh]=set[p.shape%set.length];c.drawImage(art.sheets[s],sx,sy,sw,sh,-sw/4,-sh/4,sw/2,sh/2)}

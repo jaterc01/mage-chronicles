@@ -1,5 +1,6 @@
 import * as spells from './spells.js'
 import {cues,loadBank,pick} from './sounds.js'
+import {aside,treasure} from './render.js'
 // All timings use the presentation clock. No spell results are predicted here.
 const clamp = x => Math.max(0, Math.min(1, x))
 const ink = {
@@ -350,18 +351,19 @@ export function createFX() {
       }
       // Loot flies to whoever picked it up.
       for (let i=loot.length-1;i>=0;i--) {
-        const {e,at}=loot[i], t=(ms-at)/300
+        const {e,at}=loot[i], t=(ms-at)/420
         if (t>=1) { loot.splice(i,1); continue }
         if (t<0) continue
-        const a=place({x:(e.fromX-e.fromY)*48,y:(e.fromX+e.fromY)*24}), b=place(spot(e.target,e.x,e.y)), q=t*t
+        const o=aside(e.source), a=place({x:(e.fromX-e.fromY)*48+o.x,y:(e.fromX+e.fromY)*24+o.y}), b=place(spot(e.target,e.x,e.y)), q=t*t
         c.save()
         c.translate(a.x+(b.x-a.x)*q,a.y+(b.y-a.y)*q-(Math.sin(Math.PI*t)*46+34*q)*scale)
         c.scale(scale,scale)
         c.globalCompositeOperation='lighter'
-        c.fillStyle=e.item==='gold'?'#ffb52e66':'#4db8ff66'
-        c.beginPath();c.arc(0,0,8,0,7);c.fill();c.beginPath();c.arc(0,0,5,0,7);c.fill()
+        c.fillStyle=e.item==='gold'?'#ffb52e4d':'#4db8ff4d'
+        c.beginPath();c.arc(0,-6,13,0,7);c.fill()
         c.globalCompositeOperation='source-over'
-        c.fillStyle='#fffbe4';c.beginPath();c.arc(0,0,3.4*(1-.4*q),0,7);c.fill()
+        c.scale(1.15-.45*q,1.15-.45*q)
+        treasure(c,{item:e.item,x:0,flying:true},ms)
         c.restore()
       }
       // Numbers go last so that no flame can hide them.

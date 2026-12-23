@@ -1342,7 +1342,7 @@ export class World {
     const found=[]; let full=false;
     this.drops=this.drops.filter(d=>{
       if(dist(p,d)>rules.pickup || !visible(p,d)) return true;
-      if(auto&&d.expires-this.time>DROP_LIFE-600) return true;
+      if(auto&&d.expires-this.time>DROP_LIFE-900) return true;
       if(d.item==='gold') p.gold+=d.count;
       else{
         if(p.weight+(items[d.item]?.weight||0)*d.count>carry||

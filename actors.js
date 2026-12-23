@@ -480,8 +480,10 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
   const picture=kind==='mage'?pictureOf(gear,{phase:moving?tick*2*pi/steps:null,idle,cast,attack,hurt,spell}):''
   const key=picture?[kind,picture,dir,hit,outfit].join('/'):[kind,role,dye,dir,moving?tick:idle+40,cast,hit,attack,hurt,blink,outfit,
     spell?spell.skill+spell.charge+':'+spell.release:''].join('/')
-  const top=kind==='boss'?140:kind==='slime'?44:active?122:101
-  const half=kind==='boss'?(active?119:59):kind==='slime'?36:active?88:kind==='archer'?60:kind==='ghoul'?59:kind==='zombie'?48:41
+  // A shared picture must have one size: the end of a spell already shows the resting figure.
+  const roomy=picture?!/^(idle|walk)/.test(picture):active
+  const top=kind==='boss'?140:kind==='slime'?44:roomy?122:101
+  const half=kind==='boss'?(roomy?119:59):kind==='slime'?36:roomy?88:kind==='archer'?60:kind==='ghoul'?59:kind==='zombie'?48:41
   const bottom=kind==='boss'?19:14
   const cache=moving&&!active&&!hit?strides:frames
   let image=cache.get(key)
