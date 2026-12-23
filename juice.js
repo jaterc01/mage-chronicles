@@ -156,6 +156,7 @@ function soundBank() {
       case 'level': bells([392,494,587,784,988,1175],.09,.13); break
       case 'enhance': tone(330,990,.32,.065); bells([659,988,1319],.07,.095); break
       case 'break': air(2900,130,.47,.34); tone(260,46,.38,.16); break
+      case 'rare': bells([1175,1568,1976,2349,3136],.075,.12); tone(196,392,.9,.09,.02); break
       case 'loot':
         if (item === 'gold') bells([1318,1760],.055,.065)
         else if (/Scroll|book|home|blink/.test(item)) { air(1500,500,.24,.13); bells([659,988]) }
@@ -253,6 +254,8 @@ export function createFX() {
           const pet=type==='hurt'&&e.target!==meId
           audio.sample({type:pet?'attack':type,kind:pet?'pet':e.kind,elite:e.elite,by:e.by,item:e.item},when)||audio.play(type,e.item,when)
           if (e.heavy) audio.thump(when)
+          // A rare find rings out by itself once it has landed.
+          if (type==='loot' && e.rare) audio.play('rare',e.item,when+.2)
         }
         if ((e.source===meId || e.target===meId) && (e.heavy || ['fire','ice','turn'].includes(type))) {
           impact=now+delay

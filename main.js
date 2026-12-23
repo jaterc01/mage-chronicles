@@ -47,7 +47,13 @@ const bindings=['1','2','3','4','5','Q','R','F'];
 const fkeys=['light','fire','ice','turn','heal','summon','red','blue','green','antidote','blink','home'];
 let service=null,pending=null;
 const titles={attack:'敲杖 · 空白鍵',lock:'切換目標 · Tab',pick:'拾取 · E',minimap:'小地圖',save:'存檔與設定',sound:'靜音',mute:'開啟音效',bag:'背包 · B',pet:'召喚物'};
-function toast(t){clearTimeout(toastTimer);txt('toast',t);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,2200)}
+// A rare find (1) keeps its line against everyday news (0). A warning (2) goes over everything.
+let toastRank=0;
+function toast(t,rank=0){
+ if(rank<toastRank)return;
+ clearTimeout(toastTimer);toastRank=rank;txt('toast',t);$('toast').hidden=false;$('toast').classList.toggle('rare',rank===1);
+ toastTimer=setTimeout(()=>{$('toast').hidden=true;toastRank=0},2200);
+}
 let ghostUntil=0,ghostX=0,ghostY=0,tapGen=0,pickReady=0;
 document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')ghostUntil=0},{capture:true});
 document.addEventListener('click',e=>{
@@ -306,7 +312,8 @@ function applyState(out,op,commands){
   }
   const events=state.events.filter(e=>e.id>lastEvent);
   for(const e of events){
-   if(e.type==='warning'&&distance(me,e)<=6)toast('領主蓄力！快離開紅色範圍');
+   if(e.type==='loot'&&e.rare){const text=(e.rare>1?'稀有裝備！':'稀有掉落！')+data.items[e.item].name;if(!dialog.open)toast(text,1);log(text)}
+   if(e.type==='warning'&&distance(me,e)<=6)toast('領主蓄力！快離開紅色範圍',2);
    if(e.source===me.id&&['msg','capture','unlock'].includes(e.type)){
     if(!dialog.open)toast(e.text);log(e.text);
     if(dialog.open&&['shop','bag'].includes(mode))txt('heading',e.text);
@@ -663,9 +670,10 @@ function conquest(){
  if(c)el('small','',content).id='reign';
  el('h4','獵場與首領');
  el('div','Lv. 1–4　東境林地 (28,16)　骷髏與史萊姆');
- el('div','Lv. 5–11　墓園 (38,43)　守墓騎士掉祝福卷');
- el('div','Lv. 12–30　古堡 (54,55)　挑戰黑鐵領主');
- el('p','首領免疫即死。紅色區域亮起後請在 1.8 秒內離開。擊倒領主，全體在線參戰者佔城 120 秒，各得 250 金、800 經驗與 1 城印。佔領時城主打怪經驗 +25%。');
+ el('div','Lv. 5–7　東境深處 (48,24)　殭屍與弓箭手小隊');
+ el('div','Lv. 8–14　墓園 (38,43)　守墓騎士常掉祝福卷');
+ el('div','Lv. 15–30　古堡 (54,55)　挑戰黑鐵領主');
+ el('p','首領免疫即死。紅色區域亮起後請在 1.8 秒內離開，重擊是法術傷害，只有魔防擋得住。擊倒領主，全體在線參戰者佔城 5 分鐘，各得 250 金、800 經驗與 1 城印。佔領時城主打怪經驗 +25%。');
  el('h4','城印兌換　每件 '+data.siege.exchange+' 枚');
  for(const k of data.groups.royal){
    const item=data.items[k];

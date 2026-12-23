@@ -180,7 +180,21 @@
       38,
       43,
       "warden"
-    ]
+    ],
+    ["slime", 26, 22],
+    ["skeleton", 38, 18],
+    ["skeleton", 46, 14],
+    ["skeleton", 46, 18],
+    ["skeleton", 58, 18],
+    ["archer", 50, 26],
+    ["skeleton", 54, 32],
+    ["skeleton", 14, 30],
+    ["skeleton", 18, 38],
+    ["archer", 18, 46],
+    ["skeleton", 26, 50],
+    ["archer", 22, 34],
+    ["archer", 34, 54],
+    ["zombie", 58, 34]
   ],
   "monsters": {
     "skeleton": {
@@ -189,7 +203,7 @@
       "mp": 8,
       "mr": 8,
       "step": 350,
-      "damage": 7,
+      "damage": 10,
       "cd": 1200,
       "turn": 0.7,
       "xp": 30,
@@ -201,7 +215,7 @@
       "mp": 8,
       "mr": 6,
       "step": 400,
-      "damage": 6,
+      "damage": 9,
       "cd": 1600,
       "turn": 0.65,
       "xp": 40,
@@ -213,7 +227,7 @@
       "mp": 16,
       "mr": 12,
       "step": 600,
-      "damage": 14,
+      "damage": 21,
       "cd": 1800,
       "turn": 0.55,
       "xp": 60,
@@ -225,7 +239,7 @@
       "mp": 12,
       "mr": 14,
       "step": 400,
-      "damage": 10,
+      "damage": 15,
       "cd": 1400,
       "turn": 0.5,
       "xp": 70,
@@ -237,7 +251,7 @@
       "mp": 0,
       "mr": 0,
       "step": 650,
-      "damage": 4,
+      "damage": 6,
       "cd": 1800,
       "turn": 0,
       "xp": 10,
@@ -249,13 +263,13 @@
       "mp": 120,
       "mr": 30,
       "step": 700,
-      "damage": 28,
+      "damage": 34, "slam": 64,
       "cd": 2200,
       "turn": 0.2,
       "xp": 800,
       "range": 2,
       "boss": true,
-      "respawn": 120000
+      "respawn": 300000
     }
   },
   "skills": {
@@ -454,15 +468,15 @@
     }
   },
   "loot": {
-    "red": 0.3,
-    "blue": 0.4,
-    "green": 0.15,
-    "antidote": 0.15,
-    "orange": 0.1,
-    "scroll": 0.32,
-    "gear": 0.18,
-    "book": 0.05,
-    "blessing": 0.035
+    "red": 0.15,
+    "blue": 0.22,
+    "green": 0.1,
+    "antidote": 0.1,
+    "orange": 0.05,
+    "scroll": 0.2,
+    "gear": 0.08,
+    "book": 0.03,
+    "blessing": 0.01
   },
   "groups": {
     "scroll": [
@@ -633,12 +647,12 @@
     "crowdHp": 0.6,
     "partyBonus": 0.5,
     "crowdSpawn": 0.4,
-    "ward": 5000
+    "ward": 5000, "omen": 30000
   },
   "elite": {
     "name": "守墓騎士",
     "hp": 340,
-    "damage": 18,
+    "damage": 23,
     "xp": 330,
     "respawn": 75000,
     "turn": 0,

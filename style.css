@@ -195,6 +195,7 @@ label{display:none}.gold{padding:8px 0;margin-top:9px}
 #hint:empty{display:none}
 #journal{background:#0e101333;padding-left:6px}
 #toast{z-index:10}
+#toast.rare{color:#ffe9b0;font-size:17px;border-color:#ffb52e;box-shadow:0 0 22px #ffb52e80}
 @media(min-width:1001px) and (pointer:fine){
  #tools [data-k=menu]{display:none}
  #actions .slot em{font-size:12px;padding:0 2px}

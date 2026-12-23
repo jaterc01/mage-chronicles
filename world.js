@@ -180,7 +180,21 @@ const data={
       38,
       43,
       "warden"
-    ]
+    ],
+    ["slime", 26, 22],
+    ["skeleton", 38, 18],
+    ["skeleton", 46, 14],
+    ["skeleton", 46, 18],
+    ["skeleton", 58, 18],
+    ["archer", 50, 26],
+    ["skeleton", 54, 32],
+    ["skeleton", 14, 30],
+    ["skeleton", 18, 38],
+    ["archer", 18, 46],
+    ["skeleton", 26, 50],
+    ["archer", 22, 34],
+    ["archer", 34, 54],
+    ["zombie", 58, 34]
   ],
   "monsters": {
     "skeleton": {
@@ -189,7 +203,7 @@ const data={
       "mp": 8,
       "mr": 8,
       "step": 350,
-      "damage": 7,
+      "damage": 10,
       "cd": 1200,
       "turn": 0.7,
       "xp": 30,
@@ -201,7 +215,7 @@ const data={
       "mp": 8,
       "mr": 6,
       "step": 400,
-      "damage": 6,
+      "damage": 9,
       "cd": 1600,
       "turn": 0.65,
       "xp": 40,
@@ -213,7 +227,7 @@ const data={
       "mp": 16,
       "mr": 12,
       "step": 600,
-      "damage": 14,
+      "damage": 21,
       "cd": 1800,
       "turn": 0.55,
       "xp": 60,
@@ -225,7 +239,7 @@ const data={
       "mp": 12,
       "mr": 14,
       "step": 400,
-      "damage": 10,
+      "damage": 15,
       "cd": 1400,
       "turn": 0.5,
       "xp": 70,
@@ -237,7 +251,7 @@ const data={
       "mp": 0,
       "mr": 0,
       "step": 650,
-      "damage": 4,
+      "damage": 6,
       "cd": 1800,
       "turn": 0,
       "xp": 10,
@@ -249,13 +263,13 @@ const data={
       "mp": 120,
       "mr": 30,
       "step": 700,
-      "damage": 28,
+      "damage": 34, "slam": 64,
       "cd": 2200,
       "turn": 0.2,
       "xp": 800,
       "range": 2,
       "boss": true,
-      "respawn": 120000
+      "respawn": 300000
     }
   },
   "skills": {
@@ -454,15 +468,15 @@ const data={
     }
   },
   "loot": {
-    "red": 0.3,
-    "blue": 0.4,
-    "green": 0.15,
-    "antidote": 0.15,
-    "orange": 0.1,
-    "scroll": 0.32,
-    "gear": 0.18,
-    "book": 0.05,
-    "blessing": 0.035
+    "red": 0.15,
+    "blue": 0.22,
+    "green": 0.1,
+    "antidote": 0.1,
+    "orange": 0.05,
+    "scroll": 0.2,
+    "gear": 0.08,
+    "book": 0.03,
+    "blessing": 0.01
   },
   "groups": {
     "scroll": [
@@ -633,12 +647,12 @@ const data={
     "crowdHp": 0.6,
     "partyBonus": 0.5,
     "crowdSpawn": 0.4,
-    "ward": 5000
+    "ward": 5000, "omen": 30000
   },
   "elite": {
     "name": "守墓騎士",
     "hp": 340,
-    "damage": 18,
+    "damage": 23,
     "xp": 330,
     "respawn": 75000,
     "turn": 0,
@@ -695,6 +709,8 @@ function stat(p,k){
 const LIMIT = 30;
 const rules = data.rules;
 const DROP_LIFE = 120000;
+// 2 for the castle treasures, 1 for blessed scrolls.
+const rarity=item=>data.groups.royal.includes(item)?2:data.groups.blessing.includes(item)?1:0;
 
 function xpNeed(level){ return Math.floor(80*level*level + 40*level); }
 function levelFor(xp){ let l=1; while(l<LIMIT && xp>=xpNeed(l)) l++; return l; }
@@ -913,7 +929,7 @@ export class World {
       monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,casting:m.casting,stagger:m.stagger,slam:m.slam,
         slowUntil:Math.max(m.slowUntil||0,m.frostUntil||0),frozenUntil:m.frozenUntil,immuneUntil:m.immuneUntil})),
       pets:[...this.pets.values()].map(g=>({id:g.id,kind:g.kind,owner:g.owner,name:g.name,x:g.x,y:g.y,dx:g.dx,dy:g.dy,hp:g.hp,maxHp:g.maxHp,mode:g.mode,stagger:g.stagger})),
-      drops:this.drops.map(d=>({id:d.id,x:d.x,y:d.y,item:d.item,count:d.count,name:d.name,expires:Math.max(0,d.expires-this.time)})),
+      drops:this.drops.map(d=>({id:d.id,x:d.x,y:d.y,item:d.item,count:d.count,name:d.name,rare:d.rare,expires:Math.max(0,d.expires-this.time)})),
       events:this.events.map(e=>({...e,age:Math.max(0,this.time-e.time)})),
       time:this.time
     };
@@ -924,6 +940,7 @@ export class World {
       fromX:a?.x??0,fromY:a?.y??0,x:b?.x??0,y:b?.y??0,value,text:'',...extra});
     if(this.events.length>120) this.events.shift();
   }
+  tell(text){ for(const p of this.players.values())this.msg(p,text); }
   msg(p,text){
     if(!p) return;
     if(p.msgAt>this.time&&p.lastMsg===text) return;
@@ -1190,7 +1207,7 @@ export class World {
         .find(t=>cell(t)&&visible(p,t)&&!this.actors().some(a=>dist(a,t)===0));
       if(!slot||pet) return this.msg(p,'沒有召喚空間');
       const guard={id:'pet:'+p.id,kind:'pet',owner:p.id,name:'骷髏守衛',...slot,
-        dx:p.dx,dy:p.dy,hp:110+Math.floor(p.level*2),maxHp:110+Math.floor(p.level*2),mode:'follow',next:0};
+        dx:p.dx,dy:p.dy,hp:165+p.level*3,maxHp:165+p.level*3,mode:'follow',next:0};
       this.pets.set(p.id,guard);
       this.event('summon',p,guard);
     }
@@ -1296,17 +1313,22 @@ export class World {
     const isBoss=m.kind==='boss';
     const drop=(item,count=1)=>{
       if(!Object.hasOwn(items,item)) return;
-      const d={id:'d'+ ++this.serial,...point(m),item,count,name:items[item].name,expires:this.time+DROP_LIFE};
+      const d={id:'d'+ ++this.serial,...point(m),item,count,name:items[item].name,rare:rarity(item),expires:this.time+DROP_LIFE};
       this.drops.push(d);
-      this.event('loot',m,d,count,{item,count});
+      this.event('loot',m,d,count,{item,count,rare:d.rare});
     };
     drop('gold', isBoss ? 120+Math.floor(this.random()*80) : 10+Math.floor(this.random()*11));
     if(isBoss||m.elite){
-      drop(choice(data.groups.blessing,this.random));
-      if(isBoss||this.random()<.18)drop(choice(data.groups.royal,this.random));
+      if(isBoss||this.random()<.5)drop(choice(data.groups.blessing,this.random));
+      if(this.random()<(isBoss?.5:.1))drop(choice(data.groups.royal,this.random));
     }
     for(const p of involved){
       if(m.elite)p.gold+=75;
+      // Nobody leaves the first hunt without something to wear.
+      if(p.kills===10){
+        const missing=data.groups.gear.filter(k=>!p.items[k]&&!p.bank[k]);
+        if(missing.length)drop(choice(missing,this.random));
+      }
       if(p.kills===1&&!p.collection.includes('owl')){
         p.collection.push('owl');
         this.event('unlock',p,p,0,{text:'首戰獎勵 · 雪鴞已加入背包的娃娃變身頁'});
@@ -1342,7 +1364,8 @@ export class World {
     const found=[]; let full=false;
     this.drops=this.drops.filter(d=>{
       if(dist(p,d)>rules.pickup || !visible(p,d)) return true;
-      if(auto&&d.expires-this.time>DROP_LIFE-900) return true;
+      // A rare find stays in its light long enough to be seen.
+      if(auto&&d.expires-this.time>DROP_LIFE-(d.rare?2200:900)) return true;
       if(d.item==='gold') p.gold+=d.count;
       else{
         if(p.weight+(items[d.item]?.weight||0)*d.count>carry||
@@ -1430,13 +1453,15 @@ export class World {
     }
   }
 
-  hurt(m,a,damage) {
+  hurt(m,a,damage,magic=false) {
     // Reconnect protection also covers area hits such as the boss slam. Poison still works.
     if(m!==a&&a.wardUntil>this.time)return;
     const owner=this.players.get(a.owner??a.id);
     if(this.schools.length&&owner)owner.combatUntil=this.time+10000;
-    const def = a.kind==='mage' ? armorDef(a) : 0;
-    const final = Math.max(1, Math.floor(damage - def*0.6));
+    // Magic resistance answers spells. Armour answers blows, and never more than 65% of one,
+    // so that a full set still has a reason to dodge.
+    const block = a.kind!=='mage' ? 0 : magic ? damage*mrOf(a)/100 : Math.min(damage*.65,armorDef(a)*.35);
+    const final = Math.max(1, Math.floor(damage - block));
     a.hp=Math.max(0,a.hp-final);
     if(m!==a&&a.hp>0)this.stagger(a);
     this.event('hurt',m,a,final,{arrow:m.kind==='archer'});
@@ -1479,7 +1504,7 @@ export class World {
   slowFactor(m){
     if(!(m.slowUntil>this.time||m.frostUntil>this.time))return 1;
     if(this.schools.length&&m.kind==='boss')return 1/.8;
-    return m.slowUntil>this.time?1.5:1/.7;
+    return m.frostUntil>this.time?1/.55:1.5;
   }
 
   enemy(m) {
@@ -1491,7 +1516,7 @@ export class World {
       if(this.time<m.slam)return;
       delete m.slam;
       for(const t of [...this.players.values(),...this.pets.values()]){
-        if(!safe(t)&&dist(m,t)<=3&&visible(m,t))this.hurt(m,t,42);
+        if(!safe(t)&&dist(m,t)<=3&&visible(m,t))this.hurt(m,t,s.slam,true);
       }
       this.event('boss_slam',m,m);
       m.next=this.time+600;
@@ -1548,7 +1573,13 @@ export class World {
     if(this.castle?.until<=this.time)this.castle=null;
     while(this.events.length&&this.events[0].time<=this.time-1000) this.events.shift();
     while(this.drops.length&&this.drops[0].expires<=this.time) this.drops.shift();
-    for(const [i,t] of this.respawn) if(t<=this.time) this.spawnMonster(i);
+    for(const [i,t] of this.respawn){
+      const boss=spawns[i]?.[0]==='boss',left=t-this.time;
+      if(boss&&left<=rules.omen&&left>rules.omen-50)this.tell('古堡傳來鐵甲聲，領主約 30 秒後甦醒');
+      if(left>0)continue;
+      this.spawnMonster(i);
+      if(boss&&this.monsters.has('m'+i))this.tell('黑鐵領主已經甦醒');
+    }
     for(const p of this.players.values()){
       if(this.time%5000===0&&(p.weight<laden||safe(p))){
         const gain=5+stat(p,'regen')+(p.blueUntil>=this.time?5:0)+Math.floor(p.level/5);

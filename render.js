@@ -43,10 +43,25 @@ export function aside(id){
   const n=Number(String(id).slice(1))||0;
   return {x:Math.cos(n*2.4)*17,y:Math.sin(n*2.4)*8};
 }
-export function treasure(c,d,t,up=0) {
+// A shaft of light over a rare find. It grows as the find lands and then breathes slowly.
+const shafts=[,['#f3d9ff','#b06be0',11,104],['#fff4c4','#ffb52e',17,168]];
+function shaft(c,d,t,grown){
+  const [core,edge,wide,tall]=shafts[d.rare],h=tall*grown,pulse=.82+.18*Math.sin(t*.005+d.x);
+  c.save();c.globalCompositeOperation='lighter';
+  glow(c,0,0,wide*2.6,[edge+'70',edge+'00']);
+  for(const [w,a] of [[wide,'45'],[wide*.42,'a8']]){
+    const g=c.createLinearGradient(0,0,0,-h);
+    g.addColorStop(0,(w<wide?core:edge)+a);g.addColorStop(1,edge+'00');
+    c.globalAlpha=pulse;c.fillStyle=g;c.beginPath();
+    c.moveTo(-w,0);c.quadraticCurveTo(0,w*.55,w,0);c.lineTo(w*.6,-h);c.lineTo(-w*.6,-h);c.fill();
+  }
+  c.restore();
+}
+export function treasure(c,d,t,up=0,grown=1) {
   const gold=d.item==='gold',rare=/blessed|royal|eclipse|crown|scroll|book|staff|wand|robe|hat|cloak/i.test(d.item);
   const col=gold?'#ffe881':rare?'#e9beff':d.item==='red'?'#ff8173':'#87edff';
   if(!d.flying)oval(c,0,0,10,4,'#04090a8a');
+  if(d.rare&&!d.flying)shaft(c,d,t,grown);
   if(up)c.translate(0,-up);
   if(rare)glow(c,0,-8,24,['#bd77e378','#bc75d000']);
   for(let i=0;i<(gold?4:1);i++) {
@@ -250,7 +265,7 @@ export function createRenderer(canvas,map,npcs=[]) {
       const age=ms-born.get(drop.id)-travel.light;
       if(age<0||!visible(p))continue;
       const to=aside(drop.id),out=fx?.reduced?1:Math.min(1,age/340);
-      c.save();c.translate(p.x+to.x*out,p.y+to.y*out);treasure(c,drop,ms,fx?.reduced?0:hop(age));c.restore();
+      c.save();c.translate(p.x+to.x*out,p.y+to.y*out);treasure(c,drop,ms,fx?.reduced?0:hop(age),out);c.restore();
     }
     for(const m of state.monsters||[])if(m.slam){
       const p=iso(m.x,m.y);

@@ -3,7 +3,7 @@ import {distance,sight} from './intent.js';
 
 const paths={
  ice:{name:'冰系',icon:'ice',role:'控制距離',steps:[
-   '冰錐減速 30%，持續 3 秒。首領最多減速 20%。',
+   '冰錐減速 45%，持續 3 秒。首領最多減速 20%。',
    '冰錐後 3 秒內對同一目標命中兩發光箭。凍結 1.2 秒，解凍後全隊共用 6 秒免疫。首領不凍。',
    '第三擊也能用火箭。','寒星 · 三擊成功時額外加 6 點傷害。']},
  fire:{name:'火系',icon:'fire',role:'單體爆發',steps:[

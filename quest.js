@@ -75,6 +75,7 @@ export function quest(data,me,target,skip=false){
   if(spare)return '打開背包的「裝備」，穿上防具';
   return '在東境林地打怪，升到 Lv. 5';
  }
+ if(me.level<8)return '到東境深處 (48, 24) 對付小隊，升到 Lv. 8';
  if(me.level<12)return '到荒塚墓園 (38, 43) 練功，升到 Lv. 12';
  return me.captures?'':'集結隊友，挑戰古堡王座 (54, 55) 的黑鐵領主';
 }
