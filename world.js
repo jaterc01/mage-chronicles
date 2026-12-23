@@ -1,0 +1,1614 @@
+const data={
+  "map": [
+    "################################################################",
+    "#..............................................................#",
+    "#..............................................................#",
+    "#..............................................................#",
+    "#..............................................................#",
+    "#..............................................................#",
+    "#...................................##.........................#",
+    "#...................................#..........................#",
+    "#.......sssssssssssssssss......................................#",
+    "#.......sssssssssssssssss......................................#",
+    "#.......sssssssssssssssss...##...............#.................#",
+    "#.......sssssssssssssssss.....#..............##................#",
+    "#.......sssssssssssssssss.........##...........................#",
+    "#.......sssssssssssssssss...........#..........................#",
+    "#.......sssssssssssssssss......................................#",
+    "#.......sssssssssssssssss......................................#",
+    "#.......sssssssssssssssss......................................#",
+    "#.......sssssssssssssssss......................................#",
+    "#.......sssssssssssssssss...........................##.........#",
+    "#.......sssssssssssssssss...........................#..........#",
+    "#.......sssssssssssssssss.................................##...#",
+    "#.......sssssssssssssssss.................................#....#",
+    "#.......sssssssssssssssss......................................#",
+    "#.......sssssssssssssssss......................................#",
+    "#.......sssssssssssssssss......................................#",
+    "#..............................................................#",
+    "#..............................................................#",
+    "#..............................................................#",
+    "#.............................##..................##...........#",
+    "#.............................#...................#............#",
+    "#....##........................................................#",
+    "#....#.........................................................#",
+    "#..............................................................#",
+    "#..............................................................#",
+    "#...........#..................................................#",
+    "#.........##...................................................#",
+    "#...................##.........................................#",
+    "#...................#..........................................#",
+    "#.............................##.###.######....................#",
+    "#.............................#...........#....................#",
+    "#.............................#.........########.#.#############",
+    "#.............................#...#.#.#.#.#...................##",
+    "#.....##................................#.....................##",
+    "#.....#.......................#.........#.#...................##",
+    "#.........................##..#...#.#.#.#.#...................##",
+    "#.........................#...#.........#.#...................##",
+    "#...........##................##.###.######...................##",
+    "#...........#...........................#.....................##",
+    "#.......................................#.......#####.#####...##",
+    "#.......................................#.................#...##",
+    "#.........................................................#...##",
+    "#.......................................#..........#...#..#...##",
+    "#..............................................................#",
+    "#.......................................#............#........##",
+    "#.................##....................#.................#...##",
+    "#.................#.....................#..........#...#..#...##",
+    "#.......................................#.................#...##",
+    "#.......................................#.................#...##",
+    "#.......................##..............#.......#####.#####...##",
+    "#.......................#...............#.....................##",
+    "#.......................................#.....................##",
+    "#.......................................#.....................##",
+    "#.......................................########.###############",
+    "################################################################"
+  ],
+  "spawn": {
+    "x": 16,
+    "y": 16
+  },
+  "spawns": [
+    [
+      "skeleton",
+      28,
+      16
+    ],
+    [
+      "slime",
+      30,
+      20
+    ],
+    [
+      "skeleton",
+      36,
+      16
+    ],
+    [
+      "archer",
+      44,
+      16
+    ],
+    [
+      "zombie",
+      48,
+      24
+    ],
+    [
+      "ghoul",
+      52,
+      30
+    ],
+    [
+      "skeleton",
+      24,
+      32
+    ],
+    [
+      "archer",
+      16,
+      36
+    ],
+    [
+      "zombie",
+      16,
+      44
+    ],
+    [
+      "ghoul",
+      10,
+      48
+    ],
+    [
+      "slime",
+      20,
+      52
+    ],
+    [
+      "skeleton",
+      32,
+      52
+    ],
+    [
+      "zombie",
+      36,
+      34
+    ],
+    [
+      "archer",
+      44,
+      28
+    ],
+    [
+      "ghoul",
+      36,
+      43
+    ],
+    [
+      "skeleton",
+      33,
+      43
+    ],
+    [
+      "zombie",
+      24,
+      48
+    ],
+    [
+      "archer",
+      56,
+      16
+    ],
+    [
+      "ghoul",
+      56,
+      36
+    ],
+    [
+      "skeleton",
+      12,
+      28
+    ],
+    [
+      "boss",
+      54,
+      55
+    ],
+    [
+      "ghoul",
+      38,
+      43,
+      "warden"
+    ]
+  ],
+  "monsters": {
+    "skeleton": {
+      "name": "骷髏",
+      "hp": 50,
+      "mp": 8,
+      "mr": 8,
+      "step": 350,
+      "damage": 7,
+      "cd": 1200,
+      "turn": 0.7,
+      "xp": 30,
+      "respawn": 30000
+    },
+    "archer": {
+      "name": "骷髏弓箭手",
+      "hp": 42,
+      "mp": 8,
+      "mr": 6,
+      "step": 400,
+      "damage": 6,
+      "cd": 1600,
+      "turn": 0.65,
+      "xp": 40,
+      "respawn": 30000
+    },
+    "zombie": {
+      "name": "殭屍",
+      "hp": 108,
+      "mp": 16,
+      "mr": 12,
+      "step": 600,
+      "damage": 14,
+      "cd": 1800,
+      "turn": 0.55,
+      "xp": 60,
+      "respawn": 30000
+    },
+    "ghoul": {
+      "name": "食屍鬼",
+      "hp": 86,
+      "mp": 12,
+      "mr": 14,
+      "step": 400,
+      "damage": 10,
+      "cd": 1400,
+      "turn": 0.5,
+      "xp": 70,
+      "respawn": 30000
+    },
+    "slime": {
+      "name": "史萊姆",
+      "hp": 30,
+      "mp": 0,
+      "mr": 0,
+      "step": 650,
+      "damage": 4,
+      "cd": 1800,
+      "turn": 0,
+      "xp": 10,
+      "respawn": 20000
+    },
+    "boss": {
+      "name": "黑鐵領主",
+      "hp": 2700,
+      "mp": 120,
+      "mr": 30,
+      "step": 700,
+      "damage": 28,
+      "cd": 2200,
+      "turn": 0.2,
+      "xp": 800,
+      "range": 2,
+      "boss": true,
+      "respawn": 120000
+    }
+  },
+  "skills": {
+    "light": {
+      "name": "光箭",
+      "mp": 3,
+      "range": 6,
+      "cast": 200,
+      "cd": 400
+    },
+    "fire": {
+      "name": "火箭",
+      "mp": 7,
+      "range": 6,
+      "cast": 350,
+      "cd": 800
+    },
+    "ice": {
+      "name": "冰錐",
+      "mp": 8,
+      "range": 5,
+      "cast": 300,
+      "cd": 2000
+    },
+    "turn": {
+      "name": "起死回生術",
+      "mp": 12,
+      "range": 5,
+      "cast": 500,
+      "cd": 2500
+    },
+    "heal": {
+      "name": "初級治癒術",
+      "mp": 9,
+      "range": 4,
+      "cast": 300,
+      "cd": 1500
+    },
+    "summon": {
+      "name": "召喚術",
+      "mp": 18,
+      "range": 1,
+      "cast": 600,
+      "cd": 8000
+    },
+    "attack": {
+      "name": "敲杖",
+      "mp": 0,
+      "range": 1,
+      "cast": 100,
+      "cd": 1000
+    }
+  },
+  "items": {
+    "mana": {
+      "name": "瑪那魔杖",
+      "weight": 4,
+      "slot": "weapon"
+    },
+    "power": {
+      "name": "力量魔杖",
+      "weight": 2,
+      "slot": "weapon"
+    },
+    "hat": {
+      "name": "法師之帽",
+      "weight": 1,
+      "slot": "hat",
+      "def": 1
+    },
+    "robe": {
+      "name": "法師長袍",
+      "weight": 2,
+      "slot": "robe",
+      "regen": 1,
+      "def": 2
+    },
+    "cape": {
+      "name": "魔法斗篷",
+      "weight": 1,
+      "slot": "cape",
+      "mr": 6
+    },
+    "red": {
+      "name": "治癒藥水",
+      "weight": 1
+    },
+    "orange": {
+      "name": "強力治癒藥水",
+      "weight": 1
+    },
+    "green": {
+      "name": "自我加速藥水",
+      "weight": 1
+    },
+    "blue": {
+      "name": "魔力回復藥水",
+      "weight": 1
+    },
+    "antidote": {
+      "name": "解毒藥水",
+      "weight": 1
+    },
+    "blink": {
+      "name": "瞬間移動卷軸",
+      "weight": 1
+    },
+    "home": {
+      "name": "傳送回家的卷軸",
+      "weight": 1
+    },
+    "weaponScroll": {
+      "name": "對武器施法的卷軸",
+      "weight": 1
+    },
+    "armorScroll": {
+      "name": "對盔甲施法的卷軸",
+      "weight": 1
+    },
+    "book": {
+      "name": "魔法書",
+      "weight": 2
+    },
+    "gold": {
+      "name": "金幣",
+      "weight": 0
+    },
+    "gloves": {
+      "name": "秘紋手套",
+      "slot": "gloves",
+      "weight": 1,
+      "sp": 1
+    },
+    "boots": {
+      "name": "旅人長靴",
+      "slot": "boots",
+      "weight": 1,
+      "def": 2
+    },
+    "ring": {
+      "name": "星砂戒指",
+      "slot": "ring",
+      "weight": 0,
+      "sp": 1
+    },
+    "amulet": {
+      "name": "月泉墜飾",
+      "slot": "amulet",
+      "weight": 0,
+      "regen": 2
+    },
+    "belt": {
+      "name": "山岩腰帶",
+      "slot": "belt",
+      "weight": 1,
+      "def": 2
+    },
+    "shield": {
+      "name": "符文法典",
+      "slot": "shield",
+      "weight": 1,
+      "mr": 8
+    },
+    "eclipse": {
+      "name": "蝕日權杖",
+      "slot": "weapon",
+      "weight": 4,
+      "sp": 5,
+      "rare": true
+    },
+    "royal": {
+      "name": "黑鐵王袍",
+      "slot": "robe",
+      "weight": 3,
+      "def": 5,
+      "regen": 3,
+      "rare": true
+    },
+    "crown": {
+      "name": "霜城王冠",
+      "slot": "hat",
+      "weight": 2,
+      "sp": 3,
+      "mr": 12,
+      "rare": true
+    },
+    "blessedWeapon": {
+      "name": "祝福武卷",
+      "weight": 1,
+      "rare": true
+    },
+    "blessedArmor": {
+      "name": "祝福防卷",
+      "weight": 1,
+      "rare": true
+    }
+  },
+  "loot": {
+    "red": 0.3,
+    "blue": 0.4,
+    "green": 0.15,
+    "antidote": 0.15,
+    "orange": 0.1,
+    "scroll": 0.32,
+    "gear": 0.18,
+    "book": 0.05,
+    "blessing": 0.035
+  },
+  "groups": {
+    "scroll": [
+      "weaponScroll",
+      "armorScroll",
+      "blink",
+      "home"
+    ],
+    "gear": [
+      "mana",
+      "power",
+      "hat",
+      "robe",
+      "cape",
+      "gloves",
+      "boots",
+      "ring",
+      "amulet",
+      "belt",
+      "shield"
+    ],
+    "blessing": [
+      "blessedWeapon",
+      "blessedArmor"
+    ],
+    "royal": [
+      "eclipse",
+      "royal",
+      "crown"
+    ]
+  },
+  "npcs": [
+    {
+      "id": "n_shop",
+      "name": "琳達",
+      "title": "雜貨商",
+      "x": 14,
+      "y": 15,
+      "role": "shop"
+    },
+    {
+      "id": "n_store",
+      "name": "奧林",
+      "title": "倉庫管理員",
+      "x": 18,
+      "y": 15,
+      "role": "storage"
+    },
+    {
+      "id": "n_tp",
+      "name": "席琳",
+      "title": "傳送師",
+      "x": 15,
+      "y": 18,
+      "role": "teleport"
+    },
+    {
+      "id": "n_smith",
+      "name": "莫洛",
+      "title": "鐵匠",
+      "x": 17,
+      "y": 18,
+      "role": "smith"
+    }
+  ],
+  "shop": {
+    "red": 30,
+    "orange": 80,
+    "blue": 40,
+    "green": 60,
+    "antidote": 25,
+    "weaponScroll": 180,
+    "armorScroll": 115,
+    "blink": 120,
+    "home": 80,
+    "power": 120,
+    "hat": 45,
+    "robe": 85,
+    "cape": 70,
+    "gloves": 95,
+    "boots": 65,
+    "ring": 180,
+    "amulet": 200,
+    "belt": 125,
+    "shield": 165
+  },
+  "destinations": [
+    {
+      "name": "海島村",
+      "x": 16,
+      "y": 16
+    },
+    {
+      "name": "東境林地",
+      "x": 32,
+      "y": 16
+    },
+    {
+      "name": "荒塚墓園",
+      "x": 36,
+      "y": 37
+    },
+    {
+      "name": "古堡入口",
+      "x": 44,
+      "y": 44
+    }
+  ],
+  "slots": {
+    "hat": "頭部",
+    "weapon": "武器",
+    "cape": "披風",
+    "robe": "長袍",
+    "gloves": "手套",
+    "boots": "長靴",
+    "ring": "戒指",
+    "amulet": "項鍊",
+    "belt": "腰帶",
+    "shield": "副手"
+  },
+  "collections": {
+    "owl": {
+      "name": "雪鴞",
+      "slot": "doll",
+      "price": 90,
+      "desc": "每次自然回魔多 2 MP",
+      "regen": 2
+    },
+    "ember": {
+      "name": "焰翼龍",
+      "slot": "doll",
+      "price": 460,
+      "desc": "火箭傷害 +12"
+    },
+    "knight": {
+      "name": "鐵衛",
+      "slot": "doll",
+      "price": 300,
+      "desc": "防禦 +4",
+      "def": 4
+    },
+    "raven": {
+      "name": "夜鴉使",
+      "slot": "form",
+      "price": 180,
+      "desc": "移動與施法時間縮短 20%"
+    },
+    "warden": {
+      "name": "城塞衛士",
+      "slot": "form",
+      "price": 550,
+      "desc": "防禦 +5，魔防 +10%",
+      "def": 5,
+      "mr": 10
+    },
+    "oracle": {
+      "name": "霜星祭司",
+      "slot": "form",
+      "price": 1100,
+      "desc": "魔攻 +3，冰錐額外緩速 2 秒",
+      "sp": 3
+    }
+  },
+  "rules": {
+    "reviveHp": 0.5,
+    "reviveMp": 0.3,
+    "resetAfter": 10000,
+    "crowdHp": 0.6,
+    "partyBonus": 0.5,
+    "crowdSpawn": 0.4,
+    "ward": 5000
+  },
+  "elite": {
+    "name": "守墓騎士",
+    "hp": 340,
+    "damage": 18,
+    "xp": 330,
+    "respawn": 75000,
+    "turn": 0,
+    "step": 500
+  },
+  "siege": {
+    "x": 54,
+    "y": 55,
+    "gold": 200,
+    "seals": 1,
+    "exchange": 3
+  },
+  "starterGear": [
+    "hat",
+    "cape",
+    "boots",
+    "robe",
+    "power",
+    "gloves"
+  ],
+  "starterWorn": [
+    "hat",
+    "cape",
+    "boots"
+  ]
+}
+;
+import {schoolList,normalizeSchool,schoolBlock,selectSchool,schoolStrike} from './schools.js';
+
+import {routeStep,steerStep,stepTime} from './grid.js';
+
+const { map, items, skills, monsters, spawns, spawn, npcs=[], shop={}, destinations=[] } = data;
+const dirs = [[1,0],[0,1],[0,-1],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];
+const tile = ({x,y}) => map[y]?.[x] ?? '#';
+const safe = p => tile(p) === 's';
+const dist = (a,b) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y));
+const near = (p, [dx,dy]) => ({x:p.x+dx, y:p.y+dy});
+const key = p => p.y * map[0].length + p.x;
+const choice = (arr,rng) => arr[Math.floor(arr.length*rng())];
+const cell = p => Number.isInteger(p?.x) && Number.isInteger(p?.y) && tile(p) !== '#';
+const point = ({x,y}) => ({x,y});
+const sp = p => 8 + Math.floor(p.level/3)+stat(p,'sp');
+const haste = (p,time) => p.greenUntil > time || p.form==='raven' ? 0.8 : 1;
+const nearest = (p,arr) => arr.length?arr.sort((a,b)=>dist(p,a)-dist(p,b))[0]:null;
+const floor = map.flatMap((row,y)=>[...row].flatMap((c,x)=>c==='.'||c==='s'?[{x,y}]:[]));
+const walkFloor = map.flatMap((row,y)=>[...row].flatMap((c,x)=>c==='.'?[{x,y}]:[]));
+const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
+const SLOT_KEYS=Object.keys(data.slots);
+const statsOf=m=>m.elite?{...monsters[m.kind],...data.elite}:monsters[m.kind];
+function stat(p,k){
+  return Object.values(p.gear).reduce((n,item)=>n+(items[item]?.[k]||0),0)
+    +(data.collections[p.doll]?.[k]||0)+(data.collections[p.form]?.[k]||0);
+}
+const LIMIT = 30;
+const rules = data.rules;
+
+function xpNeed(level){ return Math.floor(80*level*level + 40*level); }
+function levelFor(xp){ let l=1; while(l<LIMIT && xp>=xpNeed(l)) l++; return l; }
+function bonusOf(p,slot){ return Number(p.bonus?.[slot]||0); }
+function weaponAtk(p){ return 6 + (p.gear.weapon==='power'?4:0) + bonusOf(p,'weapon')*2; }
+function armorDef(p){ return stat(p,'def')+SLOT_KEYS.reduce((n,k)=>n+(k==='weapon'?0:bonusOf(p,k)*(k==='robe'?2:1)),0); }
+function acOf(p){ return 10 - Math.floor(p.level/4) - armorDef(p); }
+function mrOf(p){ return Math.min(60, 10 + p.level*2 + stat(p,'mr') + bonusOf(p,'cape')*2); }
+function maxHpFor(level,base=90){ return base + (level-1)*8; }
+function maxMpFor(level,base=100){ return base + (level-1)*6; }
+
+function visible(a,b) {
+  let prev=a;
+  const n=dist(a,b);
+  for(let i=1;i<=n;i++){
+    const x=Math.round(a.x+(b.x-a.x)*i/n);
+    const y=Math.round(a.y+(b.y-a.y)*i/n);
+    if(!cell({x,y}) || !cell({x:prev.x,y}) || !cell({x,y:prev.y})) return false;
+    prev={x,y};
+  }
+  return true;
+}
+
+function weight(p) {
+  return Object.entries(p.items).reduce((sum,[k,count]) => sum + count*(items[k]?.weight??0),0)-4;
+}
+
+function normBonus(b){
+  const out={};
+  if(b && typeof b==='object') for(const k of SLOT_KEYS){ const v=Number(b[k]); if(Number.isFinite(v)&&v>0) out[k]=Math.min(12,Math.floor(v)); }
+  return out;
+}
+
+export class World {
+  static experiment='off';
+  constructor(random=Math.random,experiment=World.experiment) {
+    this.soloIce=experiment==='solo';
+    this.schools=schoolList(this.soloIce?'ice':experiment);
+    this.random=random;
+    this.castle=null;
+    this.time=0;
+    this.serial=0;
+    this.players=new Map();
+    this.monsters=new Map();
+    this.pets=new Map();
+    this.drops=[];
+    this.events=[];
+    this.respawn=new Map();
+    this.credits=new Map();
+    this.paths=new Map();
+    spawns.forEach((_,i)=>this.spawnMonster(i));
+  }
+
+  get iceRefund(){ return this.soloIce&&this.players.size===1?6:0; }
+  monsterStats(kind){ return monsters[kind]; }
+  spawnMonster(i) {
+    const def=spawns[i]; if(!def) return;
+    const [kind,x,y,elite]=def;
+    const stats=statsOf({kind,elite}); if(!stats) return;
+    const id='m'+i;
+    if(this.actors().some(a=>dist(a,{x,y})<=1)) {
+      this.respawn.set(i,this.time+2000);
+      return;
+    }
+    if(kind==='boss')this.castle=null;
+    this.monsters.set(id,{id,kind,elite,name:stats.name,x,y,hp:stats.hp,maxHp:stats.hp,mp:stats.mp??0,
+      dx:-1,dy:0,next:0,slowUntil:0,home:{x,y}});
+    this.credits.set(id,new Set());
+    this.respawn.delete(i);
+  }
+
+  actors(){ return [...this.players.values(),...this.pets.values(),...this.monsters.values()]; }
+
+  normalizePlayer(p){
+    p.xp=Math.max(0,Number(p.xp)||0);
+    p.level=levelFor(p.xp);
+    normalizeSchool(p,this.schools);
+    p.maxHp=Math.max(1,Number(p.maxHp)||maxHpFor(p.level));
+    p.maxMp=Math.max(1,Number(p.maxMp)||maxMpFor(p.level));
+    p.hp=clamp(Number(p.hp)||p.maxHp,0,p.maxHp);
+    p.mp=clamp(Number(p.mp??p.maxMp),0,p.maxMp);
+    p.gold=Math.max(0,Number(p.gold)||0);
+    p.kills=Math.max(0,Number(p.kills)||0);
+    p.items = (p.items&&typeof p.items==='object')?Object.fromEntries(Object.entries(p.items).flatMap(([k,v])=>Object.hasOwn(items,k)&&Number.isFinite(v)&&v>0?[[k,Math.floor(v)]]:[])):{};
+    p.gear=Object.fromEntries(SLOT_KEYS.map(slot=>{
+      const k=p.gear?.[slot];
+      return [slot,items[k]?.slot===slot&&p.items[k]?k:slot==='weapon'?'mana':null];
+    }));
+    p.items.mana ||= 1;
+    p.stored ||= {};
+    if(p.reserveBonus){
+      p.stored[p.gear.weapon==='mana'?'power':'mana']=p.reserveBonus;
+      delete p.reserveBonus;
+    }
+    p.collection ||= [];
+    p.seals ||= 0;
+    p.captures ||= 0;
+    for(const slot of ['form','doll'])if(!p.collection.includes(p[slot]))p[slot]=null;
+    p.bonus=normBonus(p.bonus);
+    p.bank = (p.bank&&typeof p.bank==='object')?Object.fromEntries(Object.entries(p.bank).flatMap(([k,v])=>Object.hasOwn(items,k)&&Number.isFinite(v)&&v>0?[[k,Math.floor(v)]]:[])):{};
+    p.cd = (p.cd&&typeof p.cd==='object')?p.cd:{};
+    for(const k of ['blueUntil','greenUntil','poisonUntil','busy','next']) p[k]=Number(p[k])||0;
+    p.casting = (p.casting&&typeof p.casting==='object')?p.casting:null;
+    p.dx = Number.isFinite(Number(p.dx))?Number(p.dx):0; p.dy = Number.isFinite(Number(p.dy))?Number(p.dy):0;
+    p.weight=weight(p);
+    // Migrate active world snapshots as well as individual saves, exactly once.
+    if(!p.outfitted){
+      const fresh=!p.gear.hat&&!p.gear.robe&&!p.gear.cape&&!p.gear.boots;
+      for(const k of data.starterGear){
+        const slot=items[k].slot;
+        if(p.items[k]||p.bank[k]||slot!=='weapon'&&p.gear[slot])continue;
+        // A free item must never turn off an existing character's mana tick.
+        if(p.weight+items[k].weight>=20||!this.giveItem(p,k)){p.bank[k]=1;continue}
+        if(fresh&&data.starterWorn.includes(k))p.gear[slot]=k;
+      }
+      p.outfitted=true;
+    }
+    return p;
+  }
+
+  join(id,name,save) {
+    if(this.players.has(id)) return this.players.get(id);
+    if(this.players.size>=5) return null;
+    const start=this.freeSpawn();
+    const p={id,name,kind:'mage',...start,dx:1,dy:0,level:1,xp:0,gold:0,kills:0,
+      hp:maxHpFor(1),maxHp:maxHpFor(1),mp:maxMpFor(1),maxMp:maxMpFor(1),
+      items:{mana:1,red:2,blue:2,green:1,antidote:1},
+      gear:{weapon:'mana',hat:null,robe:null,cape:null},bonus:{},bank:{},
+      cd:{},next:0,busy:0,poisonUntil:0,blueUntil:0,greenUntil:0,casting:null};
+    if(save && (save.version===1 || save.version===2)) {
+      p.school=save.school;p.core=save.core;
+      if(Number.isFinite(save.combat)&&save.combat>0)p.combatUntil=this.time+Math.min(10000,save.combat);
+      for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','name'])
+        if(save[k]!==undefined) p[k]=structuredClone(save[k]);
+      if(save.version===1){
+        for(const k of ['blueUntil','greenUntil']) p[k]=this.time+(Number(save[k])||0);
+        for(const [k,t] of Object.entries(save.cd||{})) p.cd[k]=this.time+(Number(t)||0);
+      } else {
+        for(const k of ['blueUntil','greenUntil','poisonUntil']) p[k]=this.time+(Number(save[k])||0);
+        for(const [k,t] of Object.entries(save.cd||{})) p.cd[k]=this.time+(Number(t)||0);
+      }
+    }
+    this.normalizePlayer(p);
+    this.players.set(id,p);
+    return p;
+  }
+
+  freeSpawn(){
+    const occupied=new Set(this.actors().map(key));
+    const candidates=floor.filter(t=>tile(t)==='s' && !occupied.has(key(t)));
+    const nearSpawn=candidates.sort((a,b)=>dist(a,spawn)-dist(b,spawn)||a.y-b.y||a.x-b.x);
+    return nearSpawn[0] ?? spawn;
+  }
+
+  // Puts a returning player back where the connection dropped.
+  settle(id,spot){
+    const p=this.players.get(id);
+    if(!p||!cell(spot))return;
+    const occupied=new Set(this.actors().filter(a=>a!==p).map(key));
+    const free=floor.filter(t=>dist(t,spot)<=4&&!occupied.has(key(t))&&visible(spot,t));
+    if(!free.length)return;
+    Object.assign(p,free.sort((a,b)=>dist(a,spot)-dist(b,spot))[0]);
+    this.ward(id);
+  }
+  // Monsters ignore a reconnected player for a moment, or until the first cast.
+  ward(id){
+    const p=this.players.get(id);
+    if(p)p.wardUntil=this.time+rules.ward;
+  }
+
+  leave(id) {
+    this.players.delete(id);
+    this.pets.delete(id);
+    this.paths.delete(id);
+  }
+
+  save(id) {
+    const p=this.players.get(id);
+    if(!p) return null;
+    const s={version:2,name:p.name,cd:{}};
+    if(p.school){s.school=p.school;s.core=p.core}
+    if(p.combatUntil>this.time)s.combat=p.combatUntil-this.time;
+    for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food'])
+      s[k]=structuredClone(p[k]);
+    for(const k of ['blueUntil','greenUntil','poisonUntil']) s[k]=Math.max(0,(p[k]||0)-this.time);
+    for(const [k,t] of Object.entries(p.cd||{})) if(t>this.time) s.cd[k]=t-this.time;
+    return s;
+  }
+
+  snapshot(){
+    return {
+      schools:this.schools,
+      iceRefund:this.iceRefund,
+      castle:this.castle,
+      players:[...this.players.values()].map(p=>({
+        id:p.id,name:p.name,kind:p.kind,x:p.x,y:p.y,dx:p.dx,dy:p.dy,
+        school:p.school,core:p.core,combo:p.combo?.until>this.time?{...p.combo}:undefined,
+        schoolBlock:this.schools.length?schoolBlock(this,p,safe(p)):undefined,
+        title:this.castle?.owners?.includes(p.id)?'黑鐵城主':'',form:p.form,doll:p.doll,collection:p.collection,stored:p.stored,seals:p.seals,captures:p.captures,
+        warp:p.warp||0,stagger:p.stagger||0,level:p.level,xp:p.xp,xpFloor:p.level<=1?0:xpNeed(p.level-1),
+        xpNext:xpNeed(p.level),gold:p.gold,kills:p.kills,
+        hp:p.hp,maxHp:p.maxHp,mp:p.mp,maxMp:p.maxMp,
+        items:structuredClone(p.items),gear:structuredClone(p.gear),bonus:structuredClone(p.bonus||{}),
+        bank:structuredClone(p.bank||{}),weight:p.weight,
+        attack:weaponAtk(p),regen:5+stat(p,'regen')+Math.floor(p.level/5),ac:acOf(p),lawful:clamp(Number(p.lawful)||0,-32768,32767),
+        food:Math.max(0,Number(p.food??100)),sp:sp(p),mr:mrOf(p),
+        blueUntil:Math.max(0,p.blueUntil||0),
+        greenUntil:Math.max(0,p.greenUntil||0),
+        poisonUntil:Math.max(0,p.poisonUntil||0),
+        wardUntil:Math.max(0,p.wardUntil||0),
+        cd:Object.fromEntries(Object.entries(p.cd||{}).flatMap(([k,t])=>t>this.time?[[k,t]]:[])),
+        casting:p.casting?{skill:p.casting.skill,target:p.casting.target,end:p.casting.end}:null
+      })),
+      monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,casting:m.casting,stagger:m.stagger,slam:m.slam,
+        slowUntil:Math.max(m.slowUntil||0,m.frostUntil||0),frozenUntil:m.frozenUntil,immuneUntil:m.immuneUntil})),
+      pets:[...this.pets.values()].map(g=>({id:g.id,kind:g.kind,owner:g.owner,name:g.name,x:g.x,y:g.y,dx:g.dx,dy:g.dy,hp:g.hp,maxHp:g.maxHp,mode:g.mode,stagger:g.stagger})),
+      drops:this.drops.map(d=>({id:d.id,x:d.x,y:d.y,item:d.item,count:d.count,name:d.name,expires:Math.max(0,d.expires-this.time)})),
+      events:this.events.map(e=>({...e,age:Math.max(0,this.time-e.time)})),
+      time:this.time
+    };
+  }
+
+  event(type,a,b=a,value=0,extra={}) {
+    this.events.push({id:++this.serial,type,time:this.time,source:a?.id??'',target:b?.id??'',
+      fromX:a?.x??0,fromY:a?.y??0,x:b?.x??0,y:b?.y??0,value,text:'',...extra});
+    if(this.events.length>120) this.events.shift();
+  }
+  msg(p,text){
+    if(!p) return;
+    if(p.msgAt>this.time&&p.lastMsg===text) return;
+    p.lastMsg=text;
+    p.msgAt=this.time+450;
+    this.event('msg',p,p,0,{text});
+  }
+
+  route(a,dest,exact=false,singleStep=false) {
+    if(!a||!dest) return;
+    const blocked=new Set(this.actors().filter(b=>a!==b).map(key));
+    const pass=p=>cell(p) && !blocked.has(key(p)) && (!safe(p)||a.kind==='mage'||a.kind==='pet');
+    if(a.kind==='mage'){
+      const open=(x,y)=>pass({x,y});
+      return singleStep?steerStep(a.x,a.y,dest.x-a.x,dest.y-a.y,open,dest.assist)
+        :routeStep(a.x,a.y,dest,open);
+    }
+    if(singleStep) {
+      if(dist(a,dest)!==1||!pass(dest)) return;
+      if(a.x!==dest.x && a.y!==dest.y &&
+         (!pass({x:a.x,y:dest.y})||!pass({x:dest.x,y:a.y}))) return;
+      return dest;
+    }
+    if(dist(a,dest)>24) {
+      // cheap local steering for far targets to avoid full-map flood
+      const options=dirs.map(dir=>near(a,dir)).filter(next=>pass(next) && (next.x===a.x||next.y===a.y|| (pass({x:a.x,y:next.y})&&pass({x:next.x,y:a.y}))));
+      options.sort((u,v)=>dist(u,dest)-dist(v,dest));
+      return options[0];
+    }
+    const stop=exact&&pass(dest)?0:1;
+    const limit=dist(a,dest)+18;
+    const queue=[a], seen=new Set([key(a)]);
+    for(let i=0;i<queue.length;i++){
+      const n=queue[i];
+      if(dist(n,dest)<=stop && visible(n,dest)) return n.first;
+      if(dist(a,n)>limit) continue;
+      const options=dirs.map(dir=>near(n,dir)).sort((u,v)=>dist(u,dest)-dist(v,dest));
+      for(const next of options){
+        if(!pass(next)||seen.has(key(next))) continue;
+        if(next.x!==n.x && next.y!==n.y &&
+          (!pass({x:n.x,y:next.y})||!pass({x:next.x,y:n.y}))) continue;
+        seen.add(key(next));
+        queue.push({...next,first:n.first||next});
+      }
+    }
+  }
+
+  move(a,to,delay) {
+    if(!to) return false;
+    a.dx=to.x-a.x; a.dy=to.y-a.y;
+    Object.assign(a,point(to));
+    a.next=this.time+(a.kind==='mage'?stepTime(a.dx,a.dy,haste(a,this.time)<1):delay*((a.dx&&a.dy)?1.4:1));
+    return true;
+  }
+
+  npcAt(p,role){
+    return npcs.find(n=>n.role===role&&dist(p,n)<=1);
+  }
+
+  command(id,c) {
+    const p=this.players.get(id);
+    if(!p||!c||typeof c!=='object') return;
+    if(['buy','sell','deposit','withdraw','enhance'].includes(c.type) &&
+      (typeof c.item!=='string'||!Object.hasOwn(items,c.item)))return;
+    switch(c.type){
+      case 'step':
+      case 'move': {
+        if(c.type==='step' && !dirs.some(([x,y])=>x===c.dx&&y===c.dy)) return;
+        const dest=c.type==='step'?near(p,[c.dx,c.dy]):point(c);
+        if(c.type==='move'&&!cell(dest))return;
+        if(c.type==='step'&&!cell(dest)&&!c.assist){this.paths.delete(id);return}
+        if(p.casting && c.type==='step' && c.dx===p.casting.dx&&c.dy===p.casting.dy) return;
+        p.casting=null;
+        this.paths.set(id,{...dest,step:c.type==='step',assist:c.assist===true});
+        break;
+      }
+      case 'stop': this.paths.delete(id); break;
+      case 'cast': this.cast(p,c); break;
+      case 'school': selectSchool(this,p,c,safe(p)); break;
+      case 'pet': {
+        const pet=this.pets.get(id);
+        if(!pet) return;
+        if(['dismiss','release','disband'].includes(c.mode)) this.pets.delete(id);
+        else if(['attack','stay','follow'].includes(c.mode)){
+          pet.mode=c.mode;
+          pet.target=this.monsters.has(c.target)?c.target:null;
+          pet.goal=c.mode==='stay'&&cell(c)?point(c):null;
+        }
+        break;
+      }
+      case 'use':
+      case 'discard':
+        if(typeof c.item==='string'&&Object.hasOwn(p.items,c.item)&&p.items[c.item]>0)
+          this.use(p,c.item,c.type==='discard');
+        break;
+      case 'pick': this.pick(p); break;
+      case 'buy': this.buy(p,c.item); break;
+      case 'sell': this.sell(p,c.item); break;
+      case 'deposit': this.deposit(p,c.item); break;
+      case 'withdraw': this.withdraw(p,c.item); break;
+      case 'enhance': this.enhance(p,c.item,c.scroll); break;
+      case 'unequip': {
+        if(typeof c.item!=='string'||!Object.hasOwn(items,c.item))return;
+        const slot=items[c.item].slot;
+        if(!slot||slot==='weapon'||p.gear[slot]!==c.item)return;
+        if(p.bonus[slot])p.stored[c.item]=p.bonus[slot];
+        delete p.bonus[slot];p.gear[slot]=null;
+        this.msg(p,'已卸下 '+items[c.item].name);
+        break;
+      }
+      case 'collect': this.collect(p,c.key); break;
+      case 'exchange':
+        if(typeof c.item==='string'&&data.groups.royal.includes(c.item)&&p.seals>=data.siege.exchange){
+          if(!this.giveItem(p,c.item))return this.msg(p,'背包已滿，請先清出空間');
+          p.seals-=data.siege.exchange;this.msg(p,'兌換 '+items[c.item].name);
+        }
+        break;
+      case 'teleport': this.teleport(p,c.index); break;
+    }
+  }
+
+  spend(p,n){ if(p.gold<n) return false; p.gold-=n; return true; }
+  giveItem(p,item,count=1){
+    if(!Object.hasOwn(items,item)) return false;
+    if(p.weight+(items[item].weight||0)*count>40||(!p.items[item]&&Object.keys(p.items).length>=32)) return false;
+    p.items[item]=(p.items[item]||0)+count; p.weight=weight(p); return true;
+  }
+  takeItem(p,item,count=1){
+    if(!Object.hasOwn(p.items,item)||p.items[item]<count) return false;
+    p.items[item]-=count; if(p.items[item]<=0) delete p.items[item]; p.weight=weight(p); return true;
+  }
+
+  buy(p,item){
+    const npc=this.npcAt(p,'shop'); if(!npc) return this.msg(p,'請靠近雜貨商');
+    const price=Number(shop[item]); if(!price) return this.msg(p,'沒有這項商品');
+    if(!this.spend(p,price)) return this.msg(p,'金幣不足');
+    if(!this.giveItem(p,item,1)){ p.gold+=price; return this.msg(p,'背包已滿'); }
+    this.event('buy',p,p,price,{item});
+    this.msg(p,`購買 ${items[item].name}`);
+  }
+  sell(p,item){
+    const npc=this.npcAt(p,'shop'); if(!npc) return this.msg(p,'請靠近雜貨商');
+    const price=Number(shop[item]); if(!price) return this.msg(p,'商店不收這項物品');
+    if(this.protectedItem(p,item))return this.msg(p,'請先卸下裝備，強化裝備無法出售');
+    if(!this.takeItem(p,item,1)) return this.msg(p,'沒有這項物品');
+    p.gold+=Math.max(1,Math.floor(price/2));
+    this.event('sell',p,p,price,{item});
+    this.msg(p,`售出 ${items[item].name}`);
+  }
+  deposit(p,item){
+    const npc=this.npcAt(p,'storage'); if(!npc) return this.msg(p,'請靠近倉庫管理員');
+    if(this.protectedItem(p,item))return this.msg(p,'請保留起始武器和已穿戴或強化的裝備');
+    if(!this.takeItem(p,item,1)) return this.msg(p,'沒有這項物品');
+    p.bank[item]=(p.bank[item]||0)+1;
+    this.event('deposit',p,p,1,{item});
+    this.msg(p,`存入 ${items[item].name}`);
+  }
+  withdraw(p,item){
+    const npc=this.npcAt(p,'storage'); if(!npc) return this.msg(p,'請靠近倉庫管理員');
+    if(!p.bank[item]) return this.msg(p,'倉庫沒有這項物品');
+    if(!this.giveItem(p,item,1)) return this.msg(p,'背包已滿');
+    p.bank[item]--; if(p.bank[item]<=0) delete p.bank[item];
+    this.event('withdraw',p,p,1,{item});
+    this.msg(p,`領出 ${items[item].name}`);
+  }
+  teleport(p,index){
+    const npc=this.npcAt(p,'teleport'); if(!npc) return this.msg(p,'請靠近傳送師');
+    const dest=destinations[Number(index)]; if(!dest||!cell(dest)) return this.msg(p,'無法抵達');
+    const fee=20; if(!this.spend(p,fee)) return this.msg(p,'金幣不足');
+    const occupied=new Set(this.actors().filter(a=>a!==p).map(key));
+    const spot = [dest,...dirs.map(d=>near(dest,d)),...dirs.flatMap(d=>[near(near(dest,d),[1,0]),near(near(dest,d),[0,1]),near(near(dest,d),[-1,0]),near(near(dest,d),[0,-1])])]
+      .find(t=>cell(t)&&!occupied.has(key(t)));
+    if(!spot){ p.gold+=fee; return this.msg(p,'傳送點已滿'); }
+    Object.assign(p,point(spot),{warp:(p.warp||0)+1}); this.paths.delete(p.id); p.casting=null;
+    this.event('teleport',p,p,fee,{destination:dest.name});
+    this.msg(p,`抵達 ${dest.name}`);
+  }
+  collect(p,key){
+    if(typeof key!=='string'||!Object.hasOwn(data.collections,key))return;
+    const {name,price,slot}=data.collections[key];
+    if(!p.collection.includes(key)){
+      if(!this.spend(p,price))return this.msg(p,'金幣不足');
+      p.collection.push(key);
+    }
+    p[slot]=p[slot]===key?null:key;
+    this.event('enhance',p,p,0,{success:true});
+    this.msg(p,(p[slot]?'啟用 ':'解除 ')+name);
+  }
+
+  enhance(p,item,scroll){
+    if(scroll===undefined&&!this.npcAt(p,'smith'))return this.msg(p,'請靠近鐵匠或從背包選擇卷軸');
+    const slot=SLOT_KEYS.find(s=>p.gear[s]===item);
+    if(!slot) return this.msg(p,'請先穿戴這項裝備');
+    if(bonusOf(p,slot)>=12)return this.msg(p,'裝備已達 +12');
+    const weapon=slot==='weapon';
+    const normal=weapon?'weaponScroll':'armorScroll';
+    const blessed=scroll===(weapon?'blessedWeapon':'blessedArmor');
+    if(scroll===undefined)scroll=normal;
+    if(!blessed&&scroll!==normal)return this.msg(p,'卷軸種類不符');
+    if(!this.takeItem(p,scroll,1)) return this.msg(p,`需要 ${items[scroll].name}`);
+    const cur=bonusOf(p,slot);
+    const safeLimit = slot==='weapon'?6:4;
+    const chance = cur < safeLimit ? 1 : Math.max(0.1, 0.55-(cur-safeLimit)*0.12);
+    if(this.random() < chance+(blessed?.15:0)){
+      p.bonus[slot]=cur+1+(blessed&&cur<safeLimit&&this.random()<.5?1:0);
+      this.event('enhance',p,p,p.bonus[slot],{item,slot,success:true});
+      this.msg(p,`${items[item].name} 強化成功 +${p.bonus[slot]}`);
+    }else if(blessed){
+      this.event('enhance',p,p,cur,{item,slot,success:false,protected:true});
+      this.msg(p,'祝福消散，裝備與強化值保留');
+    }else if(item==='mana'){
+      p.bonus[slot]=safeLimit;
+      this.event('enhance',p,p,safeLimit,{item,slot,success:false,protected:true});
+      this.msg(p,`瑪那魔杖受到保護，回到 +${safeLimit}`);
+    }else{
+      this.takeItem(p,item);
+      p.gear[slot]=slot==='weapon'?'mana':null;
+      delete p.bonus[slot];
+      if(slot==='weapon'){p.bonus.weapon=p.stored.mana||0;delete p.stored.mana}
+      this.event('break',p,p,0,{item,slot,success:false});
+      this.msg(p,items[item].name+' 化為灰燼');
+    }
+  }
+
+  cast(p,c) {
+    const k=c.skill;
+    if(typeof k!=='string'||!Object.hasOwn(skills,k)||p.casting||p.busy>this.time|| (p.cd[k]||0)>this.time) return;
+    const s=skills[k],pet=this.pets.get(p.id);
+    if(p.mp<s.mp) return this.msg(p,'魔力不足');
+    let target;
+    if(k==='summon'){
+      if(pet) return this.msg(p,'已有骷髏守衛');
+      target=p;
+    }else if(k==='heal'){
+      target=this.players.get(c.target)??(pet&&c.target===pet.id?pet:p);
+      if(target.hp===target.maxHp) return this.msg(p,'生命已滿');
+    }else{
+      if(safe(p)) return this.msg(p,'離開安全區才能攻擊');
+      target=c.target?this.monsters.get(c.target):nearest(p,[...this.monsters.values()].filter(
+        m=>m.kind!=='slime'&&dist(p,m)<=s.range&&visible(p,m)));
+      if(!target) return this.msg(p,'附近沒有敵人');
+      if(k==='turn'&&target.kind==='slime') return this.msg(p,'只能對不死系施放');
+      if(k==='turn'&&(target.kind==='boss'||target.elite)) return this.msg(p,'首領免疫');
+    }
+    if(dist(p,target)>s.range||!visible(p,target)) return this.msg(p,'距離太遠或遭阻擋');
+    this.paths.delete(p.id);
+    p.wardUntil=0;
+    const end=Math.max(this.time,p.stagger||0)+s.cast*haste(p,this.time);
+    p.casting={skill:k,target:target.id,end,dx:p.dx,dy:p.dy};
+    if(k==='summon'&&cell(c)&&dist(p,c)===1) p.casting.goal=point(c);
+    if(target!==p){p.dx=Math.sign(target.x-p.x);p.dy=Math.sign(target.y-p.y);}
+    this.event('cast',p,target,0,{skill:k});
+  }
+
+  release(p) {
+    const {skill:k,target,goal}=p.casting||{};
+    p.casting=null;
+    const s=skills[k]; if(!s) return;
+    const pet=this.pets.get(p.id);
+    const m=k==='summon'?p:k==='heal'?(this.players.get(target)??(pet?.id===target?pet:null)):this.monsters.get(target);
+    if(!m||dist(p,m)>s.range||!visible(p,m)||p.mp<s.mp) return this.msg(p,'目標失效');
+    if(k==='summon'){
+      const slot=(goal?[goal]:[near(p,[p.dx,p.dy]),...dirs.map(d=>near(p,d))])
+        .find(t=>cell(t)&&visible(p,t)&&!this.actors().some(a=>dist(a,t)===0));
+      if(!slot||pet) return this.msg(p,'沒有召喚空間');
+      const guard={id:'pet:'+p.id,kind:'pet',owner:p.id,name:'骷髏守衛',...slot,
+        dx:p.dx,dy:p.dy,hp:110+Math.floor(p.level*2),maxHp:110+Math.floor(p.level*2),mode:'follow',next:0};
+      this.pets.set(p.id,guard);
+      this.event('summon',p,guard);
+    }
+    p.mp-=s.mp;
+    p.cd[k]=this.time+s.cd;
+    p.busy=this.time+250*haste(p,this.time);
+    if(k==='summon') return;
+    if(k==='heal'){
+      if(this.schools.length&&this.players.get(m.owner??m.id)?.combatUntil>this.time)p.combatUntil=this.time+10000;
+      const amount=Math.min(18+2*sp(p),m.maxHp-m.hp);
+      m.hp+=amount;
+      return this.event('heal',p,m,amount);
+    }
+    const stats=statsOf(m);
+    if(this.schools.length)p.combatUntil=this.time+10000;
+    const chance=(k==='turn'?(stats.turn??0):.92-(stats.mr||0)*.0025)+(p.gear.hat ? 0.02 : 0)+(bonusOf(p,'hat')*0.005);
+    if(m.kind!=='boss') m.aggro=p.id;
+    if(k!=='attack'&&this.random()>=chance)
+      return this.event('miss',p,m,0,{text:k==='turn'?'抵抗':'未命中'});
+    const extra=schoolStrike(this,p,m,k,visible);
+    let damage;
+    if(k==='fire') damage=20+(p.doll==='ember'?12:0)+2*sp(p)+bonusOf(p,'weapon');
+    else if(k==='ice') damage=12+sp(p)+Math.floor(bonusOf(p,'weapon')/2);
+    else if(k==='light') damage=10+sp(p)+Math.floor(bonusOf(p,'weapon')/2);
+    else if(k==='turn') damage=m.hp;
+    else damage=weaponAtk(p);
+    if(k==='attack'&&p.gear.weapon==='mana'){
+      const gain=Math.min(m.mp||0,4,p.maxMp-p.mp);
+      m.mp=Math.max(0,(m.mp||0)-gain);
+      p.mp+=gain;
+      if(gain) this.event('drain',m,p,gain);
+    }
+    this.hit(p,m,k,damage+extra);
+  }
+
+  hit(a,m,type,damage) {
+    if(!m||m.hp<=0||!this.monsters.has(m.id)) return;
+    const credit=this.credits.get(m.id) || new Set();
+    this.credits.set(m.id,credit);
+    const by=a.owner??a.id;
+    if(this.schools.length&&this.players.has(by))this.players.get(by).combatUntil=this.time+10000;
+    if(!credit.has(by)){
+      credit.add(by);
+      if(m.kind==='boss'&&credit.size>1){
+        const extra=Math.round(statsOf(m).hp*rules.crowdHp);
+        m.maxHp+=extra;m.hp+=extra;
+      }
+    }
+    m.foughtAt=this.time;
+    const def = (monsters[m.kind]?.mr||0)/10;
+    const amount=Math.max(1,Math.min(m.hp, Math.floor(damage - def*0.2 + (type==='attack'?0:1))));
+    m.hp-=amount;
+    if(m.hp>0)this.stagger(m);
+    if(m.kind==='boss'&&m.hp>0&&!m.slam&&m.hp<=m.maxHp*(m.phase===1?.3:m.phase?0:.65)){
+      m.phase=(m.phase||0)+1;
+      m.slam=this.time+1800;
+      this.event('warning',m,m);
+    }
+    this.event(type,a,m,amount);
+    if(m.hp>0) return;
+    this.killMonster(a,m,credit);
+  }
+
+  killMonster(a,m,credit){
+    for(const p of this.players.values())if(p.combo?.target===m.id)delete p.combo;
+    this.event('kill',a,m);
+    this.monsters.delete(m.id);
+    const idx=Number(String(m.id).slice(1));
+    const stats=statsOf(m)||{};
+    this.respawn.set(idx,this.time+(stats.respawn??30000)/(m.kind==='boss'?1:1+rules.crowdSpawn*Math.max(0,this.players.size-1)));
+    const involved=[...this.players.values()].filter(p=>credit.has(p.id));
+    for(const p of involved){
+      const share = Math.max(1, Math.floor((stats.xp||0)*(m.kind==='boss'?1:(1+rules.partyBonus*(involved.length-1))/Math.max(1,involved.length))));
+      const reign=this.castle?.owners?.includes(p.id);
+      p.xp+=reign?Math.floor(share*1.25):share;
+      p.kills++;p.lawful=Math.min(32767,(p.lawful||0)+(m.kind==='boss'?30:1));
+      p.gold += m.kind==='boss' ? 50 : 0;
+      this.levelUp(p);
+    }
+    if(m.kind==='boss'&&involved.length){
+      this.castle={owners:involved.map(p=>p.id),names:involved.map(p=>p.name),until:this.respawn.get(idx)};
+      for(const p of involved){
+        p.captures++;p.seals+=data.siege.seals;p.gold+=data.siege.gold;
+        this.event('capture',p,p,data.siege.gold,{text:'攻城成功！取得城印 ×1、金幣 '+data.siege.gold});
+      }
+    }
+    this.credits.delete(m.id);
+    this.dropLoot(m, involved);
+  }
+
+  levelUp(p){
+    while(p.level<LIMIT && p.xp>=xpNeed(p.level)){
+      p.level++;
+      p.maxHp=maxHpFor(p.level,90);
+      p.maxMp=maxMpFor(p.level,100);
+      p.hp=p.maxHp; p.mp=p.maxMp;
+      this.event('level',p,p,p.level);
+    }
+  }
+
+  dropLoot(m,involved){
+    const isBoss=m.kind==='boss';
+    const drop=(item,count=1)=>{
+      if(!Object.hasOwn(items,item)) return;
+      const d={id:'d'+ ++this.serial,...point(m),item,count,name:items[item].name,expires:this.time+120000};
+      this.drops.push(d);
+      this.event('loot',m,d,count,{item,count});
+    };
+    drop('gold', isBoss ? 120+Math.floor(this.random()*80) : 10+Math.floor(this.random()*11));
+    if(isBoss||m.elite){
+      drop(choice(data.groups.blessing,this.random));
+      if(isBoss||this.random()<.18)drop(choice(data.groups.royal,this.random));
+    }
+    for(const p of involved){
+      if(m.elite)p.gold+=75;
+      if(p.kills===1&&!p.collection.includes('owl')){
+        p.collection.push('owl');
+        this.event('unlock',p,p,0,{text:'首戰獎勵 · 雪鴞已加入背包的娃娃變身頁'});
+      }else if(isBoss||this.random()<(m.elite?.55:.05)){
+        const pool=Object.keys(data.collections).filter(k=>!p.collection.includes(k));
+        if(pool.length){
+          const key=choice(pool,this.random);
+          p.collection.push(key);
+          this.event('unlock',p,p,0,{text:'解鎖收藏 · '+data.collections[key].name});
+        }
+      }
+    }
+    const lootTable=isBoss ? {red:1,orange:1,blue:1,green:0.8,antidote:0.6,scroll:1,scroll2:0.8,gear:0.8,book:0.4} : (data.loot||{});
+    for(const [kind,chance] of Object.entries(lootTable)){
+      if(this.random()<chance) {
+        if(kind==='scroll') drop(choice((data.groups?.scroll)||['weaponScroll','armorScroll','blink','home'],this.random));
+        else if(kind==='scroll2') drop(choice(['weaponScroll','armorScroll'],this.random));
+        else if(kind==='gear') drop(choice((data.groups?.gear)||['mana','power','hat','robe','cape'],this.random));
+        else if(data.groups?.[kind]) drop(choice(data.groups[kind],this.random));
+        else drop(kind);
+      }
+    }
+    if(isBoss && involved.length){
+      for(const p of involved) {
+        p.hp=Math.min(p.maxHp,p.hp+40); p.mp=Math.min(p.maxMp,p.mp+40);
+        this.event('boss_reward',m,p,1,{xp:0});
+      }
+    }
+  }
+
+  pick(p) {
+    const found=[]; let full=false;
+    this.drops=this.drops.filter(d=>{
+      const canPick = dist(p,d)<=1 && (visible(p,d) || dist(p,d)===0);
+      if(!canPick) return true;
+      if(d.item==='gold') p.gold+=d.count;
+      else{
+        if(p.weight+(items[d.item]?.weight||0)*d.count>40||
+          (!p.items[d.item]&&Object.keys(p.items).length>=32)){
+          full=true; return true;
+        }
+        p.items[d.item]=(p.items[d.item]??0)+d.count;
+        p.weight=weight(p);
+      }
+      found.push((d.name||d.item)+' x'+d.count);
+      return false;
+    });
+    this.msg(p,found.join('、')+(full?' 背包已滿':'')||'請靠近掉落物');
+  }
+
+  protectedItem(p,k){
+    const slot=items[k].slot;
+    return p.items[k]===1&&(k==='mana'||p.gear[slot]===k||p.stored[k]);
+  }
+  use(p,k,discard) {
+    const item=items[k]; if(!item) return;
+    if(discard){
+      if((p.items[k]||0)<=0) return;
+      if(this.protectedItem(p,k))return this.msg(p,'請保留起始武器和已穿戴或強化的裝備');
+      if(!--p.items[k]) delete p.items[k];
+      p.weight=weight(p);
+      return;
+    }
+    if(item.slot){
+      if(!Object.hasOwn(p.items,k)) return this.msg(p,'沒有這項物品');
+      const slot=item.slot,old=p.gear[slot];
+      if(old!==k){
+        if(old&&p.bonus[slot])p.stored[old]=p.bonus[slot];
+        p.bonus[slot]=p.stored[k]||0;delete p.stored[k];
+        p.gear[slot]=k;
+      }
+      return this.msg(p,'已裝備 '+item.name);
+    }
+    if(k==='book'){
+      if(!this.takeItem(p,k))return;
+      p.xp+=80;this.levelUp(p);
+      return this.msg(p,'研讀魔法書，取得 80 經驗');
+    }
+    if(k==='blink'||k==='home'){
+      const dest=k==='home'?this.freeSpawn():choice(walkFloor.filter(t=>this.actors().every(a=>dist(a,t)>1)&&!safe(t)),this.random);
+      if(!dest) return;
+      if(!this.takeItem(p,k,1)) return;
+      Object.assign(p,dest,{warp:(p.warp||0)+1});
+      this.pets.delete(p.id);
+      this.paths.delete(p.id); p.casting=null;
+      this.event('teleport',p,p,0,{item:k});
+      return;
+    }
+    if(p.cd.drink>this.time) return;
+    let heal=0;
+    if(k==='red'||k==='orange'){
+      heal=Math.min(p.maxHp-p.hp,k==='red'?35:65);
+      if(!heal) return this.msg(p,'生命已滿');
+      p.hp+=heal;
+    }else if(k==='green'||k==='blue') p[k+'Until']=this.time+60000;
+    else if(k==='antidote'){
+      if((p.poisonUntil||0)<=this.time) return this.msg(p,'未中毒');
+      p.poisonUntil=0;
+    }else return this.msg(p,'已收藏，尚未開放使用');
+    if(!this.takeItem(p,k,1)) return;
+    p.cd.drink=this.time+2000;
+    this.event('drink',p,p,heal,{item:k});
+  }
+
+  stagger(a){
+    // Limit chain stuns even when five players focus the same target.
+    if(a.steady>this.time||a.kind==='boss')return;
+    a.stagger=this.time+(a.kind==='mage'?100:a.elite?100:150);
+    a.steady=this.time+750;
+    a.next=Math.max(a.next||0,a.stagger);
+    if(a.casting&&a.kind!=='mage'){
+      a.casting.end+=100;
+      a.next=a.casting.end;
+    }
+  }
+
+  hurt(m,a,damage) {
+    // Reconnect protection also covers area hits such as the boss slam. Poison still works.
+    if(m!==a&&a.wardUntil>this.time)return;
+    const owner=this.players.get(a.owner??a.id);
+    if(this.schools.length&&owner)owner.combatUntil=this.time+10000;
+    const def = a.kind==='mage' ? armorDef(a) : 0;
+    const final = Math.max(1, Math.floor(damage - def*0.6));
+    a.hp=Math.max(0,a.hp-final);
+    if(m!==a&&a.hp>0)this.stagger(a);
+    this.event('hurt',m,a,final,{arrow:m.kind==='archer'});
+    if(a.hp>0) return;
+    if(a.kind==='pet') { this.pets.delete(a.owner); return; }
+    // player death
+    delete a.combo;
+    Object.assign(a,this.freeSpawn(),{warp:(a.warp||0)+1,hp:Math.ceil(a.maxHp*rules.reviveHp),mp:Math.max(a.mp,Math.floor(a.maxMp*rules.reviveMp)),casting:null,poisonUntil:0,blueUntil:0,greenUntil:0,wardUntil:0});
+    this.pets.delete(a.id);
+    this.paths.delete(a.id);
+    this.msg(a,'已在村莊復活');
+  }
+
+  guard(g) {
+    const p=this.players.get(g.owner);
+    if(!p){ this.pets.delete(g.owner); return; }
+    if(g.next>this.time) return;
+    g.next=this.time+250;
+    if(g.goal){
+      const next=this.route(g,g.goal,true);
+      if(next) return this.move(g,next,250);
+      g.goal=null;
+    }
+    const local=nearest(g,[...this.monsters.values()].filter(m=>dist(m,g)<=1&&visible(g,m)&&(m.kind!=='slime'||m.aggro)));
+    const target=this.monsters.get(g.target);
+    if(!safe(g)&&!safe(p)&&local) {
+      g.next=this.time+1200;
+      g.dx=Math.sign(local.x-g.x);g.dy=Math.sign(local.y-g.y);
+      return this.hit(g,local,'attack',9+Math.floor((p.level||1)/3));
+    }
+    if(g.mode==='stay') return;
+    if(g.mode==='attack'&&!safe(p)){
+      const enemy=target??nearest(g,[...this.monsters.values()].filter(m=>dist(m,g)<=6&&m.kind!=='slime'&&visible(g,m)));
+      if(enemy&&dist(g,p)<=9) return this.move(g,this.route(g,enemy),250);
+      g.mode='follow';
+    }
+    if(dist(g,p)>1) this.move(g,this.route(g,p),250);
+  }
+
+  slowFactor(m){
+    if(!(m.slowUntil>this.time||m.frostUntil>this.time))return 1;
+    if(this.schools.length&&m.kind==='boss')return 1/.8;
+    return m.slowUntil>this.time?1.5:1/.7;
+  }
+
+  enemy(m) {
+    if(m.kind!=='boss'&&m.frozenUntil>this.time)return;
+    const s=statsOf(m); if(!s) return;
+    const spawnDef=spawns[Number(String(m.id).slice(1))] || ['slime',m.x,m.y];
+    const home=m.home || {x:spawnDef[1],y:spawnDef[2]};
+    if(m.slam){
+      if(this.time<m.slam)return;
+      delete m.slam;
+      for(const t of [...this.players.values(),...this.pets.values()]){
+        if(!safe(t)&&dist(m,t)<=3&&visible(m,t))this.hurt(m,t,42);
+      }
+      this.event('boss_slam',m,m);
+      m.next=this.time+600;
+      return;
+    }
+    if(m.next>this.time) return;
+    const range=s.range ?? (m.kind==='archer'?5:1);
+    const actors=[...this.players.values(),...this.pets.values()].filter(a=>!safe(a)&&!(a.wardUntil>this.time));
+    if(m.casting){
+      const t=actors.find(a=>a.id===m.casting.target);
+      m.casting=null;
+      if(t&&dist(m,t)<= (m.castingRange||range)+ (m.kind==='boss'?1:0) && visible(m,t)) this.hurt(m,t,s.damage);
+      m.next=this.time+(s.cd||1200)-(range===5?450:500);
+      return;
+    }
+    m.next=this.time+250;
+    const aggroRange = m.kind==='boss'?10:5;
+    const leash = m.kind==='boss'?18:9;
+    const targets=actors.filter(a=>dist(m,a)<=aggroRange&&visible(m,a)&&(m.kind!=='slime'||m.aggro));
+    const target=nearest(m,targets)??actors.find(a=>a.id===m.aggro&&dist(m,a)<=leash);
+    const speed=(s.step||500)*this.slowFactor(m);
+    if(!target||dist(m,home)>leash) {
+      m.aggro=null;
+      if((m.kind==='boss'||m.elite)&&m.hp<m.maxHp&&this.time-(m.foughtAt||0)>=rules.resetAfter){
+        for(const p of this.players.values())if(p.combo?.target===m.id)delete p.combo;
+        m.hp=m.maxHp=s.hp;delete m.phase;this.credits.set(m.id,new Set());
+      }
+      if(dist(m,home)>0) this.move(m,this.route(m,home,true),speed);
+      return;
+    }
+    m.aggro=target.id;
+    if(dist(m,target)>range||!visible(m,target)){
+      this.move(m,this.route(m,target),speed);
+      return;
+    }
+    m.dx=Math.sign(target.x-m.x);
+    m.dy=Math.sign(target.y-m.y);
+    if(m.kind==='archer'||m.kind==='zombie'||m.kind==='boss'||m.elite){
+      m.next=this.time+(range>=2?450:500);
+      m.casting={target:target.id,skill:'attack',end:m.next};
+      m.castingRange=range;
+      return;
+    }
+    if(m.kind==='ghoul'&&target.kind==='mage'&&this.random()<.25){
+      target.poisonUntil=this.time+8000;
+      target.poisonTick=this.time+2000;
+    }
+    this.hurt(m,target,s.damage);
+    m.next=this.time+(s.cd||1200);
+  }
+
+  tick(){
+    this.time+=50;
+    if(this.castle?.until<=this.time)this.castle=null;
+    while(this.events.length&&this.events[0].time<=this.time-1000) this.events.shift();
+    while(this.drops.length&&this.drops[0].expires<=this.time) this.drops.shift();
+    for(const [i,t] of this.respawn) if(t<=this.time) this.spawnMonster(i);
+    for(const p of this.players.values()){
+      if(this.time%5000===0&&(p.weight<20||safe(p))){
+        const gain=5+stat(p,'regen')+(p.blueUntil>=this.time?5:0)+Math.floor(p.level/5);
+        p.mp=Math.min(p.maxMp,p.mp+gain);
+      }
+      if((p.poisonUntil||0)>=this.time&& (p.poisonTick||0)<=this.time){
+        p.poisonTick=(p.poisonTick||this.time)+2000;
+        this.hurt(p,p,2);
+      }
+      if(p.casting&&p.casting.end<=this.time) this.release(p);
+      if(p.stagger>this.time)continue;
+      const dest=this.paths.get(p.id);
+      if(!dest||p.next>this.time||p.busy>this.time||p.casting) continue;
+      const next=this.route(p,dest,true,dest.step);
+      if(!next||dest.step||dist(next,dest)===0) this.paths.delete(p.id);
+      this.move(p,next);
+    }
+    for(const g of this.pets.values()) this.guard(g);
+    for(const m of this.monsters.values()) this.enemy(m);
+  }
+
+  serialize() {
+    return {version:2,castle:this.castle,time:this.time,serial:this.serial,events:this.events,drops:this.drops,
+      players:[...this.players],monsters:[...this.monsters],pets:[...this.pets],
+      paths:[...this.paths],respawn:[...this.respawn],credits:[...this.credits].map(([id,ids])=>[id,[...ids]])};
+  }
+
+  static restore(state,experiment=World.experiment) {
+    if(!state || (state.version!==1 && state.version!==2)) throw new Error('無法讀取世界存檔');
+    const w=new World(Math.random,experiment);
+    // if old state came from 32x32 map, reset dynamic world but keep player progress
+    const oldMapSize = state.mapSize;
+    const isOld = state.version===1 || (oldMapSize && (oldMapSize.w!==map[0].length||oldMapSize.h!==map.length));
+    if(isOld){
+      // preserve players/progress; migrate old 32x32 positions to safe valid spots
+      const players = new Map(state.players||[]);
+      for(const [id,p0] of players){
+        const migrated={...p0, id, name:p0.name||'法師'};
+        const pos=w.freeSpawn();
+        if(Number.isInteger(pos.x)&&Number.isInteger(pos.y)&&cell(pos)&&tile(pos)!=='#') { migrated.x=pos.x; migrated.y=pos.y; }
+        else { migrated.x=spawn.x; migrated.y=spawn.y; }
+        migrated.casting=null;
+        migrated.bonus=p0.bonus||{}; migrated.bank=p0.bank||{};
+        migrated.lawful=p0.lawful??0; migrated.food=p0.food??100;
+        w.players.set(id, w.normalizePlayer(migrated));
+      }
+      w.time=Number(state.time)||0;
+      w.serial=Number(state.serial)||0;
+      return w;
+    }
+    for(const k of ['players','monsters','pets','paths','respawn']) w[k]=new Map(state[k]||[]);
+    for(const k of ['time','serial','events','drops','castle']) if(state[k]!==undefined) w[k]=state[k];
+    w.credits=new Map((state.credits||[]).map(([id,ids])=>[id,new Set(ids)]));
+    // migrate player fields
+    for(const [id,p] of w.players){ w.players.set(id, w.normalizePlayer({...p,id})); if(!cell(p)||tile(p)==='#'){ p.x=spawn.x; p.y=spawn.y; } }
+    // ensure monster defs exist
+    for(const [id,m] of [...w.monsters]){
+      if(!w.schools.length||m.kind==='boss'){
+        delete m.frozenUntil;delete m.immuneUntil;
+      }
+      if(!w.schools.length)delete m.frostUntil;
+      const idx=Number(String(id).slice(1));
+      const def=spawns[idx];
+      if(!def || !monsters[m.kind]){ w.monsters.delete(id); continue; }
+      if(!Number.isFinite(m.hp) || m.hp<=0){ w.monsters.delete(id); w.respawn.set(idx,w.time+1000); }
+      if(!cell(m)||tile(m)==='#'){ m.x=def[1]; m.y=def[2]; }
+      m.home=m.home||{x:def[1],y:def[2]};
+    }
+    for(let i=0;i<spawns.length;i++){ if(!w.monsters.has('m'+i) && !w.respawn.has(i)) w.respawn.set(i,w.time+1000); }
+    return w;
+  }
+}
+
+World.experiment="solo";

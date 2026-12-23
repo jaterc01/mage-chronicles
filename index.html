@@ -1,0 +1,44 @@
+<!doctype html>
+<html data-static lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091119"><title>法師紀元 · 開放世界</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="world" aria-label="海島村與野外獵場"></canvas>
+<div id="veil"></div>
+<main id="lobby">
+<form id="join">
+<svg class="crest" viewBox="0 0 340 76" aria-hidden="true"><defs>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#a77a35"/><stop offset=".46" stop-color="#ffe8aa"/><stop offset="1" stop-color="#a07533"/></linearGradient>
+<g id="wing" stroke="url(#gold)" fill="none"><path d="M3 39H116L143 49L155 43L115 32H87L146 51L128 56L108 45H38M120 40L110 49L94 49L75 39M119 29L152 38L131 22L149 28M78 39L84 33L90 39L84 45Z"/><path d="M46 39l8-3 8 3-8 3Z" fill="#d9b474"/></g></defs>
+<use href="#wing"/><use href="#wing" transform="translate(340 0) scale(-1 1)"/>
+<g fill="none" stroke="url(#gold)"><circle cx="170" cy="38" r="24"/><circle cx="170" cy="38" r="20"/><path d="M170 2L183 26L200 38L183 50L170 74L157 50L140 38L157 26Z"/><path d="M170 14L180 38L170 62L160 38Z" fill="#16414a"/><path d="M170 21L177 38L170 55L163 38Z" fill="#82f2e4"/></g></svg>
+<div class="en">MAGE &nbsp; · &nbsp; CHRONICLES</div>
+<h1>法師紀元</h1>
+<div class="sub"><select id="playMode" hidden aria-label="遊玩模式" autocomplete="off">
+<option value="solo">單機遊玩 · 儲存在這台裝置</option>
+</select>單機遊玩 · 自動存檔</div>
+<label for="name">角色名稱</label>
+<input id="name" maxlength="10" autocomplete="off" placeholder="輸入你的名字" required>
+<input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 32 位個人存檔碼" hidden>
+<button id="enter" class="gold" disabled>載入世界…</button>
+<div id="notice" role="alert"></div>
+<button id="restore" type="button" class="link">使用存檔碼</button>
+<button id="fresh" type="button" class="link" hidden>不帶舊角色，建立新角色</button>
+</form></main>
+<section id="hud" hidden>
+<div id="stats" class="panel"><button id="level"></button><div id="statsInfo"><small id="weight"></small><div id="virtue"></div></div></div>
+<div id="console" class="panel"><div class="bars"><div id="health"></div><div id="mana"></div></div><div id="journal"></div></div>
+<div id="buffs"></div><div id="potions" class="row"></div>
+<div id="place"></div><div id="expLabel"></div>
+<aside id="sheet" class="panel" hidden></aside><aside id="book" class="panel" hidden></aside>
+<div id="enemy" class="panel" hidden></div>
+<div id="tools" class="row"></div>
+<div id="petbar" class="row"></div>
+<div id="map" class="panel"><canvas id="mini" width="224" height="224"></canvas></div>
+<div id="stick"><i></i></div>
+<div id="actions"><div id="spells"></div><div id="combat" class="row"></div></div>
+<div id="hint" role="status"></div>
+<div id="backup" class="panel" hidden><span>請備份角色。換手機或清除瀏覽器資料後，要靠它找回角色。</span><button id="backupCopy">複製存檔碼</button><button id="backupLater">稍後</button></div><div id="xp"></div>
+</section>
+<dialog id="window"><header><b id="heading"></b><button id="close" aria-label="關閉">×</button></header><article id="content"></article></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="main.js"></script>
+</body></html>
