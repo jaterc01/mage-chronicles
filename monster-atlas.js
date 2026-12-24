@@ -167,7 +167,10 @@ function recolorRimeRock(rf, gf, bf, lum, mossW) {
   return [lerp(rR, fR, mossW), lerp(rG, fG, mossW), lerp(rB, fB, mossW)];
 }
 
-function buildVariantSheet(art, baseSpec, mode) {
+const breathe = () => new Promise(r => setTimeout(r, 4));
+
+// Recolouring takes about a second in all. It works in short turns, or the game would stand still.
+async function buildVariantSheet(art, baseSpec, mode) {
   if (typeof document === 'undefined') return null;
   let minX = art.width, minY = art.height, maxX = 0, maxY = 0;
   const boxes = [];
@@ -186,20 +189,25 @@ function buildVariantSheet(art, baseSpec, mode) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  // Copy only this base monster's frames, then run one single pixel recolour pass.
+  // Kept in plain memory: every strip is read back once.
+  const ctx = canvas.getContext('2d', {willReadFrequently: true});
+  let until = performance.now() + 5;
+  // Copy and recolour only this base monster's frames, a few rows at a time.
   for (const [sx, sy, sw, sh] of boxes) {
-    ctx.drawImage(art, sx, sy, sw, sh, sx - minX, sy - minY, sw, sh);
+    for (let row = 0; row < sh; row += 16) {
+      if (performance.now() > until) { await breathe(); until = performance.now() + 5; }
+      const rows = Math.min(16, sh - row), x = sx - minX, y = sy - minY + row;
+      ctx.drawImage(art, sx, sy + row, sw, rows, x, y, sw, rows);
+      const strip = ctx.getImageData(x, y, sw, rows), d = strip.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        const [nr, ng, nb] = recolorPixel(mode, d[i], d[i + 1], d[i + 2]);
+        d[i] = nr; d[i + 1] = ng; d[i + 2] = nb;
+      }
+      ctx.putImageData(strip, x, y);
+    }
   }
-  const imgData = ctx.getImageData(0, 0, w, h);
-  const d = imgData.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] === 0) continue;
-    const [nr, ng, nb] = recolorPixel(mode, d[i], d[i + 1], d[i + 2]);
-    d[i] = nr; d[i + 1] = ng; d[i + 2] = nb;
-  }
-  ctx.putImageData(imgData, 0, 0);
-  return {img: canvas, ox: minX, oy: minY};
+  return {img: await createImageBitmap(canvas), ox: minX, oy: minY};
 }
 
 export function resolveLook(kind, role = '') {
@@ -233,12 +241,12 @@ function loadSheet(idx) {
   fetch(new URL('./' + sheets[idx], import.meta.url))
     .then(r => { if (!r.ok) throw Error(r.status); return r.blob(); })
     .then(createImageBitmap)
-    .then(art => {
+    .then(async art => {
       images[idx] = art;
       // Single load-time recolour pass for every derived variant stored on this sheet.
       for (const [look, entry] of Object.entries(LOOKS)) {
         if (entry.recolor && monsters[entry.base]?.s === idx) {
-          variantSheets[look] = buildVariantSheet(art, monsters[entry.base], entry.recolor);
+          variantSheets[look] = await buildVariantSheet(art, monsters[entry.base], entry.recolor);
         }
       }
       states[idx] = 2;
