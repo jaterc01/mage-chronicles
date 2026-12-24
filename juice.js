@@ -7,7 +7,8 @@ const ink = {
   fire:'#ff7125', light:'#62a8ff', ice:'#70dfff', turn:'#ffd45b',
   summon:'#43f2e3', level:'#ffdf76', heal:'#66ffac', drink:'#7dffbd',
   attack:'#ffeacf', hurt:'#ff6358', drain:'#58acff', loot:'#ffde70',
-  pickup:'#ffde70', miss:'#c0b6ad', kill:'#bcc9df', cast:'#b5deff'
+  pickup:'#ffde70', miss:'#c0b6ad', kill:'#bcc9df', cast:'#b5deff',
+  blast:'#ff9b3d', blaze:'#ff7125', frost:'#70dfff', aegis:'#ffd98a', rise:'#9a7cff'
 }
 const projectiles = new Set(['fire','light','ice'])
 
@@ -215,7 +216,8 @@ export function createFX() {
       let gathered=0
       const many=events.filter(e => e.type==='pickup').length>2
       for (const e of events) {
-        const type=e.type
+        // A spell on a place carries its own picture. The blows it deals follow as ordinary hits.
+        const type=e.type==='blast'?e.skill:e.type
         if(type==='enhance'||type==='break'){
           if(e.source===meId)audio.play(e.success?'enhance':'break')
           continue
@@ -230,34 +232,35 @@ export function createFX() {
             audio.sample({type:'loot',item:e.item,sweep:many},(wait+260)/1000)||audio.play('loot',e.item,(wait+260)/1000)
           continue
         }
-        const travel=e.arrow?290:spells.travel[type]||0
-        if (projectiles.has(type)) flights.set(e.target, travel)
+        const travel=e.arrow?290:e.area&&e.target?0:spells.travel[type]||0, burst=e.area&&e.target?spells.travel.fire:0
+        if (projectiles.has(type)) flights.set(e.target, travel||burst)
         const contact=type==='attack'||type==='hurt'&&e.source!==e.target
         if(contact)flights.set(e.target,travel||130)
-        const delay = travel || (contact?130:0) || (type==='kill' ? flights.get(e.target) :
+        const delay = travel || burst || (contact?130:0) || (type==='kill' ? flights.get(e.target) :
           type==='loot' ? flights.get(e.source) : 0) || 0
         // The charge is drawn on the caster, not as an event.
         if (type!=='cast') {
           begin(type,e,now,delay,{flies:!!travel,tip:tips.get(e.source)})
-          if (spells.marks[type]) {
+          if (spells.marks[type] && !burst) {
             scars.push({type,e,at:now+delay})
             if (scars.length>14) scars.shift()
           }
         }
-        if (projectiles.has(type)) audio.sample({type:'cast',skill:type})||audio.play('release')
-        const when=type==='drain'?0:delay/1000
+        if (projectiles.has(type)&&!burst || e.type==='blast') audio.sample({type:'cast',skill:spells.kin[type]||type})||audio.play('release')
+        if (type==='rise') continue
+        const when=type==='drain'?0:e.type==='blast'?.12:delay/1000
         if (type==='cast') {
           audio.play(type)
           if (e.skill==='turn') audio.sample({type:'cast',skill:'turn'},0,.7)
         } else {
           // The fall of the enemy has its own event, so the blow leaves it out.
           const pet=type==='hurt'&&e.target!==meId
-          audio.sample({type:pet?'attack':type,kind:pet?'pet':e.kind,elite:e.elite,by:e.by,item:e.item},when)||audio.play(type,e.item,when)
+          audio.sample({type:pet?'attack':e.type,skill:e.skill,kind:pet?'pet':e.kind,elite:e.elite,by:e.by,item:e.item},when)||audio.play(spells.kin[type]||type,e.item,when)
           if (e.heavy) audio.thump(when)
           // A rare find rings out by itself once it has landed.
           if (type==='loot' && e.rare) audio.play('rare',e.item,when+.2)
         }
-        if ((e.source===meId || e.target===meId) && (e.heavy || ['fire','ice','turn'].includes(type))) {
+        if ((e.source===meId || e.target===meId) && (e.heavy || ['fire','ice','turn','blaze','frost'].includes(type))) {
           impact=now+delay
           shock=e.heavy?4:type==='turn'?3:2
         }
@@ -316,6 +319,7 @@ export function createFX() {
         if (!spell.release) spells.charge(c,spell.skill,spell.charge,head.x,head.y,ms,fx.reduced)
         c.restore()
       }
+      if (a.aegisUntil>time) { c.save(); spells.shell(c,ms,a.aegisUntil-time); c.restore() }
       if (a.frozenUntil>time) {
         let k=cold.get(a.id)
         if (!k) cold.set(a.id,k={at:ms+spells.travel.ice})

@@ -289,6 +289,10 @@ export function cues(event) {
         cue('hurt', 0.86, 0, [0.96, 1.05]),
         cue('hit.flesh', 0.44, 0, [0.92, 1.04]),
       ];
+    case 'blast':
+      return [cue(skill === 'frost' ? 'impact.ice' : 'impact.fire', 1, 0, [0.80, 0.88])];
+    case 'aegis':
+      return [cue('cast.heal', 0.8, 0, [1.14, 1.2])];
     case 'heal':
       return [cue('cast.heal', 0.88, 0, [0.98, 1.03])];
     case 'summon':

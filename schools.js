@@ -25,13 +25,15 @@ export function selectSchool(w,p,c,inTown){
   w.msg(p,c.school?c.core?'已確認核心':'已開始試用':'已免費重置，冷卻保留');
 }
 
+// Cold slows an enemy, more so from a mage of the ice school.
+export function chill(w,p,m){
+  const until=w.time+(p.form==='oracle'?5000:3000);
+  if(p.school==='ice'&&w.schools.includes('ice'))m.frostUntil=until;
+  else m.slowUntil=until;
+}
 export function schoolStrike(w,p,m,k,visiblePath){
   const now=w.time,active=w.schools.includes(p.school);
-  if(k==='ice'){
-    const until=now+(p.form==='oracle'?5000:3000);
-    if(active&&p.school==='ice')m.frostUntil=until;
-    else m.slowUntil=until;
-  }
+  if(k==='ice')chill(w,p,m);
   if(!active)return 0;
   const combo=p.combo?.until>now?p.combo:null;
   const same=combo?.target===m.id;

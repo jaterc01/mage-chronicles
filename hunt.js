@@ -23,10 +23,12 @@ export class Hunt{
 }
 
 // The enemy nearest to a click. Fingers are less exact than a mouse.
-export function closest(hits,px,py,slack=0){
+// With want, only those actors count, and all of them get the slack.
+export function closest(hits,px,py,slack=0,want){
  let best=null,score=Infinity;
  for(const {x,y,a} of hits){
-  const foe=!!a.maxHp&&!a.owner&&a.kind!=='mage'&&a.kind!=='npc';
+  if(want&&!want(a))continue;
+  const foe=want?true:!!a.maxHp&&!a.owner&&a.kind!=='mage'&&a.kind!=='npc';
   const half=a.kind==='boss'?46:a.elite?30:24,top=a.kind==='boss'?128:a.kind==='slime'?42:92;
   const give=foe?slack:0;
   const dx=Math.max(0,Math.abs(px-x)-half),dy=Math.max(0,y-top-py,py-y-12);

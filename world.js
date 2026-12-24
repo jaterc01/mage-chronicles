@@ -70,131 +70,42 @@ const data={
     "y": 16
   },
   "spawns": [
-    [
-      "skeleton",
-      28,
-      16
-    ],
-    [
-      "slime",
-      30,
-      20
-    ],
-    [
-      "skeleton",
-      36,
-      16
-    ],
-    [
-      "archer",
-      44,
-      16
-    ],
-    [
-      "zombie",
-      48,
-      24
-    ],
-    [
-      "ghoul",
-      52,
-      30
-    ],
-    [
-      "skeleton",
-      24,
-      32
-    ],
-    [
-      "archer",
-      16,
-      36
-    ],
-    [
-      "zombie",
-      16,
-      44
-    ],
-    [
-      "ghoul",
-      10,
-      48
-    ],
-    [
-      "slime",
-      20,
-      52
-    ],
-    [
-      "skeleton",
-      32,
-      52
-    ],
-    [
-      "zombie",
-      36,
-      34
-    ],
-    [
-      "archer",
-      44,
-      28
-    ],
-    [
-      "ghoul",
-      36,
-      43
-    ],
-    [
-      "skeleton",
-      33,
-      43
-    ],
-    [
-      "zombie",
-      24,
-      48
-    ],
-    [
-      "archer",
-      56,
-      16
-    ],
-    [
-      "ghoul",
-      56,
-      36
-    ],
-    [
-      "skeleton",
-      12,
-      28
-    ],
-    [
-      "boss",
-      54,
-      55
-    ],
-    [
-      "ghoul",
-      38,
-      43,
-      "warden"
-    ],
-    ["slime", 26, 22],
-    ["skeleton", 38, 18],
-    ["skeleton", 46, 14],
-    ["skeleton", 46, 18],
-    ["skeleton", 58, 18],
-    ["archer", 50, 26],
-    ["skeleton", 54, 32],
-    ["skeleton", 14, 30],
-    ["skeleton", 18, 38],
-    ["archer", 18, 46],
-    ["skeleton", 26, 50],
-    ["archer", 22, 34],
-    ["archer", 34, 54],
-    ["zombie", 58, 34]
+    ["skeleton", 30, 17],
+    ["slime", 30, 17],
+    ["skeleton", 37, 18],
+    ["archer", 46, 15],
+    ["zombie", 49, 25],
+    ["ghoul", 53, 31],
+    ["skeleton", 24, 32],
+    ["archer", 17, 37],
+    ["zombie", 17, 45],
+    ["ghoul", 14, 51],
+    ["slime", 14, 51],
+    ["skeleton", 33, 53],
+    ["zombie", 40, 31],
+    ["archer", 40, 31],
+    ["ghoul", 35, 43],
+    ["skeleton", 35, 43],
+    ["zombie", 25, 49],
+    ["archer", 56, 17],
+    ["ghoul", 57, 35],
+    ["skeleton", 13, 29],
+    ["boss", 54, 55],
+    ["ghoul", 38, 43, "warden"],
+    ["slime", 30, 17],
+    ["skeleton", 37, 18],
+    ["skeleton", 46, 15],
+    ["skeleton", 46, 15],
+    ["skeleton", 56, 17],
+    ["archer", 49, 25],
+    ["skeleton", 53, 31],
+    ["skeleton", 13, 29],
+    ["skeleton", 17, 37],
+    ["archer", 17, 45],
+    ["skeleton", 25, 49],
+    ["archer", 24, 32],
+    ["archer", 33, 53],
+    ["zombie", 57, 35]
   ],
   "monsters": {
     "skeleton": {
@@ -267,7 +178,7 @@ const data={
       "cd": 2200,
       "turn": 0.2,
       "xp": 800,
-      "range": 2,
+      "range": 2, "roam": 3,
       "boss": true,
       "respawn": 300000
     }
@@ -275,6 +186,7 @@ const data={
   "skills": {
     "light": {
       "name": "光箭",
+      "aim": "enemy", "desc": "便宜又快的主力攻擊，專精連擊都靠它。",
       "mp": 3,
       "range": 6,
       "cast": 200,
@@ -282,6 +194,7 @@ const data={
     },
     "fire": {
       "name": "火箭",
+      "aim": "enemy", "desc": "單體傷害最高，耗魔也較多。",
       "mp": 7,
       "range": 6,
       "cast": 350,
@@ -289,6 +202,7 @@ const data={
     },
     "ice": {
       "name": "冰錐",
+      "aim": "enemy", "desc": "傷害較低，讓敵人走慢 3 秒。",
       "mp": 8,
       "range": 5,
       "cast": 300,
@@ -296,6 +210,7 @@ const data={
     },
     "turn": {
       "name": "起死回生術",
+      "aim": "enemy", "desc": "有機會直接消滅不死系，對史萊姆與首領無效。",
       "mp": 12,
       "range": 5,
       "cast": 500,
@@ -303,6 +218,7 @@ const data={
     },
     "heal": {
       "name": "初級治癒術",
+      "aim": "ally", "desc": "回復自己、守衛或隊友的生命。",
       "mp": 9,
       "range": 4,
       "cast": 300,
@@ -310,13 +226,30 @@ const data={
     },
     "summon": {
       "name": "召喚術",
+      "aim": "self", "desc": "叫出一名骷髏守衛替你作戰。",
       "mp": 18,
       "range": 1,
       "cast": 600,
       "cd": 8000
     },
+    "blaze": {
+      "name": "爆炎", "aim": "ground", "area": 2, "level": 5,
+      "desc": "在指定地點引爆火焰，燒傷 5×5 格內所有敵人。",
+      "mp": 20, "range": 6, "cast": 600, "cd": 7000
+    },
+    "frost": {
+      "name": "霜域", "aim": "ground", "area": 2, "level": 8,
+      "desc": "凍結一片地面，5×5 格內的敵人受傷並走慢 3 秒。",
+      "mp": 16, "range": 6, "cast": 500, "cd": 9000
+    },
+    "aegis": {
+      "name": "秘紋護盾", "aim": "ally", "level": 3,
+      "desc": "自己、守衛或隊友 30 秒內受到的傷害減少 25%。",
+      "mp": 16, "range": 5, "cast": 400, "cd": 5000
+    },
     "attack": {
       "name": "敲杖",
+      "aim": "enemy", "desc": "不耗魔。裝備瑪那魔杖時可吸取魔力。",
       "mp": 0,
       "range": 1,
       "cast": 100,
@@ -354,31 +287,31 @@ const data={
       "mr": 6
     },
     "red": {
-      "name": "治癒藥水",
+      "name": "治癒藥水", "desc": "回復 35 點生命。",
       "weight": 1
     },
     "orange": {
-      "name": "強力治癒藥水",
+      "name": "強力治癒藥水", "desc": "回復 65 點生命。",
       "weight": 1
     },
     "green": {
-      "name": "自我加速藥水",
+      "name": "自我加速藥水", "desc": "60 秒內移動與施法加快。",
       "weight": 1
     },
     "blue": {
-      "name": "魔力回復藥水",
+      "name": "魔力回復藥水", "desc": "60 秒內回魔加快。",
       "weight": 1
     },
     "antidote": {
-      "name": "解毒藥水",
+      "name": "解毒藥水", "desc": "解除中毒。",
       "weight": 1
     },
     "blink": {
-      "name": "瞬間移動卷軸",
+      "name": "瞬間移動卷軸", "desc": "隨機傳送到野外某處。",
       "weight": 1
     },
     "home": {
-      "name": "傳送回家的卷軸",
+      "name": "傳送回家的卷軸", "desc": "立刻回到海島村。",
       "weight": 1
     },
     "weaponScroll": {
@@ -390,7 +323,7 @@ const data={
       "weight": 1
     },
     "book": {
-      "name": "魔法書",
+      "name": "魔法書", "desc": "研讀後得到 80 經驗。",
       "weight": 2
     },
     "gold": {
@@ -647,7 +580,7 @@ const data={
     "crowdHp": 0.6,
     "partyBonus": 0.5,
     "crowdSpawn": 0.4,
-    "ward": 5000, "omen": 30000
+    "ward": 5000, "omen": 30000, "roam": 10, "stroll": 2, "aegis": 30000
   },
   "elite": {
     "name": "守墓騎士",
@@ -655,7 +588,7 @@ const data={
     "damage": 23,
     "xp": 330,
     "respawn": 75000,
-    "turn": 0,
+    "turn": 0, "roam": 3,
     "step": 500
   },
   "siege": {
@@ -680,9 +613,9 @@ const data={
   ]
 }
 ;
-import {schoolList,normalizeSchool,schoolBlock,selectSchool,schoolStrike} from './schools.js';
+import {schoolList,normalizeSchool,schoolBlock,selectSchool,schoolStrike,chill} from './schools.js';
 
-import {routeStep,steerStep,stepTime} from './grid.js';
+import {legalStep,routeStep,steerStep,stepTime} from './grid.js';
 
 const { map, items, skills, monsters, spawns, spawn, npcs=[], shop={}, destinations=[] } = data;
 const dirs = [[1,0],[0,1],[0,-1],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];
@@ -699,6 +632,9 @@ const haste = (p,time) => p.greenUntil > time || p.form==='raven' ? 0.8 : 1;
 const nearest = (p,arr) => arr.length?arr.sort((a,b)=>dist(p,a)-dist(p,b))[0]:null;
 const floor = map.flatMap((row,y)=>[...row].flatMap((c,x)=>c==='.'||c==='s'?[{x,y}]:[]));
 const walkFloor = map.flatMap((row,y)=>[...row].flatMap((c,x)=>c==='.'?[{x,y}]:[]));
+// Monsters walk in the wild only, and keep a little way off the village.
+const wild = (x,y)=>map[y]?.[x]==='.';
+const outskirts = p=>dirs.some(([x,y])=>map[p.y+y*2]?.[p.x+x*2]==='s');
 const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
 const SLOT_KEYS=Object.keys(data.slots);
 const statsOf=m=>m.elite?{...monsters[m.kind],...data.elite}:monsters[m.kind];
@@ -721,6 +657,10 @@ function acOf(p){ return 10 - Math.floor(p.level/4) - armorDef(p); }
 function mrOf(p){ return Math.min(60, 10 + p.level*2 + stat(p,'mr') + bonusOf(p,'cape')*2); }
 function maxHpFor(level,base=90){ return base + (level-1)*8; }
 function maxMpFor(level,base=100){ return base + (level-1)*6; }
+
+// Every spawn entry names the den a monster rises from. Several share one den.
+const denTiles=spawns.map(([kind,x,y,elite])=>elite||kind==='boss'?[{x,y}]:
+  walkFloor.filter(t=>dist(t,{x,y})<=2&&visible({x,y},t)));
 
 function visible(a,b) {
   let prev=a;
@@ -773,13 +713,16 @@ export class World {
     const [kind,x,y,elite]=def;
     const stats=statsOf({kind,elite}); if(!stats) return;
     const id='m'+i;
-    if(this.actors().some(a=>dist(a,{x,y})<=1)) {
+    const people=[...this.players.values(),...this.pets.values()],taken=[...this.monsters.values()];
+    const spot=choice(denTiles[i].filter(t=>people.every(a=>dist(a,t)>1)&&taken.every(a=>dist(a,t)>0)),this.random);
+    if(!spot) {
       this.respawn.set(i,this.time+2000);
       return;
     }
     if(kind==='boss')this.castle=null;
-    this.monsters.set(id,{id,kind,elite,name:stats.name,x,y,hp:stats.hp,maxHp:stats.hp,mp:stats.mp??0,
-      dx:-1,dy:0,next:0,slowUntil:0,home:{x,y}});
+    this.monsters.set(id,{id,kind,elite,name:stats.name,...spot,hp:stats.hp,maxHp:stats.hp,mp:stats.mp??0,
+      dx:-1,dy:0,next:0,slowUntil:0,home:{x,y},rest:this.time+this.random()*2500});
+    if(this.time)this.event('rise',this.monsters.get(id));
     this.credits.set(id,new Set());
     this.respawn.delete(i);
   }
@@ -922,13 +865,13 @@ export class World {
         blueUntil:Math.max(0,p.blueUntil||0),
         greenUntil:Math.max(0,p.greenUntil||0),
         poisonUntil:Math.max(0,p.poisonUntil||0),
-        wardUntil:Math.max(0,p.wardUntil||0),
+        wardUntil:Math.max(0,p.wardUntil||0),aegisUntil:p.aegisUntil||0,
         cd:Object.fromEntries(Object.entries(p.cd||{}).flatMap(([k,t])=>t>this.time?[[k,t]]:[])),
         casting:p.casting?{skill:p.casting.skill,target:p.casting.target,end:p.casting.end}:null
       })),
-      monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,casting:m.casting,stagger:m.stagger,slam:m.slam,
+      monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,casting:m.casting,stagger:m.stagger,slam:m.slam,pace:m.pace,
         slowUntil:Math.max(m.slowUntil||0,m.frostUntil||0),frozenUntil:m.frozenUntil,immuneUntil:m.immuneUntil})),
-      pets:[...this.pets.values()].map(g=>({id:g.id,kind:g.kind,owner:g.owner,name:g.name,x:g.x,y:g.y,dx:g.dx,dy:g.dy,hp:g.hp,maxHp:g.maxHp,mode:g.mode,stagger:g.stagger})),
+      pets:[...this.pets.values()].map(g=>({id:g.id,kind:g.kind,owner:g.owner,name:g.name,x:g.x,y:g.y,dx:g.dx,dy:g.dy,hp:g.hp,maxHp:g.maxHp,aegisUntil:g.aegisUntil||0,mode:g.mode,stagger:g.stagger})),
       drops:this.drops.map(d=>({id:d.id,x:d.x,y:d.y,item:d.item,count:d.count,name:d.name,rare:d.rare,expires:Math.max(0,d.expires-this.time)})),
       events:this.events.map(e=>({...e,age:Math.max(0,this.time-e.time)})),
       time:this.time
@@ -993,6 +936,8 @@ export class World {
     a.dx=to.x-a.x; a.dy=to.y-a.y;
     Object.assign(a,point(to));
     a.next=this.time+(a.kind==='mage'?stepTime(a.dx,a.dy,haste(a,this.time)<1):delay*((a.dx&&a.dy)?1.4:1));
+    // How long this step takes, so that it can be drawn as one even walk.
+    if(a.kind!=='mage')a.pace=a.next-this.time;
     return true;
   }
 
@@ -1169,14 +1114,19 @@ export class World {
     const k=c.skill;
     if(typeof k!=='string'||!Object.hasOwn(skills,k)||p.casting||p.busy>this.time|| (p.cd[k]||0)>this.time) return;
     const s=skills[k],pet=this.pets.get(p.id);
+    if(p.level<(s.level||1)) return this.msg(p,'Lv.'+s.level+' 才能施放'+s.name);
     if(p.mp<s.mp) return this.msg(p,'魔力不足');
     let target;
     if(k==='summon'){
       if(pet) return this.msg(p,'已有骷髏守衛');
       target=p;
-    }else if(k==='heal'){
+    }else if(s.aim==='ally'){
       target=this.players.get(c.target)??(pet&&c.target===pet.id?pet:p);
-      if(target.hp===target.maxHp) return this.msg(p,'生命已滿');
+      if(k==='heal'&&target.hp===target.maxHp) return this.msg(p,'生命已滿');
+    }else if(s.aim==='ground'){
+      if(safe(p)) return this.msg(p,'離開安全區才能攻擊');
+      if(!cell(c)) return this.msg(p,'無法在那裡施放');
+      target=point(c);
     }else{
       if(safe(p)) return this.msg(p,'離開安全區才能攻擊');
       target=c.target?this.monsters.get(c.target):nearest(p,[...this.monsters.values()].filter(
@@ -1191,7 +1141,8 @@ export class World {
     const end=Math.max(this.time,p.stagger||0)+s.cast*haste(p,this.time);
     p.casting={skill:k,target:target.id,end,dx:p.dx,dy:p.dy};
     if(k==='summon'&&cell(c)&&dist(p,c)===1) p.casting.goal=point(c);
-    if(target!==p){p.dx=Math.sign(target.x-p.x);p.dy=Math.sign(target.y-p.y);}
+    if(s.aim==='ground') p.casting.goal=target;
+    if(dist(p,target)){p.dx=Math.sign(target.x-p.x);p.dy=Math.sign(target.y-p.y);}
     this.event('cast',p,target,0,{skill:k});
   }
 
@@ -1200,7 +1151,7 @@ export class World {
     p.casting=null;
     const s=skills[k]; if(!s) return;
     const pet=this.pets.get(p.id);
-    const m=k==='summon'?p:k==='heal'?(this.players.get(target)??(pet?.id===target?pet:null)):this.monsters.get(target);
+    const m=k==='summon'?p:s.aim==='ground'?goal:s.aim==='ally'?(this.players.get(target)??(pet?.id===target?pet:null)):this.monsters.get(target);
     if(!m||dist(p,m)>s.range||!visible(p,m)||p.mp<s.mp) return this.msg(p,'目標失效');
     if(k==='summon'){
       const slot=(goal?[goal]:[near(p,[p.dx,p.dy]),...dirs.map(d=>near(p,d))])
@@ -1215,17 +1166,20 @@ export class World {
     p.cd[k]=this.time+s.cd;
     p.busy=this.time+250*haste(p,this.time);
     if(k==='summon') return;
+    if(s.aim==='ground') return this.blast(p,k,goal);
+    if(k==='aegis'){
+      m.aegisUntil=this.time+rules.aegis;
+      return this.event('aegis',p,m);
+    }
     if(k==='heal'){
       if(this.schools.length&&this.players.get(m.owner??m.id)?.combatUntil>this.time)p.combatUntil=this.time+10000;
       const amount=Math.min(18+2*sp(p),m.maxHp-m.hp);
       m.hp+=amount;
       return this.event('heal',p,m,amount);
     }
-    const stats=statsOf(m);
     if(this.schools.length)p.combatUntil=this.time+10000;
-    const chance=(k==='turn'?(stats.turn??0):.92-(stats.mr||0)*.0025)+(p.gear.hat ? 0.02 : 0)+(bonusOf(p,'hat')*0.005);
     if(m.kind!=='boss') m.aggro=p.id;
-    if(k!=='attack'&&this.random()>=chance)
+    if(k!=='attack'&&this.random()>=this.chance(p,m,k))
       return this.event('miss',p,m,0,{text:k==='turn'?'抵抗':'未命中'});
     const extra=schoolStrike(this,p,m,k,visible);
     let damage;
@@ -1243,7 +1197,23 @@ export class World {
     this.hit(p,m,k,damage+extra);
   }
 
-  hit(a,m,type,damage) {
+  chance(p,m,k){
+    const stats=statsOf(m);
+    return (k==='turn'?(stats.turn??0):.92-(stats.mr||0)*.0025)+(p.gear.hat?.02:0)+bonusOf(p,'hat')*.005;
+  }
+  // A spell on a place strikes everything standing there, one roll for each.
+  blast(p,k,goal){
+    this.event('blast',p,goal,0,{skill:k,area:skills[k].area});
+    for(const m of [...this.monsters.values()]){
+      if(dist(m,goal)>skills[k].area||!visible(goal,m)) continue;
+      if(m.kind!=='boss') m.aggro=p.id;
+      if(this.random()>=this.chance(p,m,k)){this.event('miss',p,m,0,{text:'未命中'});continue}
+      if(k==='frost') chill(this,p,m);
+      this.hit(p,m,k==='frost'?'ice':'fire',Math.floor(k==='frost'?6+.8*sp(p):14+1.5*sp(p)),{area:true});
+    }
+  }
+
+  hit(a,m,type,damage,extra) {
     if(!m||m.hp<=0||!this.monsters.has(m.id)) return;
     const credit=this.credits.get(m.id) || new Set();
     this.credits.set(m.id,credit);
@@ -1266,7 +1236,7 @@ export class World {
       m.slam=this.time+1800;
       this.event('warning',m,m);
     }
-    this.event(type,a,m,amount,{kind:m.kind,elite:!!m.elite,heavy:amount>=m.maxHp*.25,lethal:m.hp<=0});
+    this.event(type,a,m,amount,{kind:m.kind,elite:!!m.elite,heavy:amount>=m.maxHp*.25,lethal:m.hp<=0,...extra});
     if(m.hp>0) return;
     this.killMonster(a,m,credit,type);
   }
@@ -1461,7 +1431,7 @@ export class World {
     // Magic resistance answers spells. Armour answers blows, and never more than 65% of one,
     // so that a full set still has a reason to dodge.
     const block = a.kind!=='mage' ? 0 : magic ? damage*mrOf(a)/100 : Math.min(damage*.65,armorDef(a)*.35);
-    const final = Math.max(1, Math.floor(damage - block));
+    const final = Math.max(1, Math.floor((damage - block)*(a.aegisUntil>this.time?.75:1)));
     a.hp=Math.max(0,a.hp-final);
     if(m!==a&&a.hp>0)this.stagger(a);
     this.event('hurt',m,a,final,{arrow:m.kind==='archer'});
@@ -1469,7 +1439,7 @@ export class World {
     if(a.kind==='pet') { this.pets.delete(a.owner); return; }
     // player death
     delete a.combo;
-    Object.assign(a,this.freeSpawn(),{warp:(a.warp||0)+1,hp:Math.ceil(a.maxHp*rules.reviveHp),mp:Math.max(a.mp,Math.floor(a.maxMp*rules.reviveMp)),casting:null,poisonUntil:0,blueUntil:0,greenUntil:0,wardUntil:0});
+    Object.assign(a,this.freeSpawn(),{warp:(a.warp||0)+1,hp:Math.ceil(a.maxHp*rules.reviveHp),mp:Math.max(a.mp,Math.floor(a.maxMp*rules.reviveMp)),casting:null,poisonUntil:0,blueUntil:0,greenUntil:0,wardUntil:0,aegisUntil:0});
     this.pets.delete(a.id);
     this.paths.delete(a.id);
     this.msg(a,'已在村莊復活');
@@ -1507,6 +1477,32 @@ export class World {
     return m.frostUntil>this.time?1/.55:1.5;
   }
 
+  // Nobody around: stroll to a spot in plain sight, stand a while, pick another.
+  // Straight lines only, so three dozen of them cost next to nothing.
+  roam(m,s,home,speed){
+    if(m.rest>this.time)return;
+    const ahead=(a,g)=>[Math.sign(g.x-a.x),Math.sign(g.y-a.y)];
+    if(m.goal&&dist(m,m.goal)){
+      const [dx,dy]=ahead(m,m.goal),to=near(m,[dx,dy]);
+      if(legalStep(m.x,m.y,dx,dy,wild)&&!this.actors().some(a=>dist(a,to)===0))
+        return this.move(m,to,speed*rules.stroll);
+    }
+    m.goal=null;
+    const range=Math.max(s.roam??rules.roam,dist(m,home)-1),any=()=>Math.floor(this.random()*15)-7;
+    for(let i=0;i<6&&!m.goal;i++){
+      const g={x:m.x+any(),y:m.y+any()};
+      if(dist(g,m)<2||dist(g,home)>range||!wild(g.x,g.y)||outskirts(g))continue;
+      let at=m;
+      while(dist(at,g)){
+        const step=ahead(at,g);
+        if(!legalStep(at.x,at.y,...step,wild))break;
+        at=near(at,step);
+      }
+      if(!dist(at,g))m.goal=g;
+    }
+    m.rest=this.time+800+this.random()*3000;
+  }
+
   enemy(m) {
     if(m.kind!=='boss'&&m.frozenUntil>this.time)return;
     const s=statsOf(m); if(!s) return;
@@ -1538,16 +1534,19 @@ export class World {
     const targets=actors.filter(a=>dist(m,a)<=aggroRange&&visible(m,a)&&(m.kind!=='slime'||m.aggro));
     const target=nearest(m,targets)??actors.find(a=>a.id===m.aggro&&dist(m,a)<=leash);
     const speed=(s.step||500)*this.slowFactor(m);
-    if(!target||dist(m,home)>leash) {
+    // The leash is tied to the place where it noticed someone, wherever it had strolled to.
+    if(!target||m.post&&dist(m,m.post)>leash) {
       m.aggro=null;
       if((m.kind==='boss'||m.elite)&&m.hp<m.maxHp&&this.time-(m.foughtAt||0)>=rules.resetAfter){
         for(const p of this.players.values())if(p.combo?.target===m.id)delete p.combo;
         m.hp=m.maxHp=s.hp;delete m.phase;this.credits.set(m.id,new Set());
       }
-      if(dist(m,home)>0) this.move(m,this.route(m,home,true),speed);
-      return;
+      if(m.post&&dist(m,m.post)>1&&this.move(m,this.route(m,m.post,true),speed))return;
+      m.post=null;
+      return this.roam(m,s,home,speed);
     }
     m.aggro=target.id;
+    m.post||=point(m);m.goal=null;
     if(dist(m,target)>range||!visible(m,target)){
       this.move(m,this.route(m,target),speed);
       return;
@@ -1647,7 +1646,8 @@ export class World {
       if(!def || !monsters[m.kind]){ w.monsters.delete(id); continue; }
       if(!Number.isFinite(m.hp) || m.hp<=0){ w.monsters.delete(id); w.respawn.set(idx,w.time+1000); }
       if(!cell(m)||tile(m)==='#'){ m.x=def[1]; m.y=def[2]; }
-      m.home=m.home||{x:def[1],y:def[2]};
+      // Dens may have moved since the save was made. The monster strolls over by itself.
+      m.home={x:def[1],y:def[2]};
     }
     for(let i=0;i<spawns.length;i++){ if(!w.monsters.has('m'+i) && !w.respawn.has(i)) w.respawn.set(i,w.time+1000); }
     return w;

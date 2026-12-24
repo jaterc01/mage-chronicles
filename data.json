@@ -70,131 +70,42 @@
     "y": 16
   },
   "spawns": [
-    [
-      "skeleton",
-      28,
-      16
-    ],
-    [
-      "slime",
-      30,
-      20
-    ],
-    [
-      "skeleton",
-      36,
-      16
-    ],
-    [
-      "archer",
-      44,
-      16
-    ],
-    [
-      "zombie",
-      48,
-      24
-    ],
-    [
-      "ghoul",
-      52,
-      30
-    ],
-    [
-      "skeleton",
-      24,
-      32
-    ],
-    [
-      "archer",
-      16,
-      36
-    ],
-    [
-      "zombie",
-      16,
-      44
-    ],
-    [
-      "ghoul",
-      10,
-      48
-    ],
-    [
-      "slime",
-      20,
-      52
-    ],
-    [
-      "skeleton",
-      32,
-      52
-    ],
-    [
-      "zombie",
-      36,
-      34
-    ],
-    [
-      "archer",
-      44,
-      28
-    ],
-    [
-      "ghoul",
-      36,
-      43
-    ],
-    [
-      "skeleton",
-      33,
-      43
-    ],
-    [
-      "zombie",
-      24,
-      48
-    ],
-    [
-      "archer",
-      56,
-      16
-    ],
-    [
-      "ghoul",
-      56,
-      36
-    ],
-    [
-      "skeleton",
-      12,
-      28
-    ],
-    [
-      "boss",
-      54,
-      55
-    ],
-    [
-      "ghoul",
-      38,
-      43,
-      "warden"
-    ],
-    ["slime", 26, 22],
-    ["skeleton", 38, 18],
-    ["skeleton", 46, 14],
-    ["skeleton", 46, 18],
-    ["skeleton", 58, 18],
-    ["archer", 50, 26],
-    ["skeleton", 54, 32],
-    ["skeleton", 14, 30],
-    ["skeleton", 18, 38],
-    ["archer", 18, 46],
-    ["skeleton", 26, 50],
-    ["archer", 22, 34],
-    ["archer", 34, 54],
-    ["zombie", 58, 34]
+    ["skeleton", 30, 17],
+    ["slime", 30, 17],
+    ["skeleton", 37, 18],
+    ["archer", 46, 15],
+    ["zombie", 49, 25],
+    ["ghoul", 53, 31],
+    ["skeleton", 24, 32],
+    ["archer", 17, 37],
+    ["zombie", 17, 45],
+    ["ghoul", 14, 51],
+    ["slime", 14, 51],
+    ["skeleton", 33, 53],
+    ["zombie", 40, 31],
+    ["archer", 40, 31],
+    ["ghoul", 35, 43],
+    ["skeleton", 35, 43],
+    ["zombie", 25, 49],
+    ["archer", 56, 17],
+    ["ghoul", 57, 35],
+    ["skeleton", 13, 29],
+    ["boss", 54, 55],
+    ["ghoul", 38, 43, "warden"],
+    ["slime", 30, 17],
+    ["skeleton", 37, 18],
+    ["skeleton", 46, 15],
+    ["skeleton", 46, 15],
+    ["skeleton", 56, 17],
+    ["archer", 49, 25],
+    ["skeleton", 53, 31],
+    ["skeleton", 13, 29],
+    ["skeleton", 17, 37],
+    ["archer", 17, 45],
+    ["skeleton", 25, 49],
+    ["archer", 24, 32],
+    ["archer", 33, 53],
+    ["zombie", 57, 35]
   ],
   "monsters": {
     "skeleton": {
@@ -267,7 +178,7 @@
       "cd": 2200,
       "turn": 0.2,
       "xp": 800,
-      "range": 2,
+      "range": 2, "roam": 3,
       "boss": true,
       "respawn": 300000
     }
@@ -275,6 +186,7 @@
   "skills": {
     "light": {
       "name": "光箭",
+      "aim": "enemy", "desc": "便宜又快的主力攻擊，專精連擊都靠它。",
       "mp": 3,
       "range": 6,
       "cast": 200,
@@ -282,6 +194,7 @@
     },
     "fire": {
       "name": "火箭",
+      "aim": "enemy", "desc": "單體傷害最高，耗魔也較多。",
       "mp": 7,
       "range": 6,
       "cast": 350,
@@ -289,6 +202,7 @@
     },
     "ice": {
       "name": "冰錐",
+      "aim": "enemy", "desc": "傷害較低，讓敵人走慢 3 秒。",
       "mp": 8,
       "range": 5,
       "cast": 300,
@@ -296,6 +210,7 @@
     },
     "turn": {
       "name": "起死回生術",
+      "aim": "enemy", "desc": "有機會直接消滅不死系，對史萊姆與首領無效。",
       "mp": 12,
       "range": 5,
       "cast": 500,
@@ -303,6 +218,7 @@
     },
     "heal": {
       "name": "初級治癒術",
+      "aim": "ally", "desc": "回復自己、守衛或隊友的生命。",
       "mp": 9,
       "range": 4,
       "cast": 300,
@@ -310,13 +226,30 @@
     },
     "summon": {
       "name": "召喚術",
+      "aim": "self", "desc": "叫出一名骷髏守衛替你作戰。",
       "mp": 18,
       "range": 1,
       "cast": 600,
       "cd": 8000
     },
+    "blaze": {
+      "name": "爆炎", "aim": "ground", "area": 2, "level": 5,
+      "desc": "在指定地點引爆火焰，燒傷 5×5 格內所有敵人。",
+      "mp": 20, "range": 6, "cast": 600, "cd": 7000
+    },
+    "frost": {
+      "name": "霜域", "aim": "ground", "area": 2, "level": 8,
+      "desc": "凍結一片地面，5×5 格內的敵人受傷並走慢 3 秒。",
+      "mp": 16, "range": 6, "cast": 500, "cd": 9000
+    },
+    "aegis": {
+      "name": "秘紋護盾", "aim": "ally", "level": 3,
+      "desc": "自己、守衛或隊友 30 秒內受到的傷害減少 25%。",
+      "mp": 16, "range": 5, "cast": 400, "cd": 5000
+    },
     "attack": {
       "name": "敲杖",
+      "aim": "enemy", "desc": "不耗魔。裝備瑪那魔杖時可吸取魔力。",
       "mp": 0,
       "range": 1,
       "cast": 100,
@@ -354,31 +287,31 @@
       "mr": 6
     },
     "red": {
-      "name": "治癒藥水",
+      "name": "治癒藥水", "desc": "回復 35 點生命。",
       "weight": 1
     },
     "orange": {
-      "name": "強力治癒藥水",
+      "name": "強力治癒藥水", "desc": "回復 65 點生命。",
       "weight": 1
     },
     "green": {
-      "name": "自我加速藥水",
+      "name": "自我加速藥水", "desc": "60 秒內移動與施法加快。",
       "weight": 1
     },
     "blue": {
-      "name": "魔力回復藥水",
+      "name": "魔力回復藥水", "desc": "60 秒內回魔加快。",
       "weight": 1
     },
     "antidote": {
-      "name": "解毒藥水",
+      "name": "解毒藥水", "desc": "解除中毒。",
       "weight": 1
     },
     "blink": {
-      "name": "瞬間移動卷軸",
+      "name": "瞬間移動卷軸", "desc": "隨機傳送到野外某處。",
       "weight": 1
     },
     "home": {
-      "name": "傳送回家的卷軸",
+      "name": "傳送回家的卷軸", "desc": "立刻回到海島村。",
       "weight": 1
     },
     "weaponScroll": {
@@ -390,7 +323,7 @@
       "weight": 1
     },
     "book": {
-      "name": "魔法書",
+      "name": "魔法書", "desc": "研讀後得到 80 經驗。",
       "weight": 2
     },
     "gold": {
@@ -647,7 +580,7 @@
     "crowdHp": 0.6,
     "partyBonus": 0.5,
     "crowdSpawn": 0.4,
-    "ward": 5000, "omen": 30000
+    "ward": 5000, "omen": 30000, "roam": 10, "stroll": 2, "aegis": 30000
   },
   "elite": {
     "name": "守墓騎士",
@@ -655,7 +588,7 @@
     "damage": 23,
     "xp": 330,
     "respawn": 75000,
-    "turn": 0,
+    "turn": 0, "roam": 3,
     "step": 500
   },
   "siege": {

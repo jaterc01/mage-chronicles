@@ -24,14 +24,17 @@ export const castHold=(skill,fast)=>(skill.cast+260)*(fast?.8:1);
 // A cooldown that ends while the request travels is not worth blocking.
 export function castBlock(data,me,k,target,time,travel=150){
  const skill=data.skills[k];
- if(!skill||me.casting||(me.cd[k]||0)>time+travel)return '';
+ if(!skill)return '';
+ if(me.level<(skill.level||1))return 'Lv.'+skill.level+' 才能施放'+skill.name;
+ if(me.casting||(me.cd[k]||0)>time+travel)return '';
  if(me.mp<skill.mp)return '魔力不足';
  if(k==='summon')return null;
  if(!target)return '附近沒有敵人';
- if(k==='heal'){
-  if(target.hp>=target.maxHp)return '生命已滿';
+ if(skill.aim==='ally'){
+  if(k==='heal'&&target.hp>=target.maxHp)return '生命已滿';
  }else{
   if(data.map[me.y]?.[me.x]==='s')return SAFE;
+  if(skill.aim==='ground'&&(data.map[target.y]?.[target.x]??'#')==='#')return '無法在那裡施放';
   if(k==='turn'&&target.kind==='slime')return '只能對不死系施放';
   if(k==='turn'&&(target.kind==='boss'||target.elite))return '首領免疫';
  }

@@ -1,7 +1,7 @@
 import {drawRelics,drawBanner} from './relics.js';
 import {drawActor} from './actors.js';
 import {closest} from './hunt.js';
-import {travel} from './spells.js';
+import {kin,travel} from './spells.js';
 import {Corpses,loadParts} from './corpses.js';
 
 import {createLand,landscape} from './land.js';
@@ -77,6 +77,42 @@ export function treasure(c,d,t,up=0,grown=1) {
   path(c,[[5-h,-14],[5+h,-14]],null,col);
 }
 
+// Where monsters rise from: a sunken ring of broken stones with old signs in it.
+const den=()=>layer(220,130,g=>{
+  g.translate(110,66);
+  g.save();g.scale(1,.5);
+  const pit=g.createRadialGradient(0,0,6,0,0,92);
+  pit.addColorStop(0,'#07050de8');pit.addColorStop(.5,'#120e18b0');pit.addColorStop(1,'#1a141000');
+  g.fillStyle=pit;g.beginPath();g.arc(0,0,92,0,tau);g.fill();
+  g.strokeStyle='#8f74d66b';g.lineWidth=2.4;
+  for(const r of [58,30]){g.beginPath();g.arc(0,0,r,0,tau);g.stroke()}
+  g.beginPath();for(let i=0;i<=7;i++){const a=i*3*tau/7;g.lineTo(Math.cos(a)*58,Math.sin(a)*58)}g.stroke();
+  g.restore();
+  for(const front of [false,true])for(let i=0;i<9;i++){
+    const a=i*tau/9+.3,x=Math.cos(a)*76,y=Math.sin(a)*38;
+    if(y>0!==front)continue;
+    const tall=9+seed(i,3)%13,wide=7+seed(i,5)%5,lean=seed(i,7)%7-3;
+    oval(g,x+3,y+2,wide+4,4,'#04050870');
+    path(g,[[x-wide,y],[x-wide*.7+lean,y-tall],[x+wide*.2+lean,y-tall-4],[x+wide*.9,y-tall*.5],[x+wide,y+2]],'#5b5a58','#1b191b',1.5);
+    path(g,[[x-wide,y],[x-wide*.7+lean,y-tall],[x+wide*.2+lean,y-tall-4],[x-1,y+1]],'#85827a');
+  }
+});
+// The reach of a spell and the ground it will cover. Distances are counted in whole
+// tiles along both axes, so on screen they are diamonds.
+const diamond=(c,r,fill,stroke,w)=>path(c,[[0,-r*48],[r*96,0],[0,r*48],[-r*96,0]],fill,stroke,w);
+function sight(c,aim,from,t){
+  if(aim.range){
+    c.save();c.translate(from.x,from.y);c.setLineDash([10,8]);c.lineDashOffset=-t*.012;
+    diamond(c,aim.range+.5,aim.color+'0c',aim.color+'70',1.6);c.restore();
+  }
+  if(aim.kind!=='ground'||!aim.at)return;
+  const p=iso(aim.at.x,aim.at.y),col=aim.ok==='no'?'#ff4a3d':aim.ok==='far'?'#ffb45e':aim.color,beat=.5+.5*Math.sin(t*.008);
+  c.save();c.translate(p.x,p.y);
+  diamond(c,(aim.area||0)+.5,col+'30',col,2);
+  c.globalAlpha=.35+.4*beat;diamond(c,.2+.16*beat,null,'#fffbe0',2);
+  c.restore();
+}
+
 function mark(c,a,self,locked,t){
   // Keep the health bar clear of tall headwear.
   const tall=a.kind==='mage'?{hat:18,crown:9}[a.gear?.hat]||0:0;
@@ -93,7 +129,7 @@ function mark(c,a,self,locked,t){
    c.fillStyle=self?'#51c49c':'#cc4941';c.fillRect(-27,y+4,54*Math.max(0,a.hp/a.maxHp),3);
   }
 }
-export function createRenderer(canvas,map,npcs=[]) {
+export function createRenderer(canvas,map,npcs=[],dens=[]) {
   const c=canvas.getContext('2d',{alpha:false});
   const floors=Array.from({length:32},(_,i)=>floor(i));
   const walls=Array.from({length:10},(_,i)=>wall(i));
@@ -118,7 +154,7 @@ export function createRenderer(canvas,map,npcs=[]) {
     const lamp=lit?(open(x+1,y)?24:-24):0;
     blocks.push({...p,art:throneWall(x,y)||walls[n%walls.length],lamp,depth:p.y});
   }));
-  const spawn=iso(sx/(safe||1),sy/(safe||1));
+  const spawn=iso(sx/(safe||1),sy/(safe||1)),pits=dens.map(d=>({...iso(d.x,d.y),n:d.x+d.y})),pit=den();
   const door=iso(48,40);
   const focus={x:Infinity,y:0};
   let k=1,ox=0,oy=0,last=0,w=0,h=0,shade,lastEvent=-1,size=null;
@@ -137,14 +173,14 @@ export function createRenderer(canvas,map,npcs=[]) {
   loadParts();
   // Blows push the enemy for a moment, harder from heavy spells.
   const shove={light:9,fire:13,ice:6,attack:8,turn:0};
-  function pick(clientX,clientY,slack){
+  function pick(clientX,clientY,slack,want){
     const rect=canvas.getBoundingClientRect();
     const px=(clientX-rect.left-ox)/k,py=(clientY-rect.top-oy)/k;
     const point={x:Math.round(px/96+py/48),y:Math.round(py/48-px/96)};
-    const a=closest(hits,px,py,slack/k);
+    const a=closest(hits,px,py,slack/k,want);
     return a?{x:a.x,y:a.y,id:a.id}:point;
   }
-  function draw(state,me,targetId,ms,fx,predicted){
+  function draw(state,me,targetId,ms,fx,predicted,aim){
     const dt=Math.min(100,ms-last); last=ms;
     if(!size||!watcher)size=[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
     const [width,height]=size;
@@ -166,7 +202,7 @@ export function createRenderer(canvas,map,npcs=[]) {
       e.a=a;e.seen=ms;
       // A spell charges until the world resolves it, then the caster follows through.
       const casting=a.casting?.skill!=='attack'&&a.casting;
-      if(casting&&e.spell?.end!==casting.end)e.spell={skill:casting.skill,at:ms,span:Math.max(80,casting.end-state.time),end:casting.end,done:0};
+      if(casting&&e.spell?.end!==casting.end)e.spell={skill:kin[casting.skill]||casting.skill,at:ms,span:Math.max(80,casting.end-state.time),end:casting.end,done:0};
       else if(!casting&&e.spell){
         e.spell.done||=ms;
         if(ms-e.spell.done>=420)e.spell=null;
@@ -176,7 +212,10 @@ export function createRenderer(canvas,map,npcs=[]) {
       const stagger=ms>=e.hurtAt&&ms<e.hurtAt+100;
       const snap=d>190;
       const movingSpeed=a.kind==='zombie'||a.kind==='boss'?.115:.195;
-      const move=local||snap||d<.1?1:stagger?0:Math.min(1,dt*Math.max(movingSpeed,d/310)/d);
+      // A monster takes exactly as long as the world gives it for a step, so it never walks in jerks.
+      const stride=a.pace&&Math.hypot(48*(a.dx-a.dy),24*(a.dx+a.dy));
+      const speed=stride?Math.max(stride/a.pace*1.03,(d-stride)/310):Math.max(movingSpeed,d/310);
+      const move=local||snap||d<.1?1:stagger?0:Math.min(1,dt*speed/d);
       const dist=d*move;
       e.moving=!snap&&dist>.05;
       if(e.moving){
@@ -211,6 +250,7 @@ export function createRenderer(canvas,map,npcs=[]) {
           if(e)striker.swingAngle=Math.atan2(e.y-striker.y,e.x-striker.x);
         }
       }
+      if(event.type==='rise'){const e=tracked.get(event.source);if(e)e.rise=ms}
       if(event.type==='kill'){
         const e=tracked.get(event.target);
         // The body falls when the blow lands, not when the world has decided it.
@@ -254,6 +294,11 @@ export function createRenderer(canvas,map,npcs=[]) {
         path(c,[[0,24],[48,0],[40,-4],[-8,20]],'#03071369');c.restore();
       }
     }
+    for(const p of pits)if(p.x*k+ox>-120*k&&p.x*k+ox<w+120*k&&p.y*k+oy>-80*k&&p.y*k+oy<h+80*k){
+      c.drawImage(pit,p.x-110,p.y-66);
+      c.save();c.translate(p.x,p.y);c.scale(1,.5);c.globalCompositeOperation='lighter';
+      c.globalAlpha=.3+.12*Math.sin(ms*.0016+p.n);glow(c,0,0,70,['#8a63ffb0','#8a63ff00']);c.restore();
+    }
     corpses.ground(c,ms,visible);
     const lying=state.drops||[];
     for(const id of born.keys())if(!lying.some(d=>d.id===id))born.delete(id);
@@ -277,6 +322,7 @@ export function createRenderer(canvas,map,npcs=[]) {
       c.restore();
     }
     fx?.ground?.(c,iso,ms);
+    if(aim)sight(c,aim,subject,ms);
     const entities=[...tracked.values()].filter(visible);
     const sorted=blocks.filter(visible);
     sorted.push(...entities,...props.filter(p=>p.x*k+ox>-170*k&&p.x*k+ox<w+170*k&&p.y*k+oy>-65*k&&p.y*k+oy<h+245*k));
@@ -304,6 +350,16 @@ export function createRenderer(canvas,map,npcs=[]) {
       else{
         const {a}=e;
         if(!e.dying)hits.push(e);
+        const rising=e.rise?(ms-e.rise)/800:1;
+        if(rising<1){
+          // It climbs out of the ground.
+          c.beginPath();c.rect(-90,-190,180,200);c.clip();
+          c.translate(0,(1-rising)*(1-rising)*70);c.globalAlpha=Math.min(1,.2+rising*1.6);
+        }
+        if(aim?.valid?.(a)){
+          const on=a.id===aim.id;
+          oval(c,0,0,on?34:27,on?17:13.5,aim.color+(on?'38':'14'),aim.color+(on?'':'90'),on?3:1.4);
+        }
         if(a.id===targetId){
           const col=a.id===targetId?'#ffb15e':'#7ae7e2';
           oval(c,0,0,27,13,'#0309104a',col,1.3);

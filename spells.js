@@ -6,7 +6,10 @@ const out=t=>1-(1-clamp(t))**3;
 const back=t=>{t=clamp(t)-1;return 1+2.7*t*t*t+1.7*t*t};
 const roll=n=>{n=Math.sin(n*127.1+11.7)*43758.5453;return n-Math.floor(n)};
 export const hue={fire:'#ff7a26',light:'#3f93ff',ice:'#6fd6ff',turn:'#ffd45b',heal:'#67f79d',summon:'#3fe6d6',
-  drain:'#58a8ff',level:'#ffdc70',hurt:'#ff5a4c',attack:'#ffe9c4',kill:'#b9d2ec',drink:'#ff8f7a',loot:'#ffe07a',ember:'#ff9b3d'};
+  drain:'#58a8ff',level:'#ffdc70',hurt:'#ff5a4c',attack:'#ffe9c4',kill:'#b9d2ec',drink:'#ff8f7a',loot:'#ffe07a',ember:'#ff9b3d',aegis:'#ffd98a',rise:'#9a7cff'};
+// Newer spells share the gestures and the gathering light of an older one.
+export const kin={blaze:'fire',frost:'ice',aegis:'turn'};
+const REACH=170; // Five tiles across, seen from above at an angle.
 const strips={boom:[192,192,8,16],ball:[160,96,4,8],wisp:[64,128,8,8]};
 const ice={spike:[[0,0,192,256],[192,0,192,256],[384,0,192,256]],back:[0,256,256,288],front:[256,256,256,288],
   shard:[[576,0,64,64],[640,0,64,64],[704,0,64,64],[768,0,64,64]],star:[576,64,192,192],feather:[768,64,64,192]};
@@ -239,8 +242,8 @@ function motes(c,t,n,x,y,{color,width=26,height=90,seed=0,size=6,ms=0}){
 // The arrow flies a little slower than the rest, so that the eye can follow it.
 export const travel={fire:156,light:235,ice:156,drain:330};
 // How long each picture lasts after it lands.
-export const lasts={fire:760,light:420,ice:980,turn:1500,heal:1050,summon:1250,level:1500,drain:320,attack:260,hurt:280,kill:620,drink:760,loot:520,thaw:460,miss:0};
-export const marks={fire:2600,ice:2200};
+export const lasts={fire:760,light:420,ice:980,turn:1500,heal:1050,summon:1250,level:1500,drain:320,attack:260,hurt:280,kill:620,drink:760,loot:520,thaw:460,miss:0,blaze:980,frost:1300,aegis:1100,rise:900};
+export const marks={fire:2600,ice:2200,blaze:3200,frost:3000};
 
 // Light gathering at the staff. (x,y) is the staff head.
 export function charge(c,skill,k,x,y,ms,quiet){
@@ -326,12 +329,40 @@ export function ground(c,f,from,at,a,b,ms,quiet){
       flat(c,circle('level'),x,y,64*out(b/300),1-clamp((t-.55)/.45),b*.001);
       if(!quiet)flat(c,shock(hue.level),x,y,20+100*out(b/520),.8*(1-clamp(b/520)));
       break;
+    case 'blaze':
+      flat(c,glow(hue.fire),x,y,REACH*1.35,.8*(1-t));
+      flat(c,circle('fire'),x,y,REACH*out(b/200),(1-t)**1.6,b*.0012);
+      if(!quiet)flat(c,shock(hue.fire),x,y,30+REACH*1.1*out(b/420),.9*(1-clamp(b/420)));
+      break;
+    case 'frost':
+      flat(c,glow(hue.ice),x,y,REACH*1.3,.6*(1-t));
+      flat(c,circle('ice'),x,y,REACH*out(b/220),(1-t)**1.4,-b*.0008);
+      normal(c);
+      for(let i=0,n=low?9:17;i<n;i++){
+        const a=i*2.4,r=REACH*.92*Math.sqrt((i+.5)/n),dy=Math.sin(a)*r*.5;
+        spike(c,x+Math.cos(a)*r,y+dy,36+26*roll(i),(b-r*1.1)/120,(980+80*roll(i)-b)/110,i%3,i%2);
+      }
+      break;
+    case 'aegis':
+      flat(c,glow(hue.aegis),x,y,80,.5*(1-t));
+      flat(c,circle('turn'),x,y,46*out(b/220),(1-t)**1.2,b*.0014);
+      break;
+    case 'rise':
+      flat(c,glow(hue.rise),x,y,70,.7*(1-t));
+      flat(c,shock(hue.rise),x,y,12+34*out(t*1.4),.5*(1-t));
+      break;
     case 'kill':flat(c,shock(hue.kill),x,y,14+30*out(t*1.6),.35*(1-t));break;
     case 'hurt':flat(c,glow(hue.hurt),x,y,42,.35*(1-t));break;
   }
 }
 export function mark(c,type,x,y,age){
-  const t=clamp(age/marks[type]);
+  const t=clamp(age/marks[type]),wide=REACH/62;
+  if(type==='blaze'||type==='frost'){
+    normal(c);
+    if(type==='frost')return flat(c,rime(),x,y,REACH*1.1*out(age/360),.75*(1-t**2.4),.3);
+    flat(c,scorch(),x,y,62*wide,.8*Math.min(1,age/120)*(1-t**3),.4);
+    add(c);return flat(c,cracks(),x,y,44*wide*(.6+.4*out(age/260)),.8*(1-clamp(age/1500))**1.4,.4);
+  }
   if(type==='fire'){
     normal(c);flat(c,scorch(),x,y,62,.85*Math.min(1,age/90)*(1-t**3),.4);
     add(c);flat(c,cracks(),x,y,44*(.6+.4*out(age/200)),(1-clamp(age/1500))**1.4,.4);
@@ -486,6 +517,26 @@ export function impact(c,f,start,b,ms,quiet){
     case 'drink':
       orb(c,0,-40,44,f.color,.5*(1-t));
       motes(c,t,low?5:11,0,-4,{color:f.color,width:20,height:80,seed,size:7,ms});break;
+    case 'blaze':
+      // One burst in the middle, then a ring of smaller ones.
+      orb(c,0,-30,220,hue.fire,.7*(1-clamp(b/460)));
+      if(art.boom)for(let i=0,n=low?4:7;i<n;i++){
+        const a=i*tau/(n-1)+.4,r=i?REACH*.66:0,k=(b-(i?70+i*24:0))/640;
+        if(k>0&&k<1){normal(c);film(c,'boom',k,Math.cos(a)*r,Math.sin(a)*r*.5-46,i?138:212)}
+      }
+      add(c);
+      if(!quiet)sparks(c,b/860,low?12:30,0,-30,{color:hue.ember,speed:190,fall:120,rise:40,size:8,seed});
+      break;
+    case 'frost':
+      orb(c,0,-20,190,hue.ice,.5*(1-clamp(b/420)));
+      shards(c,b/620,low?8:20,0,-20,{seed,speed:170,size:17});
+      add(c);motes(c,t,low?8:20,0,4,{color:'#c9f1ff',width:130,height:80,seed,size:6,ms});
+      break;
+    case 'aegis':
+      put(c,shaft(hue.level),0,-70,84*(1-t*.5),170,.45*Math.sin(Math.PI*clamp(t*1.2)));
+      motes(c,t,low?6:14,0,0,{color:hue.aegis,width:32,height:100,seed,size:6,ms});
+      break;
+    case 'rise':motes(c,t,low?4:9,0,2,{color:hue.rise,width:24,height:58,seed,size:7,ms});break;
     case 'loot':orb(c,0,-8,30,hue.loot,.6*(1-t));star(c,0,-10,58*(1-t*.4),1-t,t);break;
     case 'thaw':
       normal(c);shards(c,t,20,0,-30,{seed,speed:78,size:20});
@@ -502,6 +553,15 @@ export function prison(c,half,x,y,age,scale=1,ending=1){
   add(c);
   // The ice flickers when it is about to give way.
   if(half==='front'&&ending<250&&Math.sin(ending*.07)>0)orb(c,0,-34*scale,40*scale,hue.ice,.5);
+  c.restore();
+}
+// The shield around someone. It flickers when it is about to run out.
+export function shell(c,ms,left,scale=1){
+  if(left<3000&&Math.sin(left*.02)>.4)return;
+  add(c);
+  c.save();c.translate(0,-42*scale);c.scale(.64*scale,scale);
+  c.globalAlpha*=.42+.1*Math.sin(ms*.004);
+  c.drawImage(shock(hue.turn),-62,-62,124,124);
   c.restore();
 }
 export function chill(c,x,y,ms){

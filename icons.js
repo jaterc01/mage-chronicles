@@ -353,10 +353,11 @@ for(const [k,base] of [['blessedWeapon','weaponScroll'],['blessedArmor','armorSc
  artwork[k]=artwork[base]+path('M71 5 75 23 91 27 75 31 71 48 67 31 51 27 67 23Z',white,gold);
  palettes[k]=['#fff49a','#94440d'];
 }
+artwork.blaze=artwork.fire;artwork.frost=artwork.ice;artwork.aegis=artwork.shield;
 export function icon(key) {
   if (!Object.hasOwn(artwork,key)) key = 'light';
   if (cache.has(key)) return cache.get(key);
-  const ivory=['light','fire','ice','turn','heal','summon','attack','lock','pet'].includes(key);
+  const ivory=['light','fire','ice','turn','heal','summon','blaze','frost','aegis','attack','lock','pet'].includes(key);
   const [hue, shade] = ivory?['#fffde0','#ccaf75']:palettes[key] || ['#cf9346','#593518'];
   const silhouettes={
     light:'M59 11 22 55 43 52 31 86 76 35 53 40Z',
@@ -364,6 +365,9 @@ export function icon(key) {
     fire:'M44 84Q3 74 30 30Q28 48 39 47Q51 36 44 10Q69 21 62 49Q72 44 73 31Q93 73 55 84Q67 65 50 51Q32 70 44 84Z',
     ice:'M48 9 62 33 48 77 34 33ZM13 34 30 41 43 82 19 61ZM83 34 66 41 53 82 77 61Z',
     turn:'M48 6 53 25 75 29 53 33 48 72 43 33 21 29 43 25ZM35 48 16 75 37 61ZM61 48 80 75 59 61ZM23 84Q48 71 73 84Q48 79 23 84Z',
+    blaze:'M48 6Q68 24 61 42Q71 37 70 25Q88 48 67 62H29Q8 48 26 25Q25 37 35 42Q30 22 48 6ZM8 74A40 13 0 1 0 88 74A40 13 0 1 0 8 74ZM19 74A29 7 0 1 0 77 74A29 7 0 1 0 19 74Z',
+    frost:'M48 6 59 32 48 64 37 32ZM22 24 34 40 37 63 25 48ZM74 24 62 40 59 63 71 48ZM8 74A40 13 0 1 0 88 74A40 13 0 1 0 8 74ZM19 74A29 7 0 1 0 77 74A29 7 0 1 0 19 74Z',
+    aegis:'M48 8 80 19Q82 64 48 88Q14 64 16 19ZM48 18 26 26Q26 58 48 76Q70 58 70 26ZM48 30 53 43 65 47 53 51 48 65 43 51 31 47 43 43Z',
     attack:'M16 76 58 33 54 19 72 12 84 26 77 43 64 39 22 83ZM64 24 70 33 77 26 71 19Z'
   };
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
