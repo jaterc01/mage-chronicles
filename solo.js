@@ -53,8 +53,8 @@ export class Solo {
     if(!leg||time>=leg.end)return;
     const at=legAt(leg,time),here={x:p.x,y:p.y},under={x:Math.round(at.x),y:Math.round(at.y)};
     let rest=Math.abs(at.x-p.x)<=.5&&Math.abs(at.y-p.y)<=.5;
-    if(!rest&&!keep&&w.route(p,under,false,true)){Object.assign(p,under);rest=true}
-    if(dir&&!w.route(p,{x:p.x+dir.dx,y:p.y+dir.dy},false,true)){Object.assign(p,here);return}
+    if(!rest&&!keep&&w.route(p,under,false,true)){Object.assign(p,under);w.swap(p,here,250);rest=true}
+    if(dir&&!w.route(p,{x:p.x+dir.dx,y:p.y+dir.dy},false,true)){if(rest&&(p.x!==here.x||p.y!==here.y)){Object.assign(p,here);w.swap(p,under,250)}return}
     // When the other tile is taken, finish only as far as the near edge of this one.
     const edge=k=>p[k]+Math.max(-.5,Math.min(.5,at[k]-p[k]));
     const tx=rest?at.x:edge('x'),ty=rest?at.y:edge('y');

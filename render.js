@@ -1,7 +1,7 @@
 import {drawRelics,drawBanner} from './relics.js';
 import {drawActor} from './actors.js';
-import {closest} from './hunt.js';
-import {kin,travel} from './spells.js';
+import {bodies,closest} from './hunt.js';
+import {hue,kin,travel} from './spells.js';
 import {Corpses,loadParts} from './corpses.js';
 
 import {createLand,landscape} from './land.js';
@@ -116,12 +116,11 @@ function sight(c,aim,from,t){
 function mark(c,a,self,locked,t){
   // Keep the health bar clear of tall headwear.
   const tall=a.kind==='mage'?{hat:18,crown:9}[a.gear?.hat]||0:0;
-  const y=a.kind==='boss'?-125:a.kind==='slime'?-36:-89-tall;
+  const y=3-(bodies[a.look||a.kind]?.[1]||92)-tall;
   c.textAlign='center'; c.lineJoin='round';c.font='bold 14px "Microsoft JhengHei",sans-serif';
   c.strokeStyle='#120f0b';c.lineWidth=3;
   function line(text,top,color){c.strokeText(text,0,top);c.fillStyle=color;c.fillText(text,0,top)}
-  if(a.elite)line('【墓園首領】',y-17,'#ffad69');
-  if(a.title)line('【'+a.title+'】',y-17,'#ffeaad');
+  if(a.title)line('【'+a.title+'】',y-17,a.elite?'#ffad69':'#ffeaad');
   line(a.name,y,locked?'#ffd36f':self?'#fffbe6':a.kind==='pet'?'#b5f0dc':'#fff5d5');
   if(a.kind==='npc')return;
   if(locked||self||a.hp<a.maxHp||a.kind==='boss'){
@@ -202,7 +201,7 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
       e.a=a;e.seen=ms;
       // A spell charges until the world resolves it, then the caster follows through.
       const casting=a.casting?.skill!=='attack'&&a.casting;
-      if(casting&&e.spell?.end!==casting.end)e.spell={skill:kin[casting.skill]||casting.skill,at:ms,span:Math.max(80,casting.end-state.time),end:casting.end,done:0};
+      if(casting&&e.spell?.end!==casting.end)e.spell={skill:kin[casting.skill]||casting.skill,look:hue[casting.skill]?casting.skill:kin[casting.skill],at:ms,span:Math.max(80,casting.end-state.time),end:casting.end,done:0};
       else if(!casting&&e.spell){
         e.spell.done||=ms;
         if(ms-e.spell.done>=420)e.spell=null;
@@ -235,17 +234,17 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
     for(const event of state.events||[]){
       if(event.id<=lastEvent)continue;
       lastEvent=event.id;
-      if(['hurt','attack','ice','light','fire','turn'].includes(event.type)){
+      if(['hurt','attack','ice','light','fire','turn','siphon','root','chain','bolt'].includes(event.type)){
         const e=tracked.get(event.target);
-        const melee=event.type==='attack'||event.type==='hurt'&&event.source!==event.target;
-        const impact=ms+(event.arrow?290:melee?130:event.type==='turn'?0:travel[event.type]||0);
+        const melee=event.type==='attack'||event.type==='hurt'&&event.source!==event.target,shot=event.type==='bolt'||event.bolt;
+        const impact=ms+(event.arrow||shot?travel.shot:event.area?travel[event.area]||travel.fire:event.hop?(travel.chain||0)+event.hop*90:melee?130:event.type==='turn'?0:travel[event.type]||0);
         if(e){
           e.hurtAt=impact;e.flash=impact+75;
           const from=tracked.get(event.source);
           if(from&&from!==e){e.from=Math.atan2(e.y-from.y,e.x-from.x);e.shove=(shove[event.type]??5)*(event.heavy?1.6:1)/(e.a.kind==='boss'?4:e.a.elite?2:1)}
         }
         const striker=tracked.get(event.source);
-        if(melee&&striker){
+        if((melee||shot)&&striker){
           striker.hitAt=ms+130;
           if(e)striker.swingAngle=Math.atan2(e.y-striker.y,e.x-striker.x);
         }
@@ -267,7 +266,7 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
     }
     for(const [id,e] of tracked)if(e.seen!==ms){
       if(e.dieAt>ms){e.moving=false;e.dying=true;continue}
-      if(e.dieAt)corpses.add({id,kind:e.a.kind,elite:e.a.elite,x:e.x,y:e.y,angle:e.angle,from:e.from??e.angle+Math.PI,by:e.by},ms);
+      if(e.dieAt)corpses.add({id,kind:e.a.kind,look:e.a.look,elite:e.a.elite,x:e.x,y:e.y,angle:e.angle,from:e.from??e.angle+Math.PI,by:e.by},ms);
       tracked.delete(id);
     }
     corpses.advance(ms,fx?.lowPower);
@@ -378,7 +377,7 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
         }
         const hurt=Math.max(0,(ms-e.hurtAt)/250),attack=(ms-e.hitAt+130)/310;
         const pose={phase:e.phase,hurt:hurt<1?hurt:0,attack:attack>0&&attack<1?attack:0};
-        if(e.spell)pose.spell={skill:e.spell.skill,charge:Math.min(1,(ms-e.spell.at)/e.spell.span),
+        if(e.spell)pose.spell={skill:e.spell.skill,look:e.spell.look,charge:Math.min(1,(ms-e.spell.at)/e.spell.span),
           release:e.spell.done?Math.min(1,(ms-e.spell.done)/420):0};
         const aiming=a.casting?.skill==='attack';
         if(aiming&&!pose.attack)pose.attack=.29;

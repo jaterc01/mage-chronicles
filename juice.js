@@ -8,6 +8,7 @@ const ink = {
   summon:'#43f2e3', level:'#ffdf76', heal:'#66ffac', drink:'#7dffbd',
   attack:'#ffeacf', hurt:'#ff6358', drain:'#58acff', loot:'#ffde70',
   pickup:'#ffde70', miss:'#c0b6ad', kill:'#bcc9df', cast:'#b5deff',
+  siphon:'#ff8fae', chain:'#d9c8ff', root:'#c2ef8a', rally:'#ffd98a', mend:'#8dffa6', meteor:'#ff9b3d', bolt:'#dfe6ee',
   blast:'#ff9b3d', blaze:'#ff7125', frost:'#70dfff', aegis:'#ffd98a', rise:'#9a7cff'
 }
 const projectiles = new Set(['fire','light','ice'])
@@ -183,7 +184,8 @@ function label(e) {
     case 'miss': return e.text || '抵抗'
     case 'drink': case 'heal': return v>0 ? '+'+v+' HP' : ''
     case 'drain': return v>0 ? '+'+v+' MP' : ''
-    case 'fire': case 'ice': case 'light': case 'attack': case 'hurt': return v>0 ? '−'+v : ''
+    case 'fire': case 'ice': case 'light': case 'attack': case 'hurt':
+    case 'siphon': case 'chain': case 'root': case 'bolt': return v>0 ? '−'+v : ''
     default: return ''
   }
 }
@@ -197,7 +199,8 @@ export function createFX() {
   spells.loadArt()
   const spot=(id,x,y) => spots.get(id) || {x:(x-y)*48,y:(x+y)*24}
   function begin(type,e,now,delay=0,extra) {
-    effects.push({type,e,now,delay,duration:spells.lasts[type]??600,seed:++serial%97,text:label(e),color:tint(e),...extra})
+    // What is drawn may differ from what happened: a hit by a spirit still counts as a hit.
+    effects.push({type:extra?.shot&&extra.shot!=='arrow'?extra.shot:type,e,now,delay,duration:spells.lasts[extra?.shot]??spells.lasts[type]??600,seed:++serial%97,text:label(e),color:tint(e),...extra})
     if (effects.length>48) effects.shift()
   }
   const fx={
@@ -214,6 +217,7 @@ export function createFX() {
       const flights = new Map()
       hero=meId
       let gathered=0
+      const group=events.some(e => e.type==='mend')
       const many=events.filter(e => e.type==='pickup').length>2
       for (const e of events) {
         // A spell on a place carries its own picture. The blows it deals follow as ordinary hits.
@@ -232,15 +236,18 @@ export function createFX() {
             audio.sample({type:'loot',item:e.item,sweep:many},(wait+260)/1000)||audio.play('loot',e.item,(wait+260)/1000)
           continue
         }
-        const travel=e.arrow?290:e.area&&e.target?0:spells.travel[type]||0, burst=e.area&&e.target?spells.travel.fire:0
-        if (projectiles.has(type)) flights.set(e.target, travel||burst)
+        const look=type==='bolt'?e.look:e.bolt, shot=e.arrow||look==='archer'?'arrow':look
+        const travel=shot?spells.travel.shot:type==='meteor'?spells.travel.meteor:e.area&&e.target?0:spells.travel[type]||0
+        const burst=type!=='meteor'&&e.area&&e.target?spells.travel[e.area]||spells.travel.fire:e.hop?e.hop*90:0
+        const pet=String(e.source).startsWith('pet:')
+        if (projectiles.has(type)||e.hop) flights.set(e.target, travel||burst)
         const contact=type==='attack'||type==='hurt'&&e.source!==e.target
-        if(contact)flights.set(e.target,travel||130)
+        if(contact||shot)flights.set(e.target,travel||130)
         const delay = travel || burst || (contact?130:0) || (type==='kill' ? flights.get(e.target) :
           type==='loot' ? flights.get(e.source) : 0) || 0
         // The charge is drawn on the caster, not as an event.
         if (type!=='cast') {
-          begin(type,e,now,delay,{flies:!!travel,tip:tips.get(e.source)})
+          begin(type,e,now,delay,{flies:!!travel,shot,pet,small:group&&type==='heal',tip:e.source===meId||!shot?tips.get(e.source):null})
           if (spells.marks[type] && !burst) {
             scars.push({type,e,at:now+delay})
             if (scars.length>14) scars.shift()
@@ -248,21 +255,21 @@ export function createFX() {
         }
         if (projectiles.has(type)&&!burst || e.type==='blast') audio.sample({type:'cast',skill:spells.kin[type]||type})||audio.play('release')
         if (type==='rise') continue
-        const when=type==='drain'?0:e.type==='blast'?.12:delay/1000
+        const when=type==='drain'?0:e.type==='blast'&&type!=='meteor'?.12:delay/1000
         if (type==='cast') {
           audio.play(type)
-          if (e.skill==='turn') audio.sample({type:'cast',skill:'turn'},0,.7)
+          if (e.skill==='turn'||e.skill==='meteor') audio.sample({type:'cast',skill:e.skill},0,.7)
         } else {
           // The fall of the enemy has its own event, so the blow leaves it out.
-          const pet=type==='hurt'&&e.target!==meId
-          audio.sample({type:pet?'attack':e.type,skill:e.skill,kind:pet?'pet':e.kind,elite:e.elite,by:e.by,item:e.item},when)||audio.play(spells.kin[type]||type,e.item,when)
+          const hit=type==='hurt'&&e.target!==meId
+          audio.sample({type:hit?'attack':e.type,skill:e.skill,kind:hit?'pet':e.kind,elite:e.elite,by:e.by,item:e.item,look:e.look},when,pet||hit?.45:e.hop?.6:group&&type==='heal'?.35:1)||audio.play(spells.kin[type]||type,e.item,when)
           if (e.heavy) audio.thump(when)
           // A rare find rings out by itself once it has landed.
           if (type==='loot' && e.rare) audio.play('rare',e.item,when+.2)
         }
-        if ((e.source===meId || e.target===meId) && (e.heavy || ['fire','ice','turn','blaze','frost'].includes(type))) {
+        if ((e.source===meId || e.target===meId) && (e.heavy || ['fire','ice','turn','blaze','frost','meteor'].includes(type)&&!pet)) {
           impact=now+delay
-          shock=e.heavy?4:type==='turn'?3:2
+          shock=type==='meteor'?6:e.heavy?4:type==='turn'?3:2
         }
       }
     },
@@ -284,7 +291,7 @@ export function createFX() {
       for (const t of tips.values()) if (t.skill && ms-t.ms<90) spells.chargeGround(c,t.skill,t.charge,t.release,t.x,t.y,ms)
       for (const f of effects) {
         const a=ms-f.now, b=a-f.delay
-        if (a<0 || b<0&&!f.flies || b>f.duration || f.e.arrow) continue
+        if (a<0 || b<0&&!f.flies || b>f.duration || f.shot==='arrow') continue
         spells.ground(c,f,spot(f.e.source,f.e.fromX??f.e.x,f.e.fromY??f.e.y),spot(f.e.target,f.e.x,f.e.y),a,b,ms,fx.reduced)
       }
       for (const [id,k] of cold) {
@@ -312,13 +319,16 @@ export function createFX() {
       if (spell) {
         const side=Math.sign(Math.round(Math.cos(e.angle)*4)), t=tips.get(a.id)||{}
         const head=e.tip||{x:side*20,y:-84}
-        Object.assign(t,{skill:spell.skill,charge:spell.charge,release:spell.release,x:e.x,y:e.y,ms,head})
+        Object.assign(t,{skill:spell.look||spell.skill,charge:spell.charge,release:spell.release,x:e.x,y:e.y,ms,head})
         tips.set(a.id,t)
         c.save()
         c.globalAlpha=fx.reduced?.6:1
-        if (!spell.release) spells.charge(c,spell.skill,spell.charge,head.x,head.y,ms,fx.reduced)
+        if (!spell.release) spells.charge(c,t.skill,spell.charge,head.x,head.y,ms,fx.reduced)
         c.restore()
       }
+      if (a.rallyUntil>time) { c.save(); spells.banner(c,ms,a.rallyUntil-time); c.restore() }
+      if (a.rootUntil>time) { s.bound||=ms; c.save(); spells.bind(c,0,0,ms,a.rootUntil-time,ms-s.bound); c.restore() }
+      else s.bound=0
       if (a.aegisUntil>time) { c.save(); spells.shell(c,ms,a.aegisUntil-time); c.restore() }
       if (a.frozenUntil>time) {
         let k=cold.get(a.id)
@@ -342,15 +352,16 @@ export function createFX() {
         if (b>=Math.max(duration,f.text?820:0)) { effects.splice(i,1); continue }
         if (a<0 || b<0&&!f.flies) continue
         const at=f.fixed||spot(e.target,e.x,e.y), end=place(at)
-        const from=spot(e.source,e.fromX??e.x,e.fromY??e.y)
-        const head=f.type==='drain'?{x:0,y:-36}:f.tip?.head||{x:0,y:-60}
+        // Lightning that leaps on starts at the last one it struck.
+        const from=e.hop?{x:(e.fromX-e.fromY)*48,y:(e.fromX+e.fromY)*24}:spot(e.source,e.fromX??e.x,e.fromY??e.y)
+        const head=f.type==='drain'||e.hop?{x:0,y:-37}:f.tip?.head||{x:0,y:-60}
         const start={x:from.x+head.x-at.x,y:from.y+head.y-at.y}
         if (b>=0) f.held??=cold.has(e.target)
         c.save()
         c.translate(end.x,end.y)
         c.scale(scale,scale)
         c.globalAlpha=fx.reduced ? .6 : 1
-        if (e.arrow) { if (b<0) arrow(c,start,clamp(a/delay)); else spells.impact(c,f,start,b,ms,fx.reduced) }
+        if (f.shot==='arrow') { if (b<0) arrow(c,start,clamp(a/delay)); else spells.impact(c,f,start,b,ms,fx.reduced) }
         else if (b<0) spells.flight(c,f,start,a,ms,fx.reduced)
         else if (b<duration) spells.impact(c,f,start,b,ms,fx.reduced)
         if (e.heavy) spells.heavy(c,f.type,start,b,fx.reduced)
@@ -383,7 +394,9 @@ export function createFX() {
         c.translate(end.x,end.y)
         c.scale(scale,scale)
         c.globalAlpha=clamp((1-t)*3.8)
-        if (f.e.heavy) c.scale(1.35,1.35)
+        if (f.e.heavy&&!f.pet) c.scale(1.35,1.35)
+        // The squad's numbers stay small and beside each other, so that the mage's own stand out.
+        if (f.pet) { c.translate((f.seed%5-2)*23,f.seed%3*11-12); c.scale(.72,.72); c.globalAlpha*=.8 }
         const bounce=fx.reduced ? 0 : Math.sin(Math.PI*t)*(hit?37:19)
         const pop=fx.reduced ? 0 : heavy ? Math.sin(Math.min(1,t*4)*Math.PI)*.35 : hit ? .7*(1-clamp(b/140))**2 : 0
         c.translate(heavy&&!fx.reduced?4*Math.sin(t*44)*(1-t)**5:0,-67-34*t-bounce)

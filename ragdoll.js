@@ -14,6 +14,17 @@ export const KINDS={
   warden:{mass:1.8,bounce:.14,matter:'metal',loose:0},
   boss:{mass:2.6,bounce:.1,matter:'metal',loose:0,scale:1.45},
   slime:{mass:.7,bounce:.2,matter:'slime',loose:0},
+  wolf:{mass:.9,bounce:.14,matter:'flesh',loose:0,flat:true},
+  hound:{mass:.95,bounce:.14,matter:'flesh',loose:0,flat:true},
+  alpha:{mass:1.35,bounce:.12,matter:'flesh',loose:0,flat:true,scale:1.35},
+  spider:{mass:.85,bounce:.16,matter:'flesh',loose:0,flat:true},
+  matron:{mass:1.3,bounce:.14,matter:'flesh',loose:0,flat:true,scale:1.4},
+  wraith:{mass:.7,bounce:.08,matter:'flesh',loose:0,flat:true},
+  golem:{mass:2.4,bounce:.08,matter:'metal',loose:0,flat:true},
+  rime:{mass:2.4,bounce:.08,matter:'metal',loose:0,flat:true},
+  drake:{mass:1.55,bounce:.12,matter:'flesh',loose:0,flat:true},
+  knight:{mass:1.8,bounce:.14,matter:'metal',loose:0},
+  guard:{mass:.8,bounce:.32,matter:'bone',loose:1},
 };
 // push: along the blow. lift: upward. spread: away from the centre. twist: sideways at the shoulders.
 // loose: chance that a joint of a skeleton opens. stiff: frozen in its last pose.
@@ -43,17 +54,19 @@ export class Ragdoll{
     const ground=a=>{const u=Math.cos(a),v=Math.sin(a)*2,n=Math.hypot(u,v)||1;return [u/n,v/n]};
     this.push=ground(from);
     if(kind==='slime')this.splash(x,y,blow);
+    else if(this.type.flat)this.slide(x,y);
     else this.stand(x,y,ground(angle),{...BODY,...rig},blow,rig?1:this.type.scale);
     const [fx,fy]=this.push,w=1/this.type.mass;
     const mid=this.middle(),side=r()<.5?-1:1;
+    const damp=this.type.flat?.72:1;
     for(const p of this.p){
       const h=Math.max(0,(p.z-mid.z)/40+.5),dx=p.x-mid.x,dy=p.y-mid.y,n=Math.hypot(dx,dy)+4;
       const k=blow.high?.35+h*1.1:.6+h*.5;
       const loose=.86+r()*.28;
-      const vx=(fx*blow.push*k+dx/n*blow.spread-fy*side*blow.twist*(h-.45))*w*loose;
-      const vy=(fy*blow.push*k+dy/n*blow.spread+fx*side*blow.twist*(h-.45))*w*loose;
-      const vz=blow.lift*(.7+r()*.6)*w;
-      const cap=Math.min(1,330/(Math.hypot(vx,vy)||1));
+      const vx=(fx*blow.push*k+dx/n*blow.spread-fy*side*blow.twist*(h-.45))*w*loose*damp;
+      const vy=(fy*blow.push*k+dy/n*blow.spread+fx*side*blow.twist*(h-.45))*w*loose*damp;
+      const vz=blow.lift*(.7+r()*.6)*w*(this.type.flat?.55:1);
+      const cap=Math.min(1,(this.type.flat?240:330)/(Math.hypot(vx,vy)||1));
       p.ox=p.x-vx*cap*STEP;p.oy=p.y-vy*cap*STEP;p.oz=p.z-vz*STEP;
     }
     // The weapon leaves the hand and lands beside the body.
@@ -116,6 +129,10 @@ export class Ragdoll{
       this.weapon=[grip,end];
     }
     if(blow.stiff)for(let i=0;i<firm;i++)for(let j=i+1;j<firm;j+=2)this.tie(this.p[i],this.p[j]);
+  }
+  slide(x,y){
+    // Single ground-sliding mass for pre-rendered dead sprites; drops far enough to trigger landing contact.
+    this.point(x,y,24,4);
   }
   splash(x,y,blow){
     const r=this.random,n=blow.stiff?4:7;

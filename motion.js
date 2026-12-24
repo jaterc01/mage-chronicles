@@ -18,7 +18,7 @@ export class Motion {
       if(progress>0)this.confirmed=true;
     }
     this.me=player;
-    this.blocked=new Set(actors.filter(a=>a.id!==player.id).map(a=>a.y*65536+a.x));
+    this.blocked=new Set(actors.filter(a=>a.id!==player.id&&a.owner!==player.id).map(a=>a.y*65536+a.x));
     if(this.goal&&this.goal.x===player.x&&this.goal.y===player.y)this.goal=null;
     if(this.step&&!this.open(this.step.x,this.step.y))this.step=null;
   }

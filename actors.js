@@ -2,6 +2,7 @@
 import {onMageAtlasReady,pictureOf} from './mage-atlas.js'
 import {smooth,gait} from './pose.js'
 import {paintGraveMonster} from './grave-monsters.js'
+import {frameOf,isBeastLook} from './monster-atlas.js'
 
 // Coordinates are in world pixels, with the origin between the soles.
 const frames = new Map()
@@ -62,6 +63,50 @@ const pi=Math.PI
 onMageAtlasReady(()=>{
   for(const cache of [frames,strides])for(const key of cache.keys())if(key.startsWith('mage/'))cache.delete(key)
 })
+// World-pixel bounds [top, half, bottom, roomyTop, roomyHalf] for looks using the new models or aliases.
+const LOOK_BOX={
+  wolf:  [82, 64, 26,  90,  82],
+  hound: [82, 64, 26,  90,  82],
+  alpha: [112,84, 36, 122, 108],
+  spider:[64, 68, 36,  72,  68],
+  matron:[88, 92, 50,  98,  92],
+  wraith:[96, 56, 16, 104,  60],
+  golem: [128,80, 22, 142,  86],
+  rime:  [128,80, 22, 142,  86],
+  drake: [118,98, 40, 122, 100],
+  knight:[124,74, 19, 124,  92],
+  guard: [101,46, 16, 104,  76],
+}
+const LOOK_SHADOW={
+  wolf:24,hound:24,alpha:32,spider:28,matron:38,wraith:18,golem:31,rime:31,drake:32,knight:24,guard:20
+}
+function paintSilhouette(c,look){
+  c.save()
+  c.fillStyle='#141820'
+  c.strokeStyle='#2d3748'
+  c.lineWidth=1.2
+  c.beginPath()
+  if(look==='wolf'||look==='hound'||look==='alpha'){
+    const s=look==='alpha'?1.35:1
+    c.ellipse(0,-22*s,24*s,14*s,0,0,Math.PI*2)
+    c.ellipse(16*s,-36*s,11*s,10*s,0,0,Math.PI*2)
+  }else if(look==='spider'||look==='matron'){
+    const s=look==='matron'?1.4:1
+    c.ellipse(0,-16*s,30*s,14*s,0,0,Math.PI*2)
+  }else if(look==='wraith'){
+    c.moveTo(0,-76);c.quadraticCurveTo(22,-54,18,-10);c.lineTo(-18,-10);c.quadraticCurveTo(-22,-54,0,-76)
+  }else if(look==='golem'||look==='rime'){
+    c.ellipse(0,-52,32,44,0,0,Math.PI*2)
+  }else if(look==='drake'){
+    c.ellipse(0,-34,34,24,0,0,Math.PI*2)
+    c.ellipse(14,-64,14,12,0,0,Math.PI*2)
+  }else{
+    c.ellipse(0,-42,16,38,0,0,Math.PI*2)
+  }
+  c.fill();c.stroke()
+  c.restore()
+}
+
 function paint(c,kind,dye,role,angle,phase,idle,cast,attack,hurt) {
   if(kind!=='npc'){
     if(!paintGraveMonster._wired){
@@ -73,6 +118,7 @@ function paint(c,kind,dye,role,angle,phase,idle,cast,attack,hurt) {
       })
     }
     if(paintGraveMonster.atlas?.(c,kind,dye,role,angle,phase,idle,attack,hurt))return true
+    if(isBeastLook(kind)){paintSilhouette(c,kind);return true}
   }
   const boss=kind==='boss', human=kind==='npc'
   const shop=role==='shop', smith=role==='smith', vault=role==='storage', oracle=role==='teleport'
@@ -451,12 +497,14 @@ export function finish(c,hit,strength) {
 }
 
 export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,pose={}){
-  const kind=actor.kind, role=kind==='npc'?actor.role:kind==='ghoul'&&actor.elite?'warden':''
+  const kind=actor.kind
+  const look=kind==='mage'||kind==='npc'?kind:(actor.look||kind)
+  const role=kind==='npc'?actor.role:look==='ghoul'&&actor.elite?'warden':''
   let hash=0
   for(const ch of String(actor.id))hash=(hash*31+ch.charCodeAt(0))>>>0
-  const dye=kind==='mage'?dyeFor(actor.id,hash):kind==='pet'?2:kind==='archer'?1:
+  const dye=kind==='mage'?dyeFor(actor.id,hash):look==='pet'?2:look==='archer'?1:
     // A pack of the same monster comes in three shades.
-    varied.has(kind)&&!role?hash%3:[1,2,3,4][roles.indexOf(role)]??0
+    varied.has(look)&&!role?hash%3:[1,2,3,4][roles.indexOf(role)]??0
   const direction=(Math.round(angle*4/pi)%8+8)%8
   const flipped=direction>2&&direction<6
   const dir=flipped?(12-direction)%8:direction
@@ -478,13 +526,15 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
   const active=attack||hurt||cast||spell
   const blink=kind==='mage'&&!moving&&!active&&dir<3&&(ms+hash%4300)%4300<130
   const picture=kind==='mage'?pictureOf(gear,{phase:moving?tick*2*pi/steps:null,idle,cast,attack,hurt,spell}):''
-  const key=picture?[kind,picture,dir,hit,outfit].join('/'):[kind,role,dye,dir,moving?tick:idle+40,cast,hit,attack,hurt,blink,outfit,
+  const frame=kind==='mage'||kind==='npc'?null:frameOf(look,role,moving?tick*2*pi/steps:null,idle,attack,hurt)
+  const key=frame?[look,role,dye,dir,frame,hit,!!active].join('/'):picture?[kind,picture,dir,hit,outfit].join('/'):[look,role,dye,dir,moving?tick:idle+40,cast,hit,attack,hurt,blink,outfit,
     spell?spell.skill+spell.charge+':'+spell.release:''].join('/')
   // A shared picture must have one size: the end of a spell already shows the resting figure.
   const roomy=picture?!/^(idle|walk)/.test(picture):active
-  const top=kind==='boss'?140:kind==='slime'?44:roomy?122:101
-  const half=kind==='boss'?(roomy?119:59):kind==='slime'?36:roomy?88:kind==='archer'?60:kind==='ghoul'?59:kind==='zombie'?48:41
-  const bottom=kind==='boss'?19:14
+  const box=LOOK_BOX[look]
+  const top=box?(roomy?box[3]:box[0]):look==='boss'?140:look==='slime'?44:roomy?122:101
+  const half=box?(roomy?box[4]:box[1]):look==='boss'?(roomy?119:59):look==='slime'?36:roomy?88:look==='archer'?60:look==='ghoul'?59:look==='zombie'?48:41
+  const bottom=box?box[2]:look==='boss'?19:14
   const cache=moving&&!active&&!hit?strides:frames
   let image=cache.get(key)
   if(!image){
@@ -503,11 +553,11 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
     const phase=moving?tick*2*pi/steps:null
     if(kind==='mage')image.tip=paintMage(c,{dye,angle:dir*pi/4,phase,idle,cast,attack,hurt,gear,blink,spell})
     // Painted sprites already have their texture. The grain is for drawn shapes only.
-    const sprite=kind!=='mage'&&paint(c,kind,dye,role,dir*pi/4,phase,idle,cast,attack,hurt)
+    const sprite=kind!=='mage'&&paint(c,look,dye,role,dir*pi/4,phase,idle,cast,attack,hurt)
     finish(c,hit,kind==='mage'?image.tip?.sprite?0:.3:sprite?0:1)
   }else cache.delete(key)
   cache.set(key,image)
-  const radius=kind==='boss'?33:kind==='slime'?26:21
+  const radius=LOOK_SHADOW[look]??(look==='boss'?33:look==='slime'?26:21)
   let shadow=shadows.get(radius)
   if(!shadow){
     shadow=document.createElement('canvas')

@@ -11,7 +11,9 @@ import {preloadMonsters} from './monster-atlas.js';
 import {preloadMage} from './mage-atlas.js';
 import {FAR,SAFE,castBlock,castHold,distance,hasty,sight} from './intent.js';
 import {Hunt} from './hunt.js';
-import {Bar,PAGES,levelOf,spellbook} from './skillbar.js';
+import {Bar,PAGES,knows,levelOf,spellbook} from './skillbar.js';
+import {absent} from './squad.js';
+import {Strip,carriers,company,orders,squadKey} from './company.js';
 import {hue,kin} from './spells.js';
 const $=id=>document.getElementById(id);
 const data=await fetch('data.json').then(r=>r.json());
@@ -42,12 +44,14 @@ let lesson=null,feedback=null;
 // The server clock keeps running between snapshots.
 const serverTime=()=>state.time+Math.min(1000,performance.now()-syncedAt);
 const dialog=$('window');
-const pet=()=>state.pets.find(a=>a.owner===me?.id);
+const squad=()=>state.pets.filter(a=>a.owner===me?.id);
+const pet=()=>squad()[0];
+const blocked=(k,on,time)=>castBlock(data,me,k,on,time,150,state.pets);
 const mob=id=>state.monsters.find(a=>a.id===id);
 const ally=id=>state.players.find(a=>a.id===id)||state.pets.find(a=>a.id===id);
 const digits='1234567890-=',potionKeys={q:'red',r:'blue',f:'green'};
 let service=null,pending=null;
-const titles={attack:'敲杖 · 空白鍵',lock:'切換目標 · Tab',pick:'拾取 · E',minimap:'小地圖',save:'存檔與設定',sound:'靜音',mute:'開啟音效',bag:'背包 · B',pet:'召喚物'};
+const titles={attack:'敲杖 · 空白鍵',lock:'切換目標 · Tab',pick:'拾取 · E',minimap:'小地圖',save:'存檔與設定',sound:'靜音',mute:'開啟音效',bag:'背包 · B',pet:'召喚隊伍'};
 // A rare find (1) keeps its line against everyday news (0). A warning (2) goes over everything.
 let toastRank=0;
 function toast(t,rank=0){
@@ -107,8 +111,8 @@ slot('tools','minimap',()=>{$('map').hidden=!$('map').hidden;mapDraw()});
 on('map',()=>$('map').classList.toggle('large'));
 slot('tools','book',()=>panel('skills')).title='魔法書與技能列 · M';
 slot('tools','shop',()=>visit(npcs.find(n=>n.role==='shop'))).title='前往商店';
-slot('potions','red',()=>activate('red'));
-slot('potions','blue',()=>activate('blue'));
+slot('potions','red',()=>activate('red'),'Q');
+slot('potions','blue',()=>activate('blue'),'R');
 slot('tools','bag',()=>panel('bag'));
 slot('tools','save',()=>panel('save'));
 slot('tools','menu',()=>$('tools').classList.toggle('fold')).title='收合工具列';
@@ -120,6 +124,10 @@ compactTools.addEventListener('change',fitTools);
 let bar,quick=storage.get('quick')==='1';
 // Without the guiding text there is more world to see. It is the player's choice and is remembered.
 let quiet=storage.get('quiet')==='1';
+// What a click on a monster does. The staff, until the player picks a spell in the book.
+let strike=storage.get('strike');
+const striker=()=>data.skills[strike]&&['enemy','ground'].includes(data.skills[strike].aim)&&knows(me,data.skills[strike],strike)?strike:'attack';
+const setStrike=k=>{strike=k;storage.set('strike',k);toast('點怪物時使用「'+data.skills[k].name+'」');shortcuts()};
 const setQuiet=v=>{quiet=v;storage.set('quiet',v?'1':'0');$('hud').classList.toggle('quiet',v);$('journal').scrollTop=1e6;if(me)update()};
 $('hud').classList.toggle('quiet',quiet);
 function shortcuts(){
@@ -133,6 +141,7 @@ function shortcuts(){
   }
   const b=slot('spells',k,()=>press(k,true),digits[i]);
   if(data.skills[k])b.dataset.aim=data.skills[k].aim;
+  b.classList.toggle('strike',!!me&&k===striker());
   // Right click, or a long press on Android, arranges the bar.
   b.oncontextmenu=e=>{e.preventDefault();ui.held=k;panel('skills')};
  });
@@ -153,9 +162,17 @@ slot('combat','lock',()=>lock(),'⇥');
 const attack=slot('combat','attack',null,'␣');
 attack.onpointerdown=e=>{attack.setPointerCapture(e.pointerId);repeatAttack=true;activate('attack');lastAttack=performance.now()};
 attack.onlostpointercapture=()=>repeatAttack=false;
-const summon=slot('petbar','summon',()=>{if(aimAlly(pet()))return;if(pet())cyclePet();else activate('summon')},'C');
+const summon=slot('petbar','summon',()=>activate('summon'),'C');
 const petMenu=document.createElement('button');
-bindTap(petMenu,()=>{if(!aimAlly(pet()))panel('pet')});
+petMenu.title='切換全隊命令';
+bindTap(petMenu,()=>pet()?cyclePet():panel('pet'));
+// A portrait takes a healing spell, calls the one who is missing, or opens the squad.
+const strip=new Strip($('squad'),data,icon,k=>{
+ const g=squad().find(g=>g.breed===k);
+ if(aimAlly(g))return;
+ if(g)return panel('pet');
+ send({type:'cast',skill:'summon',breed:k});
+});
 $('petbar').append(petMenu);
 on('level',()=>{if(!aimAlly(me))flip('sheet')});
 on('aimCancel',()=>stopAim());
@@ -323,12 +340,15 @@ function applyState(out,op,commands){
   latest=out.saved;
   // Carried somewhere else, by death or a scroll: whatever was being aimed at is gone.
   if(before&&(before.warp||0)!==(me.warp||0)){stopAim();hunt.clear()}
+  const read=before?.spells&&me.spells.filter(k=>!before.spells.includes(k));
+  if(read?.length){for(const layout of ['wide','touch']){const b=bar.layout===layout?bar:new Bar(data,layout,storage.get('bar.'+layout));read.forEach(k=>b.learn(k));storage.set('bar.'+layout,String(b))}shortcuts()}
   const wound=state.events.find(e=>e.id>lastEvent&&e.type==='hurt'&&e.target===me.id);
   if(wound)motion.impact=performance.now()+(wound.arrow?290:wound.source===me.id?0:130);
   motion.sync(me,[...state.players,...state.monsters,...state.pets],solo?state.time:syncedAt,op==='join');
   if(commands.some(c=>c.type==='stop')&&!direction&&me.x===motion.pos.x&&me.y===motion.pos.y)motion.release=null;
   if(pending&&distance(me,pending)<=1){service=pending;pending=null;send({type:'stop'});panel('shop')}
   if(op==='join'){
+    shortcuts();
     // Event numbers start over when the world comes back from a checkpoint.
     lastEvent=Math.max(0,...state.events.map(e=>e.id));
     live=true;
@@ -337,6 +357,7 @@ function applyState(out,op,commands){
     if($('hud').hidden){
       $('hud').hidden=false;$('lobby').hidden=true;
       log('歡迎來到海島村。點村民交易，往右下方出村練功。');
+      log('點怪物會自動走過去攻擊。按 M 打開魔法書，選點怪物時要用的招式。');
       log('按 B 打開背包，選「裝備」換杖、穿防具。按 I 查看屬性。');
     }else toast('已重新連線');
   }
@@ -348,10 +369,10 @@ function applyState(out,op,commands){
     if(!dialog.open)toast(e.text);log(e.text);
     if(dialog.open&&['shop','bag'].includes(mode))txt('heading',e.text);
    }
-   if(e.source===me.id&&['attack','fire','ice','light','turn','drain','heal','kill'].includes(e.type))
+   if(e.source===me.id&&['attack','fire','ice','light','turn','siphon','root','chain','drain','heal','kill'].includes(e.type))
     log(e.type==='kill'?'擊倒敵人，取得經驗值':(data.skills[e.type]?.name||'吸魔')+'　'+e.value);
    if(e.type==='hurt'&&e.target===me.id)log('受到 '+e.value+' 點傷害');
-   const learned=e.type==='level'&&e.target===me.id&&Object.values(data.skills).find(s=>s.level===e.value);
+   const learned=e.type==='level'&&e.target===me.id&&Object.values(data.skills).find(s=>s.level===e.value&&!s.book);
    if(learned){toast('Lv. '+e.value+'　學會「'+learned.name+'」，魔法書有說明',1);log('學會新法術「'+learned.name+'」。'+learned.desc)}
    else if(e.type==='level'&&e.target===me.id)toast('等級提升！ Lv. '+me.level+
     (state.schools?.length&&[10,15,20,25,30].includes(me.level)?'　打開魔法書查看專精':''));
@@ -384,6 +405,7 @@ function press(k,clicked=false){
  const s=data.skills[k];
  if(!s){if(!me.items[k])return toast('沒有'+data.items[k].name);return activate(k)}
  if(me.level<levelOf(s))return toast('Lv.'+s.level+' 才能施放'+s.name);
+ if(!knows(me,s,k))return toast('還沒學會'+s.name+'，法術書由 '+carriers(data,'tome.'+k).join('、')+' 掉落');
  if(s.aim==='self'||k==='attack')return activate(k);
  if(aim?.k===k){
   // The same button again: the obvious target.
@@ -400,7 +422,7 @@ function press(k,clicked=false){
  if(me.mp<s.mp)return toast('魔力不足');
  if(s.aim!=='ally'&&inVillage())return toast(SAFE);
  startAim({k,kind:s.aim,range:s.range,area:s.area,color:hue[k]||hue[kin[k]]||hue.light},s.name,
-  {enemy:'點選要攻擊的敵人',ally:'點選自己、守衛或隊友',ground:'點選施放地點'}[s.aim],
+  {enemy:'點選要攻擊的敵人',ally:'點選自己、召喚怪物或隊友',ground:'點選施放地點'}[s.aim],
   s.aim==='ally'?'再按一次：對自己':'再按一次：'+(mob(target)?'目前目標':'最近的敵人'));
 }
 const nearestFoe=range=>state.monsters.filter(m=>m.kind!=='slime'&&distance(me,m)<=range&&sight(data.map,me,m))
@@ -441,7 +463,7 @@ function track(){
  if(aim.kind==='ground'){
   aim.at={x:hit.x,y:hit.y};
   if((data.map[hit.y]?.[hit.x]??'#')==='#')aim.ok='no';
-  else if(aim.k&&castBlock(data,{...me,cd:{},casting:null},aim.k,aim.at,0)===FAR)aim.ok='far';
+  else if(aim.k&&castBlock(data,{...me,cd:{},casting:null},aim.k,aim.at,0,150,state.pets)===FAR)aim.ok='far';
  }else aim.id=hit.id||'';
 }
 // The click that ends the aiming.
@@ -454,53 +476,73 @@ function fire(){
   return k?aimed(k,at):send({type:'pet',mode:'stay',...at});
  }
  // A miss keeps the sight up, so nobody walks into the enemy by accident.
- if(!id)return toast(kind==='ally'?'請點選自己、守衛或隊友':'請點選敵人');
+ if(!id)return toast(kind==='ally'?'請點選自己、召喚怪物或隊友':'請點選敵人');
  stopAim();aimed(k,id);
 }
 // Cast on what was chosen. Out of reach means walking there, and a cooldown means waiting for it.
 function aimed(k,on){
  if(mob(on))target=on;
- const reason=castBlock(data,me,k,who(on),serverTime());
+ const reason=blocked(k,who(on),serverTime());
  if(reason===''&&!direction)return chase(on,k);
  activate(k,on);
+}
+// A press during another cast is not lost: it comes next, before the fight goes on.
+let queued=null;
+function flush(ms){
+ // The world may still be busy with the last spell, so ask until it has begun.
+ if(me.casting?.skill===queued.k||ms>queued.until||!who(queued.on)&&typeof queued.on!=='object'){queued=null;return}
+ const reason=blocked(queued.k,who(queued.on),serverTime());
+ if(reason==='')return;
+ if(reason===null)return castOn(queued.k,queued.on);
+ queued=null;if(reason!==FAR&&reason!==SAFE)toast(reason);
 }
 // Held keys repeat quietly. An explicit press explains why nothing happened.
 function activate(k,on=target,repeat=false){
  if(!me)return;
  const skill=data.skills[k];
  if(!skill)return send({type:'use',item:k});
- if(k==='summon'&&pet())return panel('pet');
- if(skill.aim==='ally'||k==='summon')on=ally(on)?.id||me.id;
+ if(k==='summon'&&!absent(data,me,state.pets).length)return panel('pet');
+ if(skill.aim==='self')on=me.id;
+ else if(skill.aim==='ally')on=ally(on)?.id||me.id;
  else if(skill.aim!=='ground'&&!mob(on)){
   lock(repeat?skill.range:9,repeat);on=target;
   if(!on||k==='attack')return;
  }
- const reason=castBlock(data,me,k,who(on),serverTime());
+ const reason=blocked(k,who(on),serverTime());
  if(reason!==null){
   // Too far away: walk there first, unless the player is steering.
   if((reason===FAR||reason===SAFE)&&who(on)!==me&&!repeat&&!direction){chase(on,k);return}
   if(!repeat&&reason)toast(reason);
+  else if(!repeat&&(me.casting||hunt.on)&&(me.cd[k]||0)<=serverTime()+1200)queued={k,on,until:performance.now()+2500};
   else if(!repeat&&mob(on)&&me.cd[k]>serverTime())feedback={target:on,text:'冷卻中',until:state.time+500};
   return;
  }
  holdUntil=performance.now()+castHold(skill,hasty(me,state.time));
+ // During a fight the next blow may already be on its way, so keep asking until this one has begun.
+ if(hunt.on&&!repeat&&k!=='attack'){queued={k,on,until:performance.now()+2500};return flush(performance.now())}
  castOn(k,on);
 }
 const castOn=(k,on)=>send(typeof on==='object'?{type:'cast',skill:k,x:on.x,y:on.y}:{type:'cast',skill:k,target:on});
 function chase(id,k,again=false){
+ queued=null;
  hunt.start(id,k,again,performance.now());pursue(performance.now());
 }
 function pursue(ms){
  const foe=who(hunt.id);
- // Out of mana: carry on with the staff.
- const k=hunt.repeat&&me.mp<data.skills[hunt.skill].mp?'attack':hunt.skill;
- const reason=foe&&castBlock(data,me,k,foe,serverTime()),next=direction?'stop':hunt.step(me,foe,reason,ms);
+ let k=hunt.skill,reason=foe&&blocked(k,foe,serverTime());
+ // The staff carries on when the mana is gone, when the spell cannot harm this one,
+ // and while a long cooldown runs with the enemy right beside her.
+ if(foe&&hunt.repeat&&k!=='attack'&&(reason&&reason!==FAR&&reason!==SAFE||
+   reason===''&&!me.casting&&me.cd[k]>serverTime()+700&&distance(me,foe)<=1)){
+  k='attack';reason=blocked(k,foe,serverTime());
+ }
+ const next=direction?'stop':hunt.step(me,foe,reason,ms);
  if(next==='stop'){
   if(foe&&!direction)toast(reason&&reason!==FAR&&reason!==SAFE?reason:mob(hunt.id)?'走不到這個敵人':'走不到那裡');
   hunt.clear();
  }else if(next==='move')send({type:'move',x:foe.x,y:foe.y});
  else if(next==='cast'){
-  castOn(k,hunt.id);
+  castOn(k,data.skills[k].aim==='ground'?{x:foe.x,y:foe.y}:hunt.id);
   if(!hunt.repeat)hunt.clear();
  }
 }
@@ -509,7 +551,6 @@ function order(m){
  send({type:'pet',mode:m,target});
 }
 function cyclePet(){order(({follow:'stay',stay:'attack',attack:'follow'})[pet().mode])}
-const petLabels={follow:'跟隨',attack:'攻擊',stay:'停留'};
 const inVillage=()=>data.map[me.y]?.[me.x]==='s';
 function combatFeedback(before,events){
  if(!before){feedback=null;lesson=null;return}
@@ -517,14 +558,14 @@ function combatFeedback(before,events){
  if(practiced?.done&&!lesson?.done)log('完成練習 · '+(me.level===2?'拉開距離':'光箭追擊'));
  lesson=practiced;
  for(const e of events){
-  if(e.source!==me.id||!['attack','fire','ice','light','turn','miss'].includes(e.type))continue;
+  if(e.source!==me.id||!['attack','fire','ice','light','turn','siphon','root','chain','miss'].includes(e.type))continue;
   const label=e.type==='miss'?e.text:data.skills[e.type].name+' −'+e.value;
   feedback={target:e.target,text:label,until:state.time+850};
   if(e.type==='miss')log(label);
  }
  if(me.kills>before.kills&&me.xp>before.xp){
   const gained=me.xp-before.xp;
-  const kill=events.find(e=>e.type==='kill'&&(e.source===me.id||e.source==='pet:'+me.id));
+  const kill=events.find(e=>e.type==='kill'&&(e.source===me.id||squad().some(g=>g.id===e.source)));
   const loot=kill&&events.filter(e=>e.type==='loot'&&e.source===kill.target);
   const item=loot?.find(e=>e.item!=='gold')??loot?.[0];
   const text='經驗 +'+gained+(item?'　掉落 '+data.items[item.item].name+' ×'+item.value:'');
@@ -548,7 +589,7 @@ function update(before,events){
  txt('expLabel','Exp '+percent.toFixed(4)+'%');
  $('xp').style.width=percent+'%';
  const safe=inVillage();
- txt('buffs',(me.title?'經驗 +25%　':'')+[me.doll,me.form].filter(Boolean).map(k=>data.collections[k].name+' ').join('')+(laden()&&!safe?'負重停魔　':'')+(me.wardUntil>t&&!safe?'✚ 重連保護 ':'')+(me.aegisUntil>t?'◈ 護盾 '+Math.ceil((me.aegisUntil-t)/1000)+' ':'')+(me.poisonUntil>t?'☠ 中毒 ':'')+(me.greenUntil>t?'✦ 加速 ':'')+(me.blueUntil>t?'✧ 回魔 ':''));
+ txt('buffs',(me.title?'經驗 +25%　':'')+[me.doll,me.form].filter(Boolean).map(k=>data.collections[k].name+' ').join('')+(laden()&&!safe?'負重停魔　':'')+(me.wardUntil>t&&!safe?'✚ 重連保護 ':'')+(me.rallyUntil>t?'⚑ 戰號 '+Math.ceil((me.rallyUntil-t)/1000)+' ':'')+(me.aegisUntil>t?'◈ 護盾 '+Math.ceil((me.aegisUntil-t)/1000)+' ':'')+(me.poisonUntil>t?'☠ 中毒 ':'')+(me.greenUntil>t?'✦ 加速 ':'')+(me.blueUntil>t?'✧ 回魔 ':''));
  const area=safe?'海島村':me.x>=40&&me.y>=40?'古堡王座':me.y>=36&&me.x>=28?'荒塚墓園':me.x>=28?'東境林地':'海岸草原';
  txt('place',area+'　'+(safe?'Safety Zone':'狩獵區')+(solo?'':'　'+state.players.length+'/5'));
  $('place').classList.toggle('safe',safe);
@@ -561,15 +602,19 @@ function update(before,events){
  $('enemy').hidden=!focus||!!aim;
  if(focus){
   const hit=feedback?.target===target&&feedback.until>t?feedback.text:'';
-  const chasing=hunt.id===target?castBlock(data,me,hunt.skill,focus,t)===FAR?'追擊中':'攻擊中':'';
+  const chasing=hunt.id===target?blocked(hunt.skill,focus,t)===FAR?'追擊中':'攻擊中':'';
   const detail=[hit||chasing,combatLabel(data,me,focus,state)].filter(Boolean).join(' · ');
   txt('enemy',focus.name+'　'+focus.hp+' / '+focus.maxHp+(detail&&!quiet?'\n'+detail:''));
  }
  $('level').dataset.school=me.level>=30&&me.core&&state.schools?.includes(me.school)?me.school:'';
  if(dialog.open&&mode==='skills'&&bookKey!==bookState())showSkills();
  if(dialog.open&&mode==='academy'&&academyKey!==schoolKey())showAcademy(previewSchool);
- const guard=pet();put(petMenu,guard?petLabels[guard.mode]+' · '+guard.hp:'召喚');
- summon.firstChild.src!==icon(guard?'pet':'summon')&&(summon.firstChild.src=icon(guard?'pet':'summon'));
+ const mates=squad(),modes=new Set(mates.map(g=>g.mode));
+ put(petMenu,!mates.length?'編隊':modes.size>1?'各自':orders[mates[0].mode]);
+ put(summon.querySelector('span'),mates.length+'/'+me.slots);
+ strip.update(me,state.pets,bindTap,aim?.kind==='ally');
+ if(dialog.open&&mode==='pet'&&squadSeen!==squadKey(me,state.pets))showSquad();
+ $('potions').firstChild.classList.toggle('want',me.hp<me.maxHp*.4&&!!me.items.red);
  // Loot comes in by itself. The button is for what did not fit in the bag.
  const hidePick=!state.drops.some(d=>d.expires<118500&&distance(d,me)<=data.rules.pickup&&sight(data.map,me,d));
  if(pick.hidden&&!hidePick)pickReady=performance.now()+250;
@@ -582,7 +627,7 @@ function update(before,events){
   put(cover,left>0?(left/1000).toFixed(1):'');
   if(left>0)cover.style.setProperty('--left',Math.min(1,left/(s?.cd||2000)).toFixed(3));
   if(b.parentElement.id==='spells'){
-   b.classList.toggle('shut',!!s&&me.level<levelOf(s));
+   b.classList.toggle('shut',!!s&&!knows(me,s,k));
    b.classList.toggle('dry',s?me.mp<s.mp:!me.items[k]);
    b.classList.toggle('aiming',aim?.k===k);
   }
@@ -667,9 +712,12 @@ function trade(){
    if(!!item.slot!==shoppingGear)continue;
    const line=itemRow(k,item.name+' ×'+(me.items[k]||0),gearNote(k));
    btn('買 '+price,()=>send({type:'buy',item:k}),line).disabled=me.gold<price;
-   if(me.items[k]&&(me.items[k]>1||me.gear[item.slot]!==k&&!me.stored[k]))
-     btn('賣 '+Math.max(1,Math.floor(price/2)),()=>send({type:'sell',item:k}),line);
+   sale(k,price,line);
   }
+  // Finds that no shop stocks still have a price.
+  const finds=Object.keys(me.items).filter(k=>!data.shop[k]&&data.items[k].worth&&!!data.items[k].slot===shoppingGear);
+  if(finds.length)el('h4','收購戰利品');
+  for(const k of finds)sale(k,data.items[k].worth,itemRow(k,itemTitle(k)+' ×'+me.items[k],gearNote(k)));
  }
  if(role==='teleport'){
   el('p','每次傳送消耗 20 金幣。可徒步自由往返。');
@@ -685,6 +733,11 @@ function trade(){
   forge();
  }
 }
+function sale(k,price,line){
+ const item=data.items[k];
+ if(me.items[k]&&(me.items[k]>1||me.gear[item.slot]!==k&&!me.stored[k]))
+  btn('賣 '+Math.max(1,Math.floor(price/2)),()=>{if(!item.rare||confirm('賣掉一件'+item.name+'？'))send({type:'sell',item:k})},line);
+}
 function flip(id){$(id).hidden=!$(id).hidden;drawSheets()}
 let sheetKey='';
 function drawSheets(){
@@ -697,7 +750,7 @@ function drawSheets(){
  btn('×',()=>flip('sheet'),header);
  const layout=el('div','',root);layout.className='attributes';
  const list=el('div','',layout);
- for(const [k,v] of Object.entries({'HP':me.hp+'/'+me.maxHp,'MP':me.mp+'/'+me.maxMp,'AC':me.ac,Weight:load()+'%',Str:8,Dex:10,Con:12,Int:me.gear.hat?17:16,Wis:14,Cha:8,'Magic Level':Math.min(10,Math.ceil(me.level/4)),'Magic Bonus':Math.floor(((me.gear.hat?17:16)-10)/2),'魔攻':me.sp,'抗性':me.mr+'%'})){
+ for(const [k,v] of Object.entries({'HP':me.hp+'/'+me.maxHp,'MP':me.mp+'/'+me.maxMp,'AC':me.ac,Weight:load()+'%',Str:8,Dex:10,Con:12,Int:me.gear.hat?17:16,Wis:14,Cha:me.cha,'Magic Level':Math.min(10,Math.ceil(me.level/4)),'Magic Bonus':Math.floor(((me.gear.hat?17:16)-10)/2),'魔攻':me.sp,'抗性':me.mr+'%'})){
   const line=el('div',k,list);el('b',v,line);
  }
  const gear=el('div','',layout);gear.className='gear';
@@ -715,7 +768,7 @@ function btn(text,fn,parent){const b=el('button',text,parent);b.onclick=fn;retur
 let bagKey,gearFocus='';
 let tab='items',selected='',scrollKey='';
 const scrolls=['weaponScroll','armorScroll','blessedWeapon','blessedArmor'];
-const statsText=o=>[o.def&&'防禦 +'+o.def,o.sp&&'魔攻 +'+o.sp,o.regen&&'回魔 +'+o.regen,o.mr&&'魔防 +'+o.mr+'%'].filter(Boolean).join(' · ');
+const statsText=o=>[o.cha&&'魅力 +'+o.cha,o.def&&'防禦 +'+o.def,o.sp&&'魔攻 +'+o.sp,o.regen&&'回魔 +'+o.regen,o.mr&&'魔防 +'+o.mr+'%'].filter(Boolean).join(' · ');
 function itemTitle(k){
  const item=data.items[k],slot=item.slot;
  const plus=slot?(me.gear[slot]===k?me.bonus[slot]:me.stored[k]):0;
@@ -758,7 +811,7 @@ function itemRow(k,name,note){
 }
 function collection(){
  for(const slot of ['doll','form']){
-   el('h4',slot==='form'?'變身 · 可切換一種形態':'魔法娃娃 · 可與骷髏守衛並存');
+   el('h4',slot==='form'?'變身 · 可切換一種形態':'魔法娃娃 · 可與召喚隊伍並存');
    for(const [key,r] of Object.entries(data.collections)){
      if(r.slot!==slot)continue;
      const row=itemRow(key,r.name,r.desc);
@@ -780,10 +833,13 @@ function conquest(){
  el('small','目前位置 ('+me.x+', '+me.y+')　佔領 '+me.captures+' 次　城印 ×'+me.seals);
  if(c)el('small','',content).id='reign';
  el('h4','獵場與首領');
- el('div','Lv. 1–4　東境林地 (28,16)　骷髏與史萊姆');
- el('div','Lv. 5–7　東境深處 (48,24)　殭屍與弓箭手小隊');
- el('div','Lv. 8–14　墓園 (38,43)　守墓騎士常掉祝福卷');
- el('div','Lv. 15–30　古堡 (54,55)　挑戰黑鐵領主');
+ for(const line of ['Lv. 1–4　東境林地 (30,17)、北野 (34,8)　骷髏、史萊姆與狼群','Lv. 5–7　東境深處 (48,24)、蛛巢 (56,8)　殭屍、弓箭手與幽林蛛',
+  'Lv. 8–14　墓園 (38,43)　守墓騎士與怨靈','Lv. 12–20　南方荒地 (27,50)　熔爪犬與岩傀儡','Lv. 15–30　古堡 (54,55)　挑戰黑鐵領主'])el('div',line);
+ el('h4','首領與珍貴掉落');
+ for(const [k,x,y,e] of data.spawns)if(e||k==='boss'){
+  const b=data.elites[e]||data.monsters[k],own=Object.keys(data.hoard[e||k]).filter(i=>data.items[i]);
+  itemRow(own[0],b.name+'　('+x+', '+y+')　HP '+b.hp,own.map(i=>data.items[i].name).join('、'));
+ }
  el('p','首領免疫即死。紅色區域亮起後請在 1.8 秒內離開，重擊是法術傷害，只有魔防擋得住。擊倒領主，全體在線參戰者佔城 5 分鐘，各得 250 金、800 經驗與 1 城印。佔領時城主打怪經驗 +25%。');
  el('h4','城印兌換　每件 '+data.siege.exchange+' 枚');
  for(const k of data.groups.royal){
@@ -795,7 +851,7 @@ function conquest(){
 }
 function gearNote(k){
  const item=data.items[k];
- return [data.slots[item.slot],statsText(item),k==='mana'?'近戰吸魔':k==='power'?'近戰 +4':k==='book'?'研讀 +80 經驗':''].filter(Boolean).join(' · ');
+ return [data.slots[item.slot],statsText(item),k==='mana'?'近戰吸魔':k==='power'?'近戰 +4':k==='book'?'研讀 +80 經驗':'',item.teach||item.pact?item.desc:''].filter(Boolean).join(' · ');
 }
 function dress(){
  const summary=el('div','AC '+me.ac+'　近戰 '+me.attack+'　魔攻 '+me.sp+'　魔防 '+me.mr+'%　回魔 '+(laden()&&!inVillage()?'暫停（負重）':'+'+me.regen));
@@ -848,7 +904,7 @@ function bag(){
  const note=[equipped?'已裝備':'',gearNote(k),'重量 '+item.weight].filter(Boolean).join(' · ');
  const row=itemRow(k,itemTitle(k),note);
  if(equipped&&item.slot!=='weapon')btn('卸下',()=>send({type:'unequip',item:k}),row);
- if(!equipped)btn(scrolls.includes(k)?'強化':item.slot?'穿戴':'使用',()=>{
+ if(!equipped)btn(scrolls.includes(k)?'強化':item.slot?'穿戴':item.teach?'研讀':item.pact?'締約':'使用',()=>{
     if(scrolls.includes(k)){scrollKey=k;tab='forge';bag();return}
     send({type:'use',item:k});
  },row);
@@ -878,34 +934,40 @@ function showAcademy(k){
  });
 }
 let bookKey='';
-const bookState=()=>me.level+inventoryKey();
+const bookState=()=>me.level+me.spells.join()+striker()+inventoryKey();
 function showSkills(){
  const at=content.scrollTop;bookKey=bookState();content.replaceChildren();
  const changed=()=>{storage.set('bar.'+bar.layout,String(bar));shortcuts();showSkills()};
  spellbook({me,data,bar,ui,direct:quick,el,btn,icon,root:content,refresh:showSkills,changed,
   cast(k){dialog.close();press(k,true)},
   school(){panel('academy')},
+  strike:{now:striker(),set(k){setStrike(k);showSkills()}},carriers:k=>carriers(data,k),
   mode(){quick=!quick;storage.set('quick',quick?'1':'0');showSkills()}
  });
  content.scrollTop=at;
 }
+let squadSeen='';
+function showSquad(){
+ const at=content.scrollTop;squadSeen=squadKey(me,state.pets);content.replaceChildren();
+ company({me,pets:state.pets,data,el,btn,icon,act:{
+  call(){dialog.close();activate('summon')},
+  order(m){order(m);if(m==='dismiss')dialog.close()},
+  post(){dialog.close();startAim({kind:'ground',color:hue.summon},'召喚隊伍','點選停留位置')},
+  choose(breed){send({type:'squad',breed})},
+  aid(k,g){aimed(k,g.id)}
+ }});
+ content.scrollTop=at;
+}
 function panel(which,firstTab='items'){
  resetInput();mode=which;content.scrollTop=0;content.replaceChildren();
- txt('heading',({shop:service?.title,stats:'法師屬性',bag:'隨身背包',pet:'骷髏守衛',save:'角色存檔與設定',academy:'元素專精',skills:'魔法書與技能列'})[which]);
+ txt('heading',({shop:service?.title,stats:'法師屬性',bag:'隨身背包',pet:'召喚隊伍',save:'角色存檔與設定',academy:'元素專精',skills:'魔法書與技能列'})[which]);
  $('window').dataset.mode=which;
  if(which==='skills')showSkills();
  if(which==='academy')showAcademy(me.school||'ice');
  if(which==='shop')trade();
  if(which==='bag'){tab=firstTab;scrollKey='';bag()}
  if(which==='pet'){
-  if(!pet())btn('召喚 · 18 MP',()=>{activate('summon');dialog.close()});
-  else{
-   for(const [m,label] of Object.entries(petLabels))btn(label,()=>{order(m);dialog.close()});
-   btn('指定守位',()=>{dialog.close();startAim({kind:'ground',color:hue.summon},'守衛','點選停留位置')});
-   // The world goes on behind the menu, so the guard may have fallen by now.
-   for(const [k,label] of [['heal','治癒守衛'],['aegis','護盾守衛']])btn(label,()=>{dialog.close();const g=pet();if(g)aimed(k,g.id);else toast('守衛已經倒下')});
-   btn('解散',()=>{order('dismiss');dialog.close()});
-  }
+  showSquad();
  }
  if(which==='save'){
   el('p',me.name+'　Lv.'+me.level+'　金幣 '+me.gold);
@@ -930,9 +992,9 @@ function panel(which,firstTab='items'){
   });
   btn('說明文字：'+(quiet?'關':'開'),()=>{setQuiet(!quiet);panel('save')});
   btn(fx.reduced?'開啟震動':'減少動態',()=>{fx.reduced=!fx.reduced;storage.set('reduce',fx.reduced?'1':'0');panel('save')});
-  el('small','數字鍵或 F1–F12 使用技能列，[ ] 換頁，M 開魔法書。Q／R／F 喝紅藍綠水。C 召喚，E 拾取，Tab 鎖定，空白鍵敲杖，H 開關說明文字。');
+  el('small','數字鍵或 F1–F12 使用技能列，[ ] 換頁，M 開魔法書。Q／R／F 喝紅藍綠水。C 召喚，V 召喚隊伍，E 拾取，Tab 鎖定，空白鍵敲杖，H 開關說明文字。');
   el('small','點法術後游標會變成準星，再點敵人、隊友或地面施放。右鍵或 Esc 取消，再按一次同一個法術會自動選目標。');
-  el('small','手機點法術後再點目標，按住杖形按鈕近戰。點左側骷髏切換命令，點旁邊文字指定守位。');
+  el('small','手機點法術後再點目標，按住杖形按鈕近戰。點召喚怪物的頭像打開隊伍，點旁邊文字切換全隊命令。');
  }
  if(!dialog.open)dialog.showModal();
 }
@@ -971,10 +1033,11 @@ $('world').onpointerup=e=>{
  if(!live||tap?.id!==e.pointerId||Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>9)return;
  const {id,x,y}=renderer.pick(e.clientX,e.clientY,tap.touch?20:6);
  if(id){const n=npcs.find(a=>a.id===id);if(n)return visit(n);
-  // The first click selects. A click on the selected enemy attacks until it falls.
-  const again=id===target&&mob(id);
-  target=id;hunt.clear();update();
-  if(again)chase(id,'light',true);
+  // A click on an enemy walks into reach and attacks until it falls.
+  target=id;
+  if(!mob(id))hunt.clear();
+  else if(hunt.id!==id||hunt.skill!==striker()||!hunt.repeat)chase(id,striker(),true);
+  update();
   return;
  }
  hunt.clear();
@@ -993,7 +1056,7 @@ function steer(x,y){
  direction=next;
 }
 function resetInput(){
- tapGen++;hunt.clear();stopAim();
+ tapGen++;hunt.clear();queued=null;stopAim();
  if(live&&(direction||motion.goal))send({type:'stop'});motion.clear();held.clear();stickPointer=null;direction=null;repeatAttack=false;tap=null;$('stick').firstElementChild.style.transform='';
 }
 function keys(){
@@ -1017,7 +1080,7 @@ window.onkeydown=e=>{
  if(k==='escape'){if(aim)return stopAim();target=null;hunt.clear();update()}
  if(k==='tab')lock();
  if(k==='h'){setQuiet(!quiet);toast(quiet?'說明文字已關閉，按 H 打開':'說明文字已打開')}
- if(k==='c')activate('summon');
+ if(k==='c')activate('summon');if(k==='v')panel('pet');
  if(k==='e')send({type:'pick'});
  if(k==='g'){panel('bag');tab='castle';bag()}
  if(k==='b')panel('bag');if(k==='i')flip('sheet');if(k==='m')panel('skills');
@@ -1070,7 +1133,8 @@ function frame(ms){
  lastFrame=ms;
  if(live&&!dialog.open){
   if(direction&&ms>holdUntil&&ms-lastStep>220){send({type:'step',dx:direction[0],dy:direction[1]});lastStep=ms}
-  if(hunt.on)pursue(ms);
+  if(queued)flush(ms);
+  if(hunt.on&&!queued)pursue(ms);
   if(repeatAttack&&ms-lastAttack>450){activate('attack',target,true);lastAttack=ms}
  }
  let localTime;

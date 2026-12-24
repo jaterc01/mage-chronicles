@@ -64,7 +64,7 @@ export function quest(data,me,target,skip=false){
   const slot=data.items[k]?.slot;
   return slot&&slot!=='weapon'&&!me.gear[slot];
  });
- if(!me.kills)return data.map[me.y]?.[me.x]==='s'?'往右下方走出村莊，找骷髏練功':'點選敵人，再點一次就會追過去攻擊';
+ if(!me.kills)return data.map[me.y]?.[me.x]==='s'?'往右下方走出村莊，找骷髏練功':'點一下敵人，就會走過去攻擊';
  if(me.level<5){
   if(!skip&&[2,3].includes(me.level)&&me.hp>me.maxHp*.35&&target&&
     target.kind!=='boss'&&!target.elite&&data.monsters[target.kind]&&target.kind!=='archer'&&

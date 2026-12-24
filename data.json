@@ -93,19 +93,34 @@
     ["boss", 54, 55],
     ["ghoul", 38, 43, "warden"],
     ["slime", 30, 17],
-    ["skeleton", 37, 18],
-    ["skeleton", 46, 15],
+    ["wolf", 37, 18],
+    ["wolf", 46, 15],
     ["skeleton", 46, 15],
     ["skeleton", 56, 17],
     ["archer", 49, 25],
-    ["skeleton", 53, 31],
+    ["hound", 53, 31],
     ["skeleton", 13, 29],
-    ["skeleton", 17, 37],
+    ["wolf", 17, 37],
     ["archer", 17, 45],
-    ["skeleton", 25, 49],
+    ["spider", 25, 49],
     ["archer", 24, 32],
     ["archer", 33, 53],
-    ["zombie", 57, 35]
+    ["hound", 57, 35],
+    ["wolf", 34, 8],
+    ["wolf", 34, 8],
+    ["wolf", 34, 8],
+    ["wolf", 20, 29],
+    ["spider", 56, 8],
+    ["spider", 56, 8],
+    ["spider", 10, 57],
+    ["hound", 53, 31],
+    ["wraith", 33, 47],
+    ["wraith", 47, 45],
+    ["golem", 30, 57],
+    ["golem", 24, 42],
+    ["wolf", 48, 5, "alpha"],
+    ["spider", 9, 58, "matron"],
+    ["drake", 34, 60, "ash"]
   ],
   "monsters": {
     "skeleton": {
@@ -181,7 +196,13 @@
       "range": 2, "roam": 3,
       "boss": true,
       "respawn": 300000
-    }
+    },
+    "wolf": {"name": "灰背狼", "hp": 46, "mp": 0, "mr": 4, "step": 270, "damage": 9, "cd": 1000, "turn": 0, "xp": 34, "respawn": 30000, "alive": true},
+    "spider": {"name": "幽林蛛", "hp": 74, "mp": 6, "mr": 8, "step": 420, "damage": 11, "cd": 1300, "turn": 0, "xp": 52, "poison": 0.35, "respawn": 30000, "alive": true},
+    "hound": {"name": "熔爪犬", "hp": 98, "mp": 10, "mr": 12, "step": 290, "damage": 17, "cd": 1100, "turn": 0, "xp": 80, "respawn": 30000, "alive": true},
+    "wraith": {"name": "怨靈", "hp": 80, "mp": 30, "mr": 40, "step": 480, "damage": 15, "cd": 1700, "turn": 0.5, "xp": 84, "range": 4, "bolt": "wraith", "respawn": 35000},
+    "golem": {"name": "岩傀儡", "hp": 240, "mp": 0, "mr": 20, "step": 720, "damage": 30, "cd": 2200, "turn": 0, "xp": 150, "windup": true, "respawn": 45000, "alive": true},
+    "drake": {"name": "飛龍", "hp": 900, "mp": 60, "mr": 25, "step": 420, "damage": 30, "cd": 2000, "turn": 0, "xp": 640, "range": 4, "bolt": "drake", "respawn": 180000, "alive": true}
   },
   "skills": {
     "light": {
@@ -226,7 +247,7 @@
     },
     "summon": {
       "name": "召喚術",
-      "aim": "self", "desc": "叫出一名骷髏守衛替你作戰。",
+      "aim": "self", "desc": "叫出整支召喚隊伍。魅力決定數量，等級與契約決定種類。",
       "mp": 18,
       "range": 1,
       "cast": 600,
@@ -247,6 +268,12 @@
       "desc": "自己、守衛或隊友 30 秒內受到的傷害減少 25%。",
       "mp": 16, "range": 5, "cast": 400, "cd": 5000
     },
+    "siphon": {"name": "噬魂絲", "aim": "enemy", "book": true, "level": 6, "desc": "抽取敵人的生命，一半傷害化為自己的血量。", "mp": 9, "range": 5, "cast": 350, "cd": 3000},
+    "root": {"name": "荊縛術", "aim": "enemy", "book": true, "level": 7, "desc": "荊棘纏住敵人，3 秒內無法移動。首領時間減半，領主無效。", "mp": 10, "range": 6, "cast": 350, "cd": 6000},
+    "rally": {"name": "戰號", "aim": "self", "book": true, "level": 9, "desc": "20 秒內，召喚隊伍的傷害提高 30%、攻擊加快。", "mp": 20, "range": 1, "cast": 400, "cd": 30000},
+    "chain": {"name": "雷鏈", "aim": "enemy", "book": true, "level": 11, "desc": "閃電打中敵人後，再跳到旁邊兩個敵人身上。", "mp": 14, "range": 6, "cast": 400, "cd": 4000},
+    "mend": {"name": "群癒術", "aim": "self", "book": true, "level": 13, "desc": "治療自己和 5 格內的召喚隊伍、隊友。", "mp": 24, "range": 1, "cast": 500, "cd": 8000},
+    "meteor": {"name": "隕星", "aim": "ground", "area": 3, "book": true, "level": 18, "desc": "召來隕石，重擊 7×7 格內所有敵人。", "mp": 36, "range": 6, "cast": 1100, "cd": 15000},
     "attack": {
       "name": "敲杖",
       "aim": "enemy", "desc": "不耗魔。裝備瑪那魔杖時可吸取魔力。",
@@ -398,23 +425,70 @@
       "name": "祝福防卷",
       "weight": 1,
       "rare": true
-    }
+    },
+    "herald": {"name": "號令法杖", "slot": "weapon", "weight": 3, "cha": 3, "sp": 2, "worth": 900, "rare": true},
+    "stormrod": {"name": "鳴雷法杖", "slot": "weapon", "weight": 3, "sp": 4, "worth": 900, "rare": true},
+    "wolfhood": {"name": "狼皮兜帽", "slot": "hat", "weight": 1, "def": 2, "cha": 1, "worth": 160},
+    "veil": {"name": "怨紗頭冠", "slot": "hat", "weight": 1, "sp": 1, "mr": 8, "worth": 220},
+    "silkrobe": {"name": "蛛絲長袍", "slot": "robe", "weight": 2, "def": 3, "regen": 2, "worth": 240},
+    "emberrobe": {"name": "餘燼戰袍", "slot": "robe", "weight": 3, "def": 4, "sp": 1, "worth": 420, "rare": true},
+    "shadecape": {"name": "幽影披風", "slot": "cape", "weight": 1, "def": 1, "mr": 10, "worth": 220},
+    "tamer": {"name": "馴獸手套", "slot": "gloves", "weight": 1, "cha": 2, "worth": 260},
+    "stoneboots": {"name": "岩紋戰靴", "slot": "boots", "weight": 2, "def": 4, "worth": 260},
+    "callring": {"name": "喚靈戒指", "slot": "ring", "weight": 0, "cha": 2, "worth": 320},
+    "command": {"name": "統御墜飾", "slot": "amulet", "weight": 0, "cha": 3, "regen": 1, "worth": 700, "rare": true},
+    "scalebelt": {"name": "龍鱗腰帶", "slot": "belt", "weight": 1, "def": 4, "mr": 4, "worth": 420, "rare": true},
+    "deadtome": {"name": "亡者名冊", "slot": "shield", "weight": 1, "sp": 1, "cha": 1, "worth": 280},
+    "tome.siphon": {"name": "法術書：噬魂絲", "desc": "研讀後永久學會「噬魂絲」，需要 Lv.6。", "weight": 1, "teach": "siphon", "worth": 300, "rare": true},
+    "tome.root": {"name": "法術書：荊縛術", "desc": "研讀後永久學會「荊縛術」，需要 Lv.7。", "weight": 1, "teach": "root", "worth": 300, "rare": true},
+    "tome.rally": {"name": "法術書：戰號", "desc": "研讀後永久學會「戰號」，需要 Lv.9。", "weight": 1, "teach": "rally", "worth": 300, "rare": true},
+    "tome.chain": {"name": "法術書：雷鏈", "desc": "研讀後永久學會「雷鏈」，需要 Lv.11。", "weight": 1, "teach": "chain", "worth": 300, "rare": true},
+    "tome.mend": {"name": "法術書：群癒術", "desc": "研讀後永久學會「群癒術」，需要 Lv.13。", "weight": 1, "teach": "mend", "worth": 300, "rare": true},
+    "tome.meteor": {"name": "法術書：隕星", "desc": "研讀後永久學會「隕星」，需要 Lv.18。", "weight": 1, "teach": "meteor", "worth": 300, "rare": true},
+    "pact.archer": {"name": "契約：白骨射手", "desc": "使用後永久可以召喚「白骨射手」，Lv.6 起能召喚。", "weight": 1, "pact": "archer", "worth": 300, "rare": true},
+    "pact.hound": {"name": "契約：熔爪犬", "desc": "使用後永久可以召喚「熔爪犬」，Lv.12 起能召喚。", "weight": 1, "pact": "hound", "worth": 300, "rare": true},
+    "pact.knight": {"name": "契約：墓園騎士", "desc": "使用後永久可以召喚「墓園騎士」，Lv.18 起能召喚。", "weight": 1, "pact": "knight", "worth": 300, "rare": true},
+    "pact.rime": {"name": "契約：霜晶傀儡", "desc": "使用後永久可以召喚「霜晶傀儡」，Lv.22 起能召喚。", "weight": 1, "pact": "rime", "worth": 300, "rare": true},
+    "pact.drake": {"name": "契約：灰燼飛龍", "desc": "使用後永久可以召喚「灰燼飛龍」，Lv.25 起能召喚。", "weight": 1, "pact": "drake", "worth": 300, "rare": true}
   },
   "loot": {
     "red": 0.15,
     "blue": 0.22,
     "green": 0.1,
-    "antidote": 0.1,
+    "antidote": 0.08,
     "orange": 0.05,
-    "scroll": 0.2,
-    "gear": 0.08,
+    "travel": 0.06,
+    "armorScroll": 0.015,
+    "weaponScroll": 0.006,
+    "gear": 0.016,
     "book": 0.03,
-    "blessing": 0.01
+    "blessing": 0.002
+  },
+  "trove": {"red": 1, "orange": 1, "blue": 1, "green": 0.8, "antidote": 0.6, "travel": 1, "armorScroll": 0.6, "weaponScroll": 0.35, "gear": 0.5, "book": 0.4},
+  "hoard": {
+    "skeleton": {"deadtome": 0.004},
+    "archer": {"pact.archer": 0.008, "callring": 0.004},
+    "zombie": {"tome.siphon": 0.01},
+    "ghoul": {"tome.siphon": 0.006, "deadtome": 0.006},
+    "wolf": {"wolfhood": 0.01, "tamer": 0.005},
+    "spider": {"tome.root": 0.012, "silkrobe": 0.008},
+    "hound": {"pact.hound": 0.008, "tome.rally": 0.006, "emberrobe": 0.004},
+    "wraith": {"tome.mend": 0.01, "veil": 0.01, "shadecape": 0.01},
+    "golem": {"stoneboots": 0.012, "pact.rime": 0.008, "tome.chain": 0.006},
+    "warden": {"pact.knight": 0.08, "tome.chain": 0.06, "stormrod": 0.04, "blessing": 0.15, "royal": 0.02},
+    "alpha": {"tome.rally": 0.12, "tamer": 0.15, "wolfhood": 0.2, "blessing": 0.1},
+    "matron": {"tome.root": 0.2, "silkrobe": 0.2, "callring": 0.12, "blessing": 0.15},
+    "ash": {"pact.drake": 0.1, "tome.meteor": 0.12, "scalebelt": 0.2, "command": 0.08, "blessing": 0.3, "royal": 0.05},
+    "boss": {"tome.meteor": 0.15, "pact.drake": 0.06, "herald": 0.15, "command": 0.12, "blessing": 1, "royal": 0.25}
   },
   "groups": {
     "scroll": [
       "weaponScroll",
       "armorScroll",
+      "blink",
+      "home"
+    ],
+    "travel": [
       "blink",
       "home"
     ],
@@ -580,16 +654,26 @@
     "crowdHp": 0.6,
     "partyBonus": 0.5,
     "crowdSpawn": 0.4,
-    "ward": 5000, "omen": 30000, "roam": 10, "stroll": 2, "aegis": 30000
+    "ward": 5000, "omen": 30000, "roam": 10, "stroll": 2, "aegis": 30000,
+    "cha": 8, "chaLevels": 3, "squadCha": [8, 10, 13, 16, 20], "charm": 0.02, "rally": 20000
   },
-  "elite": {
-    "name": "守墓騎士",
-    "hp": 340,
-    "damage": 23,
-    "xp": 330,
-    "respawn": 75000,
-    "turn": 0, "roam": 3,
-    "step": 500
+  "elites": {
+    "warden": {"name": "守墓騎士", "title": "墓園首領", "hp": 340, "damage": 23, "xp": 330, "respawn": 75000, "turn": 0, "roam": 3, "step": 500},
+    "alpha": {"name": "霜牙狼王", "title": "狼群首領", "look": "alpha", "hp": 300, "damage": 20, "xp": 240, "respawn": 90000, "turn": 0, "roam": 6, "step": 300},
+    "matron": {"name": "織骨蛛后", "title": "蛛巢首領", "look": "matron", "hp": 460, "damage": 22, "xp": 390, "respawn": 110000, "turn": 0, "roam": 4, "step": 460, "poison": 0.5},
+    "ash": {"name": "灰燼飛龍", "title": "荒原霸主", "hp": 900, "damage": 30, "xp": 640, "respawn": 180000, "turn": 0, "roam": 5, "step": 420}
+  },
+  "breeds": {
+    "guard": {"name": "骷髏守衛", "level": 1, "mp": 18, "hp": 165, "hpLv": 3, "hit": 9, "hitLv": 0.334, "cd": 1200, "step": 250, "role": "前排", "desc": "耐打，替你擋在前面。"},
+    "wolf": {"name": "灰背狼", "level": 5, "mp": 16, "hp": 110, "hpLv": 3, "hit": 5, "hitLv": 0.22, "cd": 800, "step": 190, "look": "wolf", "role": "快攻", "desc": "跑得快，咬得也快。"},
+    "spider": {"name": "幽林蛛", "level": 10, "mp": 18, "hp": 125, "hpLv": 3.5, "hit": 6, "hitLv": 0.22, "cd": 1300, "step": 250, "look": "spider", "slow": 2000, "role": "牽制", "desc": "咬中後讓敵人走慢 2 秒。"},
+    "wraith": {"name": "怨靈", "level": 15, "mp": 22, "hp": 95, "hpLv": 3, "hit": 10, "hitLv": 0.32, "cd": 1800, "step": 280, "range": 4, "bolt": "wraith", "look": "wraith", "role": "遠攻", "desc": "站在後面，用幽火攻擊 4 格內的敵人。"},
+    "golem": {"name": "岩傀儡", "level": 20, "mp": 28, "hp": 280, "hpLv": 7, "hit": 10, "hitLv": 0.3, "cd": 2100, "step": 340, "look": "golem", "taunt": 2, "armor": 5, "role": "坦克", "desc": "皮厚動作慢，敵人會優先打牠。"},
+    "archer": {"name": "白骨射手", "level": 6, "mp": 18, "hp": 95, "hpLv": 3, "hit": 7, "hitLv": 0.28, "cd": 1500, "step": 260, "range": 5, "bolt": "archer", "look": "archer", "pact": true, "role": "遠攻", "desc": "從 5 格外放箭。"},
+    "hound": {"name": "熔爪犬", "level": 12, "mp": 22, "hp": 140, "hpLv": 4, "hit": 9, "hitLv": 0.3, "cd": 900, "step": 190, "look": "hound", "pact": true, "role": "快攻", "desc": "攻擊又快又重。"},
+    "knight": {"name": "墓園騎士", "level": 18, "mp": 28, "hp": 250, "hpLv": 6, "hit": 15, "hitLv": 0.38, "cd": 1400, "step": 280, "look": "knight", "armor": 4, "pact": true, "role": "主力", "desc": "攻守兼備的重甲騎士。"},
+    "rime": {"name": "霜晶傀儡", "level": 22, "mp": 34, "hp": 360, "hpLv": 8, "hit": 13, "hitLv": 0.38, "cd": 2000, "step": 340, "look": "rime", "taunt": 2, "armor": 7, "slow": 2500, "pact": true, "role": "坦克", "desc": "吸引敵人，並讓打中的敵人走慢。"},
+    "drake": {"name": "灰燼飛龍", "level": 25, "mp": 42, "hp": 300, "hpLv": 7, "hit": 21, "hitLv": 0.5, "cd": 1900, "step": 240, "range": 4, "bolt": "drake", "look": "drake", "armor": 3, "pact": true, "role": "主力", "desc": "噴吐火焰，傷害最高。"}
   },
   "siege": {
     "x": 54,

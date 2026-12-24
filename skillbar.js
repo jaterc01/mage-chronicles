@@ -8,8 +8,9 @@ const first={
 };
 
 export const levelOf=skill=>skill.level||1;
+export const knows=(me,s,k)=>me.level>=levelOf(s)&&(!s.book||!!me.spells?.includes(k));
 // Things that are used up on the spot. Gear and enchanting scrolls belong to the bag.
-export const usable=data=>Object.keys(data.items).filter(k=>!data.items[k].slot&&k!=='gold'&&!/weapon|armor/i.test(k));
+export const usable=data=>Object.keys(data.items).filter(k=>!data.items[k].slot&&k!=='gold'&&!/weapon|armor/i.test(k)&&!data.items[k].teach&&!data.items[k].pact);
 export const spells=data=>Object.keys(data.skills).filter(k=>k!=='attack');
 export function groups(data){
  const all=spells(data),by=(...aims)=>all.filter(k=>aims.includes(data.skills[k].aim));
@@ -48,20 +49,36 @@ export class Bar{
   this.slots[i]=k;
  }
  remove(i){this.slots[i]=null}
+ // A new spell takes the first free place, wherever that is.
+ learn(k){
+  if(!this.known.has(k)||this.pages.some(p=>p.includes(k)))return;
+  const page=this.pages.find(p=>p.includes(null));
+  if(page)page[page.indexOf(null)]=k;
+ }
  toString(){return JSON.stringify(this.pages)}
 }
 
 // The book: every spell and potion in rows, with the bar underneath to arrange.
-const aims={enemy:'選敵人',ground:'選地點',ally:'選自己、守衛或隊友',self:'直接施放'};
+const aims={enemy:'選敵人',ground:'選地點',ally:'選自己、召喚怪物或隊友',self:'直接施放'};
 const tabs={all:'全部',strike:'攻擊',aid:'輔助',items:'道具'};
-export function spellbook({me,data,bar,ui,direct,el,btn,icon,root,refresh,changed,cast,school,mode}){
+export function spellbook({me,data,bar,ui,direct,el,btn,icon,root,refresh,changed,cast,school,mode,strike,carriers}){
  const pick=k=>{ui.held=ui.held===k?'':k;refresh()};
  const nav=el('nav','');
  for(const [key,label] of Object.entries(tabs))btn(label,()=>{ui.tab=key;ui.held='';root.scrollTop=0;refresh()},nav).classList.toggle('chosen',ui.tab===key);
  btn('元素專精',school,nav);
+ if(ui.tab==='all'||ui.tab==='strike'){
+  // What a click on a monster does.
+  const box=el('div','');box.className='strike';
+  el('small','點怪物時使用',box);
+  for(const k of ['attack',...groups(data).strike].filter(k=>knows(me,data.skills[k],k))){
+   const b=btn('',()=>strike.set(k),box);b.title=data.skills[k].name;b.setAttribute('aria-label','點怪物時使用'+b.title);
+   b.dataset.k=k;b.classList.toggle('chosen',strike.now===k);b.setAttribute('aria-pressed',String(strike.now===k));el('img','',b).src=icon(k);
+  }
+  el('b',data.skills[strike.now].name,box);
+ }
  const list=el('div','');list.className='spellList';
  for(const k of groups(data)[ui.tab]){
-  const s=data.skills[k],item=data.items[k],shut=s&&me.level<levelOf(s);
+  const s=data.skills[k],item=data.items[k],shut=s&&!knows(me,s,k),found=s?.book&&!me.spells.includes(k);
   const line=el('div','',list);line.className='spell';line.dataset.k=k;
   line.classList.toggle('chosen',ui.held===k);line.classList.toggle('shut',!!shut);
   const card=btn('',()=>pick(k),line);card.className='card';card.setAttribute('aria-pressed',String(ui.held===k));
@@ -69,13 +86,13 @@ export function spellbook({me,data,bar,ui,direct,el,btn,icon,root,refresh,change
   const text=el('span','',card);
   el('b',(s||item).name+(item?' ×'+(me.items[k]||0):''),text);
   el('small',s?s.mp+' MP · 冷卻 '+s.cd/1000+' 秒 · '+(s.aim==='self'?'':'射程 '+s.range+' · ')+aims[s.aim]:'點一下就使用',text);
-  el('small',s?s.desc:item.desc||'',text);
-  const go=btn(shut?'Lv.'+s.level:s?'施放':'使用',()=>cast(k),line);
+  el('small',found?'還沒學會。法術書由 '+carriers('tome.'+k).join('、')+' 掉落':s?s.desc:item.desc||'',text);
+  const go=btn(found&&me.level>=levelOf(s)?'未學會':shut?'Lv.'+s.level:s?'施放':'使用',()=>cast(k),line);
   go.disabled=!!shut||!!item&&!me.items[k];
  }
  const row=el('div','');row.className='trayTop modes';
  btn('點法術時：'+(direct?'對鎖定目標直接施放':'每次選目標'),mode,row);
- btn('恢復預設',()=>{if(confirm('把三頁技能列都恢復成預設？')){bar.reset();ui.held='';changed()}},row);
+ btn('恢復預設',()=>{if(confirm('把三頁技能列都恢復成預設？')){bar.reset();for(const k of me.spells||[])bar.learn(k);ui.held='';changed()}},row);
  const tray=el('div','');tray.className='tray '+bar.layout;
  const top=el('div','',tray);top.className='trayTop';
  const name=k=>(data.skills[k]||data.items[k]).name;

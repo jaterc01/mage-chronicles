@@ -17,6 +17,7 @@ const paths={
 export function combatLabel(data,me,focus,state){
  const t=state.time,remain=end=>((end-t)/1000).toFixed(1)+'秒';
  const bits=[];
+ if(focus.rootUntil>t)bits.push('定身 '+remain(focus.rootUntil));
  if(focus.frozenUntil>t)bits.push('凍結 '+remain(focus.frozenUntil));
  else if(focus.immuneUntil>t)bits.push('免疫 '+remain(focus.immuneUntil));
  else if(focus.kind==='boss'&&me.school==='ice'&&state.schools.includes('ice'))bits.push('免疫凍結');

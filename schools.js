@@ -9,7 +9,7 @@ export function normalizeSchool(p,enabled){
 export function schoolBlock(w,p,inTown){
   if(!inTown)return '請回到村內再選擇專精';
   if(p.casting||p.busy>w.time||p.stagger>w.time)return '請等動作結束';
-  if(p.combatUntil>w.time||[...w.monsters.values()].some(m=>m.aggro===p.id||m.aggro==='pet:'+p.id))
+  if(p.combatUntil>w.time||[...w.monsters.values()].some(m=>m.aggro===p.id||w.petsOf(p.id).some(g=>g.id===m.aggro)))
     return '脫離戰鬥 10 秒後才能更換';
   return '';
 }

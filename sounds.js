@@ -199,11 +199,16 @@ export const BANK = Object.freeze({
 });
 
 const BONE_KINDS = new Set(['skeleton', 'archer', 'pet', 'guard']);
-const METAL_KINDS = new Set(['boss', 'warden']);
+const METAL_KINDS = new Set(['boss', 'warden', 'golem', 'rime', 'knight']);
 const FLESH_KINDS = new Set(['zombie', 'ghoul']);
+// Soft bodies stay soft, however strong the monster is.
+const BEASTS = new Set(['wolf', 'spider', 'wraith', 'drake', 'hound', 'alpha', 'matron']);
+// Newer spells reuse recorded gestures at another pitch.
+const CAST_AS = {siphon: ['turn', 0.78], chain: ['light', 0.82], root: ['ice', 0.72], rally: ['summon', 1.12], mend: ['heal', 0.86], meteor: ['fire', 0.68], blaze: ['fire', 0.9], frost: ['ice', 0.9], aegis: ['turn', 1.1]};
 const SPELL_CASTS = new Set(['light', 'fire', 'ice', 'turn', 'heal', 'summon']);
 
 export function material(kind, elite) {
+  if (BEASTS.has(kind)) return 'flesh';
   if (elite) return 'metal';
   if (METAL_KINDS.has(kind)) return 'metal';
   if (BONE_KINDS.has(kind)) return 'bone';
@@ -235,7 +240,7 @@ function deathCues(mat, by, baseDelay = 0, scale = 1) {
 // Pure mapping from a game event to layered sound cues (delay in ms).
 export function cues(event) {
   if (!event || typeof event !== 'object') return [];
-  const { type, kind, elite, by, item, lethal, count, sweep, skill, surface } = event;
+  const { type, kind, elite, by, item, lethal, count, sweep, skill, surface, look } = event;
   const mat = material(kind, elite);
 
   switch (type) {
@@ -280,6 +285,10 @@ export function cues(event) {
       return deathCues(mat, by, 0, 1);
     case 'cast': {
       const k = skill || by;
+      if (Object.hasOwn(CAST_AS, k)) {
+        const [id, rate] = CAST_AS[k];
+        return [cue('cast.' + id, 0.8, 0, [rate * 0.98, rate * 1.04])];
+      }
       if (!SPELL_CASTS.has(k)) return [];
       const gain = k === 'light' ? 0.78 : k === 'fire' ? 0.86 : k === 'ice' ? 0.82 : 0.88;
       return [cue('cast.' + k, gain, 0, [0.96, 1.05])];
@@ -289,7 +298,22 @@ export function cues(event) {
         cue('hurt', 0.86, 0, [0.96, 1.05]),
         cue('hit.flesh', 0.44, 0, [0.92, 1.04]),
       ];
+    case 'siphon':
+      return [cue('cast.heal', 0.5, 0, [0.62, 0.68]), cue('hit.' + mat, 0.6, 10, [0.8, 0.9])];
+    case 'chain':
+      return [cue('impact.light', 0.95, 0, [1.16, 1.3]), cue('hit.' + mat, 0.5, 14, [0.94, 1.08])];
+    case 'root':
+      return [cue('death.ice', 0.55, 0, [0.6, 0.68]), cue('hit.flesh', 0.7, 30, [0.7, 0.78])];
+    case 'rally':
+      return [cue('level', 0.7, 0, [0.66, 0.7]), cue('cast.summon', 0.6, 0, [1.2, 1.26])];
+    case 'mend':
+      return [cue('cast.heal', 0.95, 0, [0.84, 0.88])];
+    case 'bolt':
+      return look === 'drake' ? [cue('impact.fire', 0.6, 0, [1.08, 1.18])]
+        : look === 'wraith' ? [cue('impact.turn', 0.4, 0, [1.3, 1.42]), cue('hit.' + mat, 0.4, 10, [0.9, 1])]
+        : [cue('hit.' + mat, 0.7, 0, [1.05, 1.18])];
     case 'blast':
+      if (skill === 'meteor') return [cue('impact.fire', 1, 0, [0.6, 0.66]), cue('death.metal', 0.7, 20, [0.55, 0.6]), cue('death.fire', 0.7, 90, [0.7, 0.76])];
       return [cue(skill === 'frost' ? 'impact.ice' : 'impact.fire', 1, 0, [0.80, 0.88])];
     case 'aegis':
       return [cue('cast.heal', 0.8, 0, [1.14, 1.2])];

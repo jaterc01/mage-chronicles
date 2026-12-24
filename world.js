@@ -93,19 +93,34 @@ const data={
     ["boss", 54, 55],
     ["ghoul", 38, 43, "warden"],
     ["slime", 30, 17],
-    ["skeleton", 37, 18],
-    ["skeleton", 46, 15],
+    ["wolf", 37, 18],
+    ["wolf", 46, 15],
     ["skeleton", 46, 15],
     ["skeleton", 56, 17],
     ["archer", 49, 25],
-    ["skeleton", 53, 31],
+    ["hound", 53, 31],
     ["skeleton", 13, 29],
-    ["skeleton", 17, 37],
+    ["wolf", 17, 37],
     ["archer", 17, 45],
-    ["skeleton", 25, 49],
+    ["spider", 25, 49],
     ["archer", 24, 32],
     ["archer", 33, 53],
-    ["zombie", 57, 35]
+    ["hound", 57, 35],
+    ["wolf", 34, 8],
+    ["wolf", 34, 8],
+    ["wolf", 34, 8],
+    ["wolf", 20, 29],
+    ["spider", 56, 8],
+    ["spider", 56, 8],
+    ["spider", 10, 57],
+    ["hound", 53, 31],
+    ["wraith", 33, 47],
+    ["wraith", 47, 45],
+    ["golem", 30, 57],
+    ["golem", 24, 42],
+    ["wolf", 48, 5, "alpha"],
+    ["spider", 9, 58, "matron"],
+    ["drake", 34, 60, "ash"]
   ],
   "monsters": {
     "skeleton": {
@@ -181,7 +196,13 @@ const data={
       "range": 2, "roam": 3,
       "boss": true,
       "respawn": 300000
-    }
+    },
+    "wolf": {"name": "灰背狼", "hp": 46, "mp": 0, "mr": 4, "step": 270, "damage": 9, "cd": 1000, "turn": 0, "xp": 34, "respawn": 30000, "alive": true},
+    "spider": {"name": "幽林蛛", "hp": 74, "mp": 6, "mr": 8, "step": 420, "damage": 11, "cd": 1300, "turn": 0, "xp": 52, "poison": 0.35, "respawn": 30000, "alive": true},
+    "hound": {"name": "熔爪犬", "hp": 98, "mp": 10, "mr": 12, "step": 290, "damage": 17, "cd": 1100, "turn": 0, "xp": 80, "respawn": 30000, "alive": true},
+    "wraith": {"name": "怨靈", "hp": 80, "mp": 30, "mr": 40, "step": 480, "damage": 15, "cd": 1700, "turn": 0.5, "xp": 84, "range": 4, "bolt": "wraith", "respawn": 35000},
+    "golem": {"name": "岩傀儡", "hp": 240, "mp": 0, "mr": 20, "step": 720, "damage": 30, "cd": 2200, "turn": 0, "xp": 150, "windup": true, "respawn": 45000, "alive": true},
+    "drake": {"name": "飛龍", "hp": 900, "mp": 60, "mr": 25, "step": 420, "damage": 30, "cd": 2000, "turn": 0, "xp": 640, "range": 4, "bolt": "drake", "respawn": 180000, "alive": true}
   },
   "skills": {
     "light": {
@@ -226,7 +247,7 @@ const data={
     },
     "summon": {
       "name": "召喚術",
-      "aim": "self", "desc": "叫出一名骷髏守衛替你作戰。",
+      "aim": "self", "desc": "叫出整支召喚隊伍。魅力決定數量，等級與契約決定種類。",
       "mp": 18,
       "range": 1,
       "cast": 600,
@@ -247,6 +268,12 @@ const data={
       "desc": "自己、守衛或隊友 30 秒內受到的傷害減少 25%。",
       "mp": 16, "range": 5, "cast": 400, "cd": 5000
     },
+    "siphon": {"name": "噬魂絲", "aim": "enemy", "book": true, "level": 6, "desc": "抽取敵人的生命，一半傷害化為自己的血量。", "mp": 9, "range": 5, "cast": 350, "cd": 3000},
+    "root": {"name": "荊縛術", "aim": "enemy", "book": true, "level": 7, "desc": "荊棘纏住敵人，3 秒內無法移動。首領時間減半，領主無效。", "mp": 10, "range": 6, "cast": 350, "cd": 6000},
+    "rally": {"name": "戰號", "aim": "self", "book": true, "level": 9, "desc": "20 秒內，召喚隊伍的傷害提高 30%、攻擊加快。", "mp": 20, "range": 1, "cast": 400, "cd": 30000},
+    "chain": {"name": "雷鏈", "aim": "enemy", "book": true, "level": 11, "desc": "閃電打中敵人後，再跳到旁邊兩個敵人身上。", "mp": 14, "range": 6, "cast": 400, "cd": 4000},
+    "mend": {"name": "群癒術", "aim": "self", "book": true, "level": 13, "desc": "治療自己和 5 格內的召喚隊伍、隊友。", "mp": 24, "range": 1, "cast": 500, "cd": 8000},
+    "meteor": {"name": "隕星", "aim": "ground", "area": 3, "book": true, "level": 18, "desc": "召來隕石，重擊 7×7 格內所有敵人。", "mp": 36, "range": 6, "cast": 1100, "cd": 15000},
     "attack": {
       "name": "敲杖",
       "aim": "enemy", "desc": "不耗魔。裝備瑪那魔杖時可吸取魔力。",
@@ -398,23 +425,70 @@ const data={
       "name": "祝福防卷",
       "weight": 1,
       "rare": true
-    }
+    },
+    "herald": {"name": "號令法杖", "slot": "weapon", "weight": 3, "cha": 3, "sp": 2, "worth": 900, "rare": true},
+    "stormrod": {"name": "鳴雷法杖", "slot": "weapon", "weight": 3, "sp": 4, "worth": 900, "rare": true},
+    "wolfhood": {"name": "狼皮兜帽", "slot": "hat", "weight": 1, "def": 2, "cha": 1, "worth": 160},
+    "veil": {"name": "怨紗頭冠", "slot": "hat", "weight": 1, "sp": 1, "mr": 8, "worth": 220},
+    "silkrobe": {"name": "蛛絲長袍", "slot": "robe", "weight": 2, "def": 3, "regen": 2, "worth": 240},
+    "emberrobe": {"name": "餘燼戰袍", "slot": "robe", "weight": 3, "def": 4, "sp": 1, "worth": 420, "rare": true},
+    "shadecape": {"name": "幽影披風", "slot": "cape", "weight": 1, "def": 1, "mr": 10, "worth": 220},
+    "tamer": {"name": "馴獸手套", "slot": "gloves", "weight": 1, "cha": 2, "worth": 260},
+    "stoneboots": {"name": "岩紋戰靴", "slot": "boots", "weight": 2, "def": 4, "worth": 260},
+    "callring": {"name": "喚靈戒指", "slot": "ring", "weight": 0, "cha": 2, "worth": 320},
+    "command": {"name": "統御墜飾", "slot": "amulet", "weight": 0, "cha": 3, "regen": 1, "worth": 700, "rare": true},
+    "scalebelt": {"name": "龍鱗腰帶", "slot": "belt", "weight": 1, "def": 4, "mr": 4, "worth": 420, "rare": true},
+    "deadtome": {"name": "亡者名冊", "slot": "shield", "weight": 1, "sp": 1, "cha": 1, "worth": 280},
+    "tome.siphon": {"name": "法術書：噬魂絲", "desc": "研讀後永久學會「噬魂絲」，需要 Lv.6。", "weight": 1, "teach": "siphon", "worth": 300, "rare": true},
+    "tome.root": {"name": "法術書：荊縛術", "desc": "研讀後永久學會「荊縛術」，需要 Lv.7。", "weight": 1, "teach": "root", "worth": 300, "rare": true},
+    "tome.rally": {"name": "法術書：戰號", "desc": "研讀後永久學會「戰號」，需要 Lv.9。", "weight": 1, "teach": "rally", "worth": 300, "rare": true},
+    "tome.chain": {"name": "法術書：雷鏈", "desc": "研讀後永久學會「雷鏈」，需要 Lv.11。", "weight": 1, "teach": "chain", "worth": 300, "rare": true},
+    "tome.mend": {"name": "法術書：群癒術", "desc": "研讀後永久學會「群癒術」，需要 Lv.13。", "weight": 1, "teach": "mend", "worth": 300, "rare": true},
+    "tome.meteor": {"name": "法術書：隕星", "desc": "研讀後永久學會「隕星」，需要 Lv.18。", "weight": 1, "teach": "meteor", "worth": 300, "rare": true},
+    "pact.archer": {"name": "契約：白骨射手", "desc": "使用後永久可以召喚「白骨射手」，Lv.6 起能召喚。", "weight": 1, "pact": "archer", "worth": 300, "rare": true},
+    "pact.hound": {"name": "契約：熔爪犬", "desc": "使用後永久可以召喚「熔爪犬」，Lv.12 起能召喚。", "weight": 1, "pact": "hound", "worth": 300, "rare": true},
+    "pact.knight": {"name": "契約：墓園騎士", "desc": "使用後永久可以召喚「墓園騎士」，Lv.18 起能召喚。", "weight": 1, "pact": "knight", "worth": 300, "rare": true},
+    "pact.rime": {"name": "契約：霜晶傀儡", "desc": "使用後永久可以召喚「霜晶傀儡」，Lv.22 起能召喚。", "weight": 1, "pact": "rime", "worth": 300, "rare": true},
+    "pact.drake": {"name": "契約：灰燼飛龍", "desc": "使用後永久可以召喚「灰燼飛龍」，Lv.25 起能召喚。", "weight": 1, "pact": "drake", "worth": 300, "rare": true}
   },
   "loot": {
     "red": 0.15,
     "blue": 0.22,
     "green": 0.1,
-    "antidote": 0.1,
+    "antidote": 0.08,
     "orange": 0.05,
-    "scroll": 0.2,
-    "gear": 0.08,
+    "travel": 0.06,
+    "armorScroll": 0.015,
+    "weaponScroll": 0.006,
+    "gear": 0.016,
     "book": 0.03,
-    "blessing": 0.01
+    "blessing": 0.002
+  },
+  "trove": {"red": 1, "orange": 1, "blue": 1, "green": 0.8, "antidote": 0.6, "travel": 1, "armorScroll": 0.6, "weaponScroll": 0.35, "gear": 0.5, "book": 0.4},
+  "hoard": {
+    "skeleton": {"deadtome": 0.004},
+    "archer": {"pact.archer": 0.008, "callring": 0.004},
+    "zombie": {"tome.siphon": 0.01},
+    "ghoul": {"tome.siphon": 0.006, "deadtome": 0.006},
+    "wolf": {"wolfhood": 0.01, "tamer": 0.005},
+    "spider": {"tome.root": 0.012, "silkrobe": 0.008},
+    "hound": {"pact.hound": 0.008, "tome.rally": 0.006, "emberrobe": 0.004},
+    "wraith": {"tome.mend": 0.01, "veil": 0.01, "shadecape": 0.01},
+    "golem": {"stoneboots": 0.012, "pact.rime": 0.008, "tome.chain": 0.006},
+    "warden": {"pact.knight": 0.08, "tome.chain": 0.06, "stormrod": 0.04, "blessing": 0.15, "royal": 0.02},
+    "alpha": {"tome.rally": 0.12, "tamer": 0.15, "wolfhood": 0.2, "blessing": 0.1},
+    "matron": {"tome.root": 0.2, "silkrobe": 0.2, "callring": 0.12, "blessing": 0.15},
+    "ash": {"pact.drake": 0.1, "tome.meteor": 0.12, "scalebelt": 0.2, "command": 0.08, "blessing": 0.3, "royal": 0.05},
+    "boss": {"tome.meteor": 0.15, "pact.drake": 0.06, "herald": 0.15, "command": 0.12, "blessing": 1, "royal": 0.25}
   },
   "groups": {
     "scroll": [
       "weaponScroll",
       "armorScroll",
+      "blink",
+      "home"
+    ],
+    "travel": [
       "blink",
       "home"
     ],
@@ -580,16 +654,26 @@ const data={
     "crowdHp": 0.6,
     "partyBonus": 0.5,
     "crowdSpawn": 0.4,
-    "ward": 5000, "omen": 30000, "roam": 10, "stroll": 2, "aegis": 30000
+    "ward": 5000, "omen": 30000, "roam": 10, "stroll": 2, "aegis": 30000,
+    "cha": 8, "chaLevels": 3, "squadCha": [8, 10, 13, 16, 20], "charm": 0.02, "rally": 20000
   },
-  "elite": {
-    "name": "守墓騎士",
-    "hp": 340,
-    "damage": 23,
-    "xp": 330,
-    "respawn": 75000,
-    "turn": 0, "roam": 3,
-    "step": 500
+  "elites": {
+    "warden": {"name": "守墓騎士", "title": "墓園首領", "hp": 340, "damage": 23, "xp": 330, "respawn": 75000, "turn": 0, "roam": 3, "step": 500},
+    "alpha": {"name": "霜牙狼王", "title": "狼群首領", "look": "alpha", "hp": 300, "damage": 20, "xp": 240, "respawn": 90000, "turn": 0, "roam": 6, "step": 300},
+    "matron": {"name": "織骨蛛后", "title": "蛛巢首領", "look": "matron", "hp": 460, "damage": 22, "xp": 390, "respawn": 110000, "turn": 0, "roam": 4, "step": 460, "poison": 0.5},
+    "ash": {"name": "灰燼飛龍", "title": "荒原霸主", "hp": 900, "damage": 30, "xp": 640, "respawn": 180000, "turn": 0, "roam": 5, "step": 420}
+  },
+  "breeds": {
+    "guard": {"name": "骷髏守衛", "level": 1, "mp": 18, "hp": 165, "hpLv": 3, "hit": 9, "hitLv": 0.334, "cd": 1200, "step": 250, "role": "前排", "desc": "耐打，替你擋在前面。"},
+    "wolf": {"name": "灰背狼", "level": 5, "mp": 16, "hp": 110, "hpLv": 3, "hit": 5, "hitLv": 0.22, "cd": 800, "step": 190, "look": "wolf", "role": "快攻", "desc": "跑得快，咬得也快。"},
+    "spider": {"name": "幽林蛛", "level": 10, "mp": 18, "hp": 125, "hpLv": 3.5, "hit": 6, "hitLv": 0.22, "cd": 1300, "step": 250, "look": "spider", "slow": 2000, "role": "牽制", "desc": "咬中後讓敵人走慢 2 秒。"},
+    "wraith": {"name": "怨靈", "level": 15, "mp": 22, "hp": 95, "hpLv": 3, "hit": 10, "hitLv": 0.32, "cd": 1800, "step": 280, "range": 4, "bolt": "wraith", "look": "wraith", "role": "遠攻", "desc": "站在後面，用幽火攻擊 4 格內的敵人。"},
+    "golem": {"name": "岩傀儡", "level": 20, "mp": 28, "hp": 280, "hpLv": 7, "hit": 10, "hitLv": 0.3, "cd": 2100, "step": 340, "look": "golem", "taunt": 2, "armor": 5, "role": "坦克", "desc": "皮厚動作慢，敵人會優先打牠。"},
+    "archer": {"name": "白骨射手", "level": 6, "mp": 18, "hp": 95, "hpLv": 3, "hit": 7, "hitLv": 0.28, "cd": 1500, "step": 260, "range": 5, "bolt": "archer", "look": "archer", "pact": true, "role": "遠攻", "desc": "從 5 格外放箭。"},
+    "hound": {"name": "熔爪犬", "level": 12, "mp": 22, "hp": 140, "hpLv": 4, "hit": 9, "hitLv": 0.3, "cd": 900, "step": 190, "look": "hound", "pact": true, "role": "快攻", "desc": "攻擊又快又重。"},
+    "knight": {"name": "墓園騎士", "level": 18, "mp": 28, "hp": 250, "hpLv": 6, "hit": 15, "hitLv": 0.38, "cd": 1400, "step": 280, "look": "knight", "armor": 4, "pact": true, "role": "主力", "desc": "攻守兼備的重甲騎士。"},
+    "rime": {"name": "霜晶傀儡", "level": 22, "mp": 34, "hp": 360, "hpLv": 8, "hit": 13, "hitLv": 0.38, "cd": 2000, "step": 340, "look": "rime", "taunt": 2, "armor": 7, "slow": 2500, "pact": true, "role": "坦克", "desc": "吸引敵人，並讓打中的敵人走慢。"},
+    "drake": {"name": "灰燼飛龍", "level": 25, "mp": 42, "hp": 300, "hpLv": 7, "hit": 21, "hitLv": 0.5, "cd": 1900, "step": 240, "range": 4, "bolt": "drake", "look": "drake", "armor": 3, "pact": true, "role": "主力", "desc": "噴吐火焰，傷害最高。"}
   },
   "siege": {
     "x": 54,
@@ -616,8 +700,9 @@ const data={
 import {schoolList,normalizeSchool,schoolBlock,selectSchool,schoolStrike,chill} from './schools.js';
 
 import {legalStep,routeStep,steerStep,stepTime} from './grid.js';
+import {charisma,charm,squadSlots,squadOf,absent,ready} from './squad.js';
 
-const { map, items, skills, monsters, spawns, spawn, npcs=[], shop={}, destinations=[] } = data;
+const { map, items, skills, monsters, spawns, spawn, breeds, npcs=[], shop={}, destinations=[] } = data;
 const dirs = [[1,0],[0,1],[0,-1],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];
 const tile = ({x,y}) => map[y]?.[x] ?? '#';
 const safe = p => tile(p) === 's';
@@ -637,7 +722,9 @@ const wild = (x,y)=>map[y]?.[x]==='.';
 const outskirts = p=>dirs.some(([x,y])=>map[p.y+y*2]?.[p.x+x*2]==='s');
 const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
 const SLOT_KEYS=Object.keys(data.slots);
-const statsOf=m=>m.elite?{...monsters[m.kind],...data.elite}:monsters[m.kind];
+const statsOf=m=>m.elite?{...monsters[m.kind],...(data.elites[m.elite]||data.elites.warden)}:monsters[m.kind];
+const breedOf=g=>breeds[g.breed]||breeds.guard;
+const known=(list,ok)=>[...new Set(Array.isArray(list)?list:[])].filter(ok);
 function stat(p,k){
   return Object.values(p.gear).reduce((n,item)=>n+(items[item]?.[k]||0),0)
     +(data.collections[p.doll]?.[k]||0)+(data.collections[p.form]?.[k]||0);
@@ -645,13 +732,13 @@ function stat(p,k){
 const LIMIT = 30;
 const rules = data.rules;
 const DROP_LIFE = 120000;
-// 2 for the castle treasures, 1 for blessed scrolls.
-const rarity=item=>data.groups.royal.includes(item)?2:data.groups.blessing.includes(item)?1:0;
+// 2 for castle treasures, spell books and contracts, 1 for other rare finds.
+const rarity=item=>data.groups.royal.includes(item)||items[item].teach||items[item].pact?2:items[item].rare?1:0;
 
 function xpNeed(level){ return Math.floor(80*level*level + 40*level); }
 function levelFor(xp){ let l=1; while(l<LIMIT && xp>=xpNeed(l)) l++; return l; }
 function bonusOf(p,slot){ return Number(p.bonus?.[slot]||0); }
-function weaponAtk(p){ return 6 + (p.gear.weapon==='power'?4:0) + bonusOf(p,'weapon')*2; }
+function weaponAtk(p){ return 6 + Math.floor(p.level/2) + (p.gear.weapon==='power'?4:0) + bonusOf(p,'weapon')*2; }
 function armorDef(p){ return stat(p,'def')+SLOT_KEYS.reduce((n,k)=>n+(k==='weapon'?0:bonusOf(p,k)*(k==='robe'?2:1)),0); }
 function acOf(p){ return 10 - Math.floor(p.level/4) - armorDef(p); }
 function mrOf(p){ return Math.min(60, 10 + p.level*2 + stat(p,'mr') + bonusOf(p,'cape')*2); }
@@ -659,8 +746,13 @@ function maxHpFor(level,base=90){ return base + (level-1)*8; }
 function maxMpFor(level,base=100){ return base + (level-1)*6; }
 
 // Every spawn entry names the den a monster rises from. Several share one den.
-const denTiles=spawns.map(([kind,x,y,elite])=>elite||kind==='boss'?[{x,y}]:
-  walkFloor.filter(t=>dist(t,{x,y})<=2&&visible({x,y},t)));
+// A leader has one place only, so nobody else may rise there.
+const alone=([kind,,,elite])=>elite||kind==='boss';
+const thrones=spawns.filter(alone).map(([,x,y])=>({x,y}));
+const denTiles=spawns.map(s=>{
+  const [,x,y]=s;
+  return alone(s)?[{x,y}]:walkFloor.filter(t=>dist(t,{x,y})<=2&&visible({x,y},t)&&thrones.every(b=>dist(b,t)>0));
+});
 
 function visible(a,b) {
   let prev=a;
@@ -727,6 +819,28 @@ export class World {
     this.respawn.delete(i);
   }
 
+  petsOf(id){ const own=[];for(const g of this.pets.values())if(g.owner===id)own.push(g);return own; }
+  petOf(p,id){ const g=[...this.pets.values()].find(g=>g.id===id);return g?.owner===p.id?g:undefined; }
+  dismiss(g){ for(const [k,v] of this.pets)if(v===g)this.pets.delete(k); }
+  disband(id){ for(const g of this.petsOf(id))this.dismiss(g); }
+  // Free tiles around a mage, nearest first.
+  around(p){
+    const taken=new Set(this.actors().map(key)),spots=[];
+    for(let r=1;r<=2;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){
+      const t=near(p,[x,y]);
+      if(dist(p,t)===r&&cell(t)&&!taken.has(key(t))&&visible(p,t))spots.push(t);
+    }
+    return spots;
+  }
+  // A journey by magic takes the whole squad along.
+  gather(p,list=this.petsOf(p.id)){
+    const spots=this.around(p);
+    for(const g of list){
+      const to=spots.shift();
+      if(to)Object.assign(g,to,{warp:(g.warp||0)+1,goal:null,target:null,next:this.time+250});
+    }
+  }
+
   actors(){ return [...this.players.values(),...this.pets.values(),...this.monsters.values()]; }
 
   normalizePlayer(p){
@@ -751,6 +865,9 @@ export class World {
       delete p.reserveBonus;
     }
     p.collection ||= [];
+    p.spells=known(p.spells,k=>skills[k]?.book);
+    p.pacts=known(p.pacts,k=>breeds[k]?.pact);
+    p.squad=p.squad?known(p.squad,k=>Object.hasOwn(breeds,k)):null;
     p.seals ||= 0;
     p.captures ||= 0;
     for(const slot of ['form','doll'])if(!p.collection.includes(p[slot]))p[slot]=null;
@@ -788,7 +905,7 @@ export class World {
     if(save && (save.version===1 || save.version===2)) {
       p.school=save.school;p.core=save.core;
       if(Number.isFinite(save.combat)&&save.combat>0)p.combatUntil=this.time+Math.min(10000,save.combat);
-      for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','name'])
+      for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','squad','name'])
         if(save[k]!==undefined) p[k]=structuredClone(save[k]);
       if(save.version===1){
         for(const k of ['blueUntil','greenUntil']) p[k]=this.time+(Number(save[k])||0);
@@ -828,7 +945,7 @@ export class World {
 
   leave(id) {
     this.players.delete(id);
-    this.pets.delete(id);
+    this.disband(id);
     this.paths.delete(id);
   }
 
@@ -838,7 +955,7 @@ export class World {
     const s={version:2,name:p.name,cd:{}};
     if(p.school){s.school=p.school;s.core=p.core}
     if(p.combatUntil>this.time)s.combat=p.combatUntil-this.time;
-    for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food'])
+    for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','squad'])
       s[k]=structuredClone(p[k]);
     for(const k of ['blueUntil','greenUntil','poisonUntil']) s[k]=Math.max(0,(p[k]||0)-this.time);
     for(const [k,t] of Object.entries(p.cd||{})) if(t>this.time) s.cd[k]=t-this.time;
@@ -865,13 +982,14 @@ export class World {
         blueUntil:Math.max(0,p.blueUntil||0),
         greenUntil:Math.max(0,p.greenUntil||0),
         poisonUntil:Math.max(0,p.poisonUntil||0),
-        wardUntil:Math.max(0,p.wardUntil||0),aegisUntil:p.aegisUntil||0,
+        wardUntil:Math.max(0,p.wardUntil||0),aegisUntil:p.aegisUntil||0,rallyUntil:p.rallyUntil||0,
+        spells:[...p.spells],pacts:[...p.pacts],squad:p.squad&&[...p.squad],cha:charisma(data,p),slots:squadSlots(data,p),
         cd:Object.fromEntries(Object.entries(p.cd||{}).flatMap(([k,t])=>t>this.time?[[k,t]]:[])),
         casting:p.casting?{skill:p.casting.skill,target:p.casting.target,end:p.casting.end}:null
       })),
-      monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,casting:m.casting,stagger:m.stagger,slam:m.slam,pace:m.pace,
+      monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,look:statsOf(m).look,title:statsOf(m).title,rootUntil:m.rootUntil,casting:m.casting,stagger:m.stagger,slam:m.slam,pace:m.pace,
         slowUntil:Math.max(m.slowUntil||0,m.frostUntil||0),frozenUntil:m.frozenUntil,immuneUntil:m.immuneUntil})),
-      pets:[...this.pets.values()].map(g=>({id:g.id,kind:g.kind,owner:g.owner,name:g.name,x:g.x,y:g.y,dx:g.dx,dy:g.dy,hp:g.hp,maxHp:g.maxHp,aegisUntil:g.aegisUntil||0,mode:g.mode,stagger:g.stagger})),
+      pets:[...this.pets.values()].map(g=>({id:g.id,kind:g.kind,breed:g.breed||'guard',look:breedOf(g).look,warp:g.warp||0,pace:g.pace,owner:g.owner,name:g.name,x:g.x,y:g.y,dx:g.dx,dy:g.dy,hp:g.hp,maxHp:g.maxHp,aegisUntil:g.aegisUntil||0,mode:g.mode,rallyUntil:this.players.get(g.owner)?.rallyUntil||0,stagger:g.stagger})),
       drops:this.drops.map(d=>({id:d.id,x:d.x,y:d.y,item:d.item,count:d.count,name:d.name,rare:d.rare,expires:Math.max(0,d.expires-this.time)})),
       events:this.events.map(e=>({...e,age:Math.max(0,this.time-e.time)})),
       time:this.time
@@ -894,7 +1012,7 @@ export class World {
 
   route(a,dest,exact=false,singleStep=false) {
     if(!a||!dest) return;
-    const blocked=new Set(this.actors().filter(b=>a!==b).map(key));
+    const blocked=new Set(this.actors().filter(b=>a!==b&&!(a.kind==='mage'&&b.owner===a.id)).map(key));
     const pass=p=>cell(p) && !blocked.has(key(p)) && (!safe(p)||a.kind==='mage'||a.kind==='pet');
     if(a.kind==='mage'){
       const open=(x,y)=>pass({x,y});
@@ -931,11 +1049,18 @@ export class World {
     }
   }
 
+  // A mage walks through the squad: whoever stands there changes places.
+  swap(a,from,pace){
+    const g=a.kind==='mage'&&this.petsOf(a.id).find(g=>dist(g,a)===0);
+    if(g)Object.assign(g,from,{dx:from.x-a.x,dy:from.y-a.y,pace,next:this.time+pace});
+  }
   move(a,to,delay) {
-    if(!to) return false;
+    if(!to||a.rootUntil>this.time) return false;
+    const from=point(a);
     a.dx=to.x-a.x; a.dy=to.y-a.y;
     Object.assign(a,point(to));
     a.next=this.time+(a.kind==='mage'?stepTime(a.dx,a.dy,haste(a,this.time)<1):delay*((a.dx&&a.dy)?1.4:1));
+    this.swap(a,from,a.next-this.time);
     // How long this step takes, so that it can be drawn as one even walk.
     if(a.kind!=='mage')a.pace=a.next-this.time;
     return true;
@@ -966,16 +1091,18 @@ export class World {
       case 'cast': this.cast(p,c); break;
       case 'school': selectSchool(this,p,c,safe(p)); break;
       case 'pet': {
-        const pet=this.pets.get(id);
-        if(!pet) return;
-        if(['dismiss','release','disband'].includes(c.mode)) this.pets.delete(id);
-        else if(['attack','stay','follow'].includes(c.mode)){
-          pet.mode=c.mode;
-          pet.target=this.monsters.has(c.target)?c.target:null;
-          pet.goal=c.mode==='stay'&&cell(c)?point(c):null;
+        // One creature when named, otherwise the whole squad.
+        for(const pet of this.petsOf(id).filter(g=>c.pet===undefined||g.id===c.pet)){
+          if(['dismiss','release','disband'].includes(c.mode)) this.dismiss(pet);
+          else if(['attack','stay','follow'].includes(c.mode)){
+            pet.mode=c.mode;
+            pet.target=this.monsters.has(c.target)?c.target:null;
+            pet.goal=c.mode==='stay'&&cell(c)?point(c):null;
+          }
         }
         break;
       }
+      case 'squad': this.choose(p,c.breed); break;
       case 'use':
       case 'discard':
         if(typeof c.item==='string'&&Object.hasOwn(p.items,c.item)&&p.items[c.item]>0)
@@ -1007,6 +1134,24 @@ export class World {
     }
   }
 
+  // Puts a breed in the squad or takes it out. No breed: back to the strongest.
+  choose(p,k){
+    if(k===undefined||k===null){p.squad=null;return this.msg(p,'自動編隊：召喚最強的怪物')}
+    if(typeof k!=='string'||!Object.hasOwn(breeds,k))return;
+    const b=breeds[k],now=squadOf(data,p),slots=squadSlots(data,p),leave=[];
+    if(now.includes(k)){
+      if(now.length===1)return this.msg(p,'至少要留一種召喚怪物');
+      p.squad=now.filter(n=>n!==k);leave.push(k);
+    }else{
+      if(!ready(data,p,k))return this.msg(p,p.level<b.level?'Lv.'+b.level+' 才能召喚'+b.name:'需要「契約：'+b.name+'」');
+      if(now.length>=slots&&slots>1)return this.msg(p,'名額已滿，請先取消一種');
+      if(now.length>=slots)leave.push(...now.splice(0));
+      p.squad=[...now,k];
+    }
+    for(const g of this.petsOf(p.id))if(leave.includes(g.breed||'guard'))this.dismiss(g);
+    this.msg(p,'召喚編隊：'+p.squad.map(n=>breeds[n].name).join('、'));
+  }
+
   spend(p,n){ if(p.gold<n) return false; p.gold-=n; return true; }
   giveItem(p,item,count=1){
     if(!Object.hasOwn(items,item)) return false;
@@ -1028,7 +1173,7 @@ export class World {
   }
   sell(p,item){
     const npc=this.npcAt(p,'shop'); if(!npc) return this.msg(p,'請靠近雜貨商');
-    const price=Number(shop[item]); if(!price) return this.msg(p,'商店不收這項物品');
+    const price=Number(shop[item]||items[item].worth); if(!price) return this.msg(p,'商店不收這項物品');
     if(this.protectedItem(p,item))return this.msg(p,'請先卸下裝備，強化裝備無法出售');
     if(!this.takeItem(p,item,1)) return this.msg(p,'沒有這項物品');
     p.gold+=Math.max(1,Math.floor(price/2));
@@ -1059,7 +1204,7 @@ export class World {
     const spot = [dest,...dirs.map(d=>near(dest,d)),...dirs.flatMap(d=>[near(near(dest,d),[1,0]),near(near(dest,d),[0,1]),near(near(dest,d),[-1,0]),near(near(dest,d),[0,-1])])]
       .find(t=>cell(t)&&!occupied.has(key(t)));
     if(!spot){ p.gold+=fee; return this.msg(p,'傳送點已滿'); }
-    Object.assign(p,point(spot),{warp:(p.warp||0)+1}); this.paths.delete(p.id); p.casting=null;
+    Object.assign(p,point(spot),{warp:(p.warp||0)+1}); this.paths.delete(p.id); p.casting=null; this.gather(p);
     this.event('teleport',p,p,fee,{destination:dest.name});
     this.msg(p,`抵達 ${dest.name}`);
   }
@@ -1113,15 +1258,21 @@ export class World {
   cast(p,c) {
     const k=c.skill;
     if(typeof k!=='string'||!Object.hasOwn(skills,k)||p.casting||p.busy>this.time|| (p.cd[k]||0)>this.time) return;
-    const s=skills[k],pet=this.pets.get(p.id);
+    const s=skills[k];
     if(p.level<(s.level||1)) return this.msg(p,'Lv.'+s.level+' 才能施放'+s.name);
-    if(p.mp<s.mp) return this.msg(p,'魔力不足');
+    if(s.book&&!p.spells.includes(k)) return this.msg(p,'還沒學會'+s.name);
     let target;
     if(k==='summon'){
-      if(pet) return this.msg(p,'已有骷髏守衛');
+      const missing=this.missing(p,c.breed);
+      if(!missing.length) return this.msg(p,'召喚隊伍已到齊');
+      if(p.mp<breeds[missing[0]].mp) return this.msg(p,'魔力不足');
+      target=p;
+    }else if(p.mp<s.mp) return this.msg(p,'魔力不足');
+    else if(s.aim==='self'){
+      if(k==='rally'&&!this.petsOf(p.id).length) return this.msg(p,'沒有召喚怪物');
       target=p;
     }else if(s.aim==='ally'){
-      target=this.players.get(c.target)??(pet&&c.target===pet.id?pet:p);
+      target=this.players.get(c.target)??this.petOf(p,c.target)??p;
       if(k==='heal'&&target.hp===target.maxHp) return this.msg(p,'生命已滿');
     }else if(s.aim==='ground'){
       if(safe(p)) return this.msg(p,'離開安全區才能攻擊');
@@ -1132,7 +1283,7 @@ export class World {
       target=c.target?this.monsters.get(c.target):nearest(p,[...this.monsters.values()].filter(
         m=>m.kind!=='slime'&&dist(p,m)<=s.range&&visible(p,m)));
       if(!target) return this.msg(p,'附近沒有敵人');
-      if(k==='turn'&&target.kind==='slime') return this.msg(p,'只能對不死系施放');
+      if(k==='turn'&&(target.kind==='slime'||monsters[target.kind].alive&&!target.elite)) return this.msg(p,'只能對不死系施放');
       if(k==='turn'&&(target.kind==='boss'||target.elite)) return this.msg(p,'首領免疫');
     }
     if(dist(p,target)>s.range||!visible(p,target)) return this.msg(p,'距離太遠或遭阻擋');
@@ -1141,28 +1292,46 @@ export class World {
     const end=Math.max(this.time,p.stagger||0)+s.cast*haste(p,this.time);
     p.casting={skill:k,target:target.id,end,dx:p.dx,dy:p.dy};
     if(k==='summon'&&cell(c)&&dist(p,c)===1) p.casting.goal=point(c);
+    if(k==='summon'&&typeof c.breed==='string') p.casting.breed=c.breed;
     if(s.aim==='ground') p.casting.goal=target;
     if(dist(p,target)){p.dx=Math.sign(target.x-p.x);p.dy=Math.sign(target.y-p.y);}
     this.event('cast',p,target,0,{skill:k});
   }
 
+  missing(p,only){
+    const list=absent(data,p,[...this.pets.values()]);
+    return only===undefined?list:list.filter(k=>k===only);
+  }
+  // Calls everyone who is missing, as far as the mana and the room allow.
+  summon(p,only,goal){
+    for(const g of this.petsOf(p.id))if(!squadOf(data,p).includes(g.breed||'guard'))this.dismiss(g);
+    const spots=this.around(p),first=goal||near(p,[p.dx,p.dy]);
+    spots.sort((a,b)=>dist(a,p)-dist(b,p)||dist(a,first)-dist(b,first)||Math.hypot(a.x-first.x,a.y-first.y)-Math.hypot(b.x-first.x,b.y-first.y));
+    const power=1+rules.charm*charm(data,p);let spent=0;
+    for(const k of this.missing(p,only)){
+      const b=breeds[k];
+      if(p.mp<spent+b.mp||!spots.length)break;
+      const tag=k==='guard'?p.id:p.id+':'+k,hp=Math.round((b.hp+Math.floor(p.level*b.hpLv))*power);
+      const g={id:'pet:'+tag,kind:'pet',breed:k,owner:p.id,name:b.name,...spots.shift(),
+        dx:p.dx,dy:p.dy,hp,maxHp:hp,mode:'follow',next:0};
+      this.pets.set(tag,g);spent+=b.mp;
+      this.event('summon',p,g,0,{breed:k,look:b.look});
+    }
+    return spent;
+  }
+
   release(p) {
-    const {skill:k,target,goal}=p.casting||{};
+    const {skill:k,target,goal,breed}=p.casting||{};
     p.casting=null;
     const s=skills[k]; if(!s) return;
-    const pet=this.pets.get(p.id);
-    const m=k==='summon'?p:s.aim==='ground'?goal:s.aim==='ally'?(this.players.get(target)??(pet?.id===target?pet:null)):this.monsters.get(target);
-    if(!m||dist(p,m)>s.range||!visible(p,m)||p.mp<s.mp) return this.msg(p,'目標失效');
+    const m=s.aim==='self'?p:s.aim==='ground'?goal:s.aim==='ally'?(this.players.get(target)??this.petOf(p,target)):this.monsters.get(target);
+    if(!m||dist(p,m)>s.range||!visible(p,m)||k!=='summon'&&p.mp<s.mp) return this.msg(p,'目標失效');
+    let price=s.mp;
     if(k==='summon'){
-      const slot=(goal?[goal]:[near(p,[p.dx,p.dy]),...dirs.map(d=>near(p,d))])
-        .find(t=>cell(t)&&visible(p,t)&&!this.actors().some(a=>dist(a,t)===0));
-      if(!slot||pet) return this.msg(p,'沒有召喚空間');
-      const guard={id:'pet:'+p.id,kind:'pet',owner:p.id,name:'骷髏守衛',...slot,
-        dx:p.dx,dy:p.dy,hp:165+p.level*3,maxHp:165+p.level*3,mode:'follow',next:0};
-      this.pets.set(p.id,guard);
-      this.event('summon',p,guard);
+      price=this.summon(p,breed,goal);
+      if(!price) return this.msg(p,'沒有召喚空間');
     }
-    p.mp-=s.mp;
+    p.mp-=price;
     p.cd[k]=this.time+s.cd;
     p.busy=this.time+250*haste(p,this.time);
     if(k==='summon') return;
@@ -1170,6 +1339,20 @@ export class World {
     if(k==='aegis'){
       m.aegisUntil=this.time+rules.aegis;
       return this.event('aegis',p,m);
+    }
+    if(k==='rally'){
+      p.rallyUntil=this.time+rules.rally;
+      return this.event('rally',p);
+    }
+    if(k==='mend'){
+      if(this.schools.length&&p.combatUntil>this.time)p.combatUntil=this.time+10000;
+      this.event('mend',p);
+      for(const a of [...this.players.values(),...this.petsOf(p.id)]){
+        const amount=Math.min(16+Math.floor(1.6*sp(p)),a.maxHp-a.hp);
+        if(amount<=0||dist(p,a)>5||!visible(p,a))continue;
+        a.hp+=amount;this.event('heal',p,a,amount);
+      }
+      return;
     }
     if(k==='heal'){
       if(this.schools.length&&this.players.get(m.owner??m.id)?.combatUntil>this.time)p.combatUntil=this.time+10000;
@@ -1187,6 +1370,11 @@ export class World {
     else if(k==='ice') damage=12+sp(p)+Math.floor(bonusOf(p,'weapon')/2);
     else if(k==='light') damage=10+sp(p)+Math.floor(bonusOf(p,'weapon')/2);
     else if(k==='turn') damage=m.hp;
+    else if(k==='siphon') damage=12+1.2*sp(p)+Math.floor(bonusOf(p,'weapon')/2);
+    else if(k==='root'){
+      damage=6+.6*sp(p);
+      if(m.kind!=='boss')m.rootUntil=this.time+(m.elite?1500:3000);
+    }else if(k==='chain') return this.chain(p,m,16+1.3*sp(p)+bonusOf(p,'weapon'));
     else damage=weaponAtk(p);
     if(k==='attack'&&p.gear.weapon==='mana'){
       const gain=Math.min(m.mp||0,4,p.maxMp-p.mp);
@@ -1194,7 +1382,23 @@ export class World {
       p.mp+=gain;
       if(gain) this.event('drain',m,p,gain);
     }
-    this.hit(p,m,k,damage+extra);
+    const dealt=this.hit(p,m,k,damage+extra);
+    if(k==='siphon'){
+      const amount=Math.min(Math.ceil(dealt/2),p.maxHp-p.hp);
+      if(amount>0){p.hp+=amount;this.event('heal',p,p,amount)}
+    }
+  }
+  // Lightning leaps on to the nearest others, weaker each time.
+  chain(p,m,damage){
+    const struck=new Set();let from=p;
+    for(let hop=0;hop<3&&m;hop++){
+      struck.add(m.id);
+      if(m.kind!=='boss') m.aggro=p.id;
+      const at=point(m);
+      this.hit(p,m,'chain',damage*[1,.75,.55][hop],{hop,fromX:from.x,fromY:from.y});
+      from=at;
+      m=nearest(at,[...this.monsters.values()].filter(o=>!struck.has(o.id)&&(o.kind!=='slime'||o.aggro)&&dist(o,at)<=3&&visible(at,o)));
+    }
   }
 
   chance(p,m,k){
@@ -1209,7 +1413,7 @@ export class World {
       if(m.kind!=='boss') m.aggro=p.id;
       if(this.random()>=this.chance(p,m,k)){this.event('miss',p,m,0,{text:'未命中'});continue}
       if(k==='frost') chill(this,p,m);
-      this.hit(p,m,k==='frost'?'ice':'fire',Math.floor(k==='frost'?6+.8*sp(p):14+1.5*sp(p)),{area:true});
+      this.hit(p,m,k==='frost'?'ice':'fire',Math.floor(k==='frost'?6+.8*sp(p):k==='meteor'?26+2.6*sp(p):14+1.5*sp(p)),{area:k});
     }
   }
 
@@ -1237,14 +1441,14 @@ export class World {
       this.event('warning',m,m);
     }
     this.event(type,a,m,amount,{kind:m.kind,elite:!!m.elite,heavy:amount>=m.maxHp*.25,lethal:m.hp<=0,...extra});
-    if(m.hp>0) return;
-    this.killMonster(a,m,credit,type);
+    if(m.hp<=0)this.killMonster(a,m,credit,type);
+    return amount;
   }
 
   killMonster(a,m,credit,by){
     for(const p of this.players.values())if(p.combo?.target===m.id)delete p.combo;
     // How it died decides how the body falls.
-    this.event('kill',a,m,0,{by,kind:m.kind,elite:!!m.elite});
+    this.event('kill',a,m,0,{by,kind:m.kind,look:statsOf(m).look,elite:!!m.elite});
     this.monsters.delete(m.id);
     const idx=Number(String(m.id).slice(1));
     const stats=statsOf(m)||{};
@@ -1276,6 +1480,11 @@ export class World {
       p.maxMp=maxMpFor(p.level,100);
       p.hp=p.maxHp; p.mp=p.maxMp;
       this.event('level',p,p,p.level);
+      for(const [k,b] of Object.entries(breeds))if(b.level===p.level&&b.level>1&&ready(data,p,k))
+        this.event('unlock',p,p,0,{text:'可以召喚新的怪物 · '+b.name});
+      const slots=squadSlots(data,p);
+      if(p.level%rules.chaLevels===0&&rules.squadCha[slots-1]===charisma(data,p))
+        this.event('unlock',p,p,0,{text:'魅力提升 · 可同時召喚 '+slots+' 種怪物'});
     }
   }
 
@@ -1288,10 +1497,6 @@ export class World {
       this.event('loot',m,d,count,{item,count,rare:d.rare});
     };
     drop('gold', isBoss ? 120+Math.floor(this.random()*80) : 10+Math.floor(this.random()*11));
-    if(isBoss||m.elite){
-      if(isBoss||this.random()<.5)drop(choice(data.groups.blessing,this.random));
-      if(this.random()<(isBoss?.5:.1))drop(choice(data.groups.royal,this.random));
-    }
     for(const p of involved){
       if(m.elite)p.gold+=75;
       // Nobody leaves the first hunt without something to wear.
@@ -1311,13 +1516,11 @@ export class World {
         }
       }
     }
-    const lootTable=isBoss ? {red:1,orange:1,blue:1,green:0.8,antidote:0.6,scroll:1,scroll2:0.8,gear:0.8,book:0.4} : (data.loot||{});
-    for(const [kind,chance] of Object.entries(lootTable)){
+    // What everything may drop, then what only this one carries.
+    const own=data.hoard[isBoss?'boss':m.elite?(data.elites[m.elite]?m.elite:'warden'):m.kind]||{};
+    for(const [kind,chance] of [...Object.entries(isBoss?data.trove:data.loot),...Object.entries(own)]){
       if(this.random()<chance) {
-        if(kind==='scroll') drop(choice((data.groups?.scroll)||['weaponScroll','armorScroll','blink','home'],this.random));
-        else if(kind==='scroll2') drop(choice(['weaponScroll','armorScroll'],this.random));
-        else if(kind==='gear') drop(choice((data.groups?.gear)||['mana','power','hat','robe','cape'],this.random));
-        else if(data.groups?.[kind]) drop(choice(data.groups[kind],this.random));
+        if(data.groups[kind]) drop(choice(data.groups[kind],this.random));
         else drop(kind);
       }
     }
@@ -1385,12 +1588,27 @@ export class World {
       p.xp+=80;this.levelUp(p);
       return this.msg(p,'研讀魔法書，取得 80 經驗');
     }
+    if(item.teach){
+      const s=skills[item.teach];
+      if(p.spells.includes(item.teach))return this.msg(p,'已經學會'+s.name+'，可以賣給雜貨商');
+      if(p.level<s.level)return this.msg(p,'Lv.'+s.level+' 才能研讀');
+      if(!this.takeItem(p,k))return;
+      p.spells.push(item.teach);
+      return this.event('unlock',p,p,0,{text:'學會新法術 · '+s.name});
+    }
+    if(item.pact){
+      const b=breeds[item.pact];
+      if(p.pacts.includes(item.pact))return this.msg(p,'已經有'+b.name+'的契約，可以賣給雜貨商');
+      if(!this.takeItem(p,k))return;
+      p.pacts.push(item.pact);
+      return this.event('unlock',p,p,0,{text:'締結契約 · '+(p.level<b.level?'Lv.'+b.level+' 起':'')+'可以召喚'+b.name});
+    }
     if(k==='blink'||k==='home'){
       const dest=k==='home'?this.freeSpawn():choice(walkFloor.filter(t=>this.actors().every(a=>dist(a,t)>1)&&!safe(t)),this.random);
       if(!dest) return;
       if(!this.takeItem(p,k,1)) return;
       Object.assign(p,dest,{warp:(p.warp||0)+1});
-      this.pets.delete(p.id);
+      this.gather(p);
       this.paths.delete(p.id); p.casting=null;
       this.event('teleport',p,p,0,{item:k});
       return;
@@ -1430,45 +1648,64 @@ export class World {
     if(this.schools.length&&owner)owner.combatUntil=this.time+10000;
     // Magic resistance answers spells. Armour answers blows, and never more than 65% of one,
     // so that a full set still has a reason to dodge.
-    const block = a.kind!=='mage' ? 0 : magic ? damage*mrOf(a)/100 : Math.min(damage*.65,armorDef(a)*.35);
+    const block = a.kind!=='mage' ? Math.min(damage*.5,breedOf(a).armor||0) : magic ? damage*mrOf(a)/100 : Math.min(damage*.65,armorDef(a)*.35);
     const final = Math.max(1, Math.floor((damage - block)*(a.aegisUntil>this.time?.75:1)));
     a.hp=Math.max(0,a.hp-final);
+    if(m!==a)a.hurtAt=this.time;
     if(m!==a&&a.hp>0)this.stagger(a);
-    this.event('hurt',m,a,final,{arrow:m.kind==='archer'});
+    this.event('hurt',m,a,final,{arrow:m.kind==='archer',bolt:statsOf(m)?.bolt});
     if(a.hp>0) return;
-    if(a.kind==='pet') { this.pets.delete(a.owner); return; }
+    if(a.kind==='pet') { this.event('fall',m,a,0,{breed:a.breed||'guard',look:breedOf(a).look}); this.dismiss(a); return; }
     // player death
     delete a.combo;
     Object.assign(a,this.freeSpawn(),{warp:(a.warp||0)+1,hp:Math.ceil(a.maxHp*rules.reviveHp),mp:Math.max(a.mp,Math.floor(a.maxMp*rules.reviveMp)),casting:null,poisonUntil:0,blueUntil:0,greenUntil:0,wardUntil:0,aegisUntil:0});
-    this.pets.delete(a.id);
+    this.disband(a.id);
     this.paths.delete(a.id);
     this.msg(a,'已在村莊復活');
   }
 
   guard(g) {
     const p=this.players.get(g.owner);
-    if(!p){ this.pets.delete(g.owner); return; }
+    if(!p) return this.dismiss(g);
     if(g.next>this.time) return;
+    const b=breedOf(g),own=this.petsOf(p.id),party=new Set([p.id,...own.map(o=>o.id)]);
+    // Slow ones hurry when they fall behind, and nobody gets lost.
+    const gap=dist(g,p),step=gap>3?Math.min(b.step,220):b.step;
+    const go=to=>{if(!this.move(g,to,step))g.next=this.time+400};
     g.next=this.time+250;
     if(g.goal){
       const next=this.route(g,g.goal,true);
-      if(next) return this.move(g,next,250);
+      if(next) return this.move(g,next,step);
       g.goal=null;
     }
-    const local=nearest(g,[...this.monsters.values()].filter(m=>dist(m,g)<=1&&visible(g,m)&&(m.kind!=='slime'||m.aggro)));
+    if(gap===0){const free=this.around(p)[0];if(free)return go(free)}
+    const roused=m=>party.has(m.aggro),prey=m=>m.kind!=='slime'||m.aggro;
     const target=this.monsters.get(g.target);
-    if(!safe(g)&&!safe(p)&&local) {
-      g.next=this.time+1200;
-      g.dx=Math.sign(local.x-g.x);g.dy=Math.sign(local.y-g.y);
-      return this.hit(g,local,'attack',9+Math.floor((p.level||1)/3));
+    if(!safe(g)&&!safe(p)){
+      const reach=[...this.monsters.values()].filter(m=>dist(m,g)<=(b.range||1)&&prey(m)&&
+        (dist(m,g)<=1||g.mode==='attack'||roused(m))&&visible(g,m));
+      const foe=reach.includes(target)?target:nearest(g,reach);
+      if(foe) return this.strike(g,p,b,foe);
     }
     if(g.mode==='stay') return;
-    if(g.mode==='attack'&&!safe(p)){
-      const enemy=target??nearest(g,[...this.monsters.values()].filter(m=>dist(m,g)<=6&&m.kind!=='slime'&&visible(g,m)));
-      if(enemy&&dist(g,p)<=9) return this.move(g,this.route(g,enemy),250);
-      g.mode='follow';
+    if(!safe(p)){
+      // On the attack they look for a fight. Following, they meet whoever comes for the party.
+      const hunt=g.mode==='attack';
+      const enemy=hunt&&target||nearest(g,[...this.monsters.values()].filter(m=>prey(m)&&
+        (hunt?dist(m,g)<=6&&m.kind!=='slime':roused(m)&&dist(m,p)<=4)&&visible(g,m)));
+      if(enemy&&gap<=9) return go(this.route(g,enemy));
+      if(hunt) g.mode='follow';
     }
-    if(dist(g,p)>1) this.move(g,this.route(g,p),250);
+    if(gap>12) return this.gather(p,[g]);
+    if(gap>(own.indexOf(g)<2&&!b.range?1:2)) go(this.route(g,p));
+  }
+  strike(g,p,b,m){
+    const rally=p.rallyUntil>this.time;
+    g.next=this.time+b.cd*(rally?.8:1);
+    g.dx=Math.sign(m.x-g.x);g.dy=Math.sign(m.y-g.y);
+    if(b.slow&&m.kind!=='boss')m.slowUntil=Math.max(m.slowUntil||0,this.time+b.slow);
+    const damage=(b.hit+Math.floor(p.level*b.hitLv))*(1+rules.charm*charm(data,p))*(rally?1.3:1);
+    this.hit(g,m,b.bolt?'bolt':'attack',damage,b.bolt?{look:b.bolt}:undefined);
   }
 
   slowFactor(m){
@@ -1524,7 +1761,10 @@ export class World {
     if(m.casting){
       const t=actors.find(a=>a.id===m.casting.target);
       m.casting=null;
-      if(t&&dist(m,t)<= (m.castingRange||range)+ (m.kind==='boss'?1:0) && visible(m,t)) this.hurt(m,t,s.damage);
+      if(t&&dist(m,t)<= (m.castingRange||range)+ (m.kind==='boss'?1:0) && visible(m,t)){
+        if(s.poison&&t.kind==='mage'&&this.random()<s.poison)this.poison(t);
+        this.hurt(m,t,s.damage,!!s.bolt);
+      }
       m.next=this.time+(s.cd||1200)-(range===5?450:500);
       return;
     }
@@ -1532,7 +1772,9 @@ export class World {
     const aggroRange = m.kind==='boss'?10:5;
     const leash = m.kind==='boss'?18:9;
     const targets=actors.filter(a=>dist(m,a)<=aggroRange&&visible(m,a)&&(m.kind!=='slime'||m.aggro));
-    const target=nearest(m,targets)??actors.find(a=>a.id===m.aggro&&dist(m,a)<=leash);
+    // The heavy ones of a squad draw the enemy to themselves.
+    const draw=a=>dist(m,a)-(a.kind==='pet'&&breedOf(a).taunt||0);
+    const target=targets.sort((a,b)=>draw(a)-draw(b))[0]??actors.find(a=>a.id===m.aggro&&dist(m,a)<=leash);
     const speed=(s.step||500)*this.slowFactor(m);
     // The leash is tied to the place where it noticed someone, wherever it had strolled to.
     if(!target||m.post&&dist(m,m.post)>leash) {
@@ -1553,19 +1795,20 @@ export class World {
     }
     m.dx=Math.sign(target.x-m.x);
     m.dy=Math.sign(target.y-m.y);
-    if(m.kind==='archer'||m.kind==='zombie'||m.kind==='boss'||m.elite){
+    if(m.kind==='archer'||m.kind==='zombie'||m.kind==='boss'||m.elite||s.windup||s.bolt){
       m.next=this.time+(range>=2?450:500);
       m.casting={target:target.id,skill:'attack',end:m.next};
       m.castingRange=range;
       return;
     }
-    if(m.kind==='ghoul'&&target.kind==='mage'&&this.random()<.25){
-      target.poisonUntil=this.time+8000;
-      target.poisonTick=this.time+2000;
+    if(target.kind==='mage'&&(s.poison||m.kind==='ghoul')&&this.random()<(s.poison||.25)){
+      this.poison(target);
     }
     this.hurt(m,target,s.damage);
     m.next=this.time+(s.cd||1200);
   }
+
+  poison(p){ p.poisonUntil=this.time+8000;p.poisonTick=this.time+2000; }
 
   tick(){
     this.time+=50;
@@ -1597,7 +1840,13 @@ export class World {
       if(!next||dest.step||dist(next,dest)===0) this.paths.delete(p.id);
       this.move(p,next);
     }
-    for(const g of this.pets.values()) this.guard(g);
+    if(this.time%1000===0)for(const p of this.players.values()){
+      // Less charisma, a smaller squad: the last to come is the first to go.
+      const own=this.petsOf(p.id);
+      while(own.length>squadSlots(data,p)){const g=own.pop();this.dismiss(g);this.msg(p,'魅力不足，'+g.name+'離開了')}
+      if(this.time%5000===0)for(const g of own)if(!(g.hurtAt>this.time-8000))g.hp=Math.min(g.maxHp,g.hp+Math.ceil(g.maxHp*.06));
+    }
+    for(const g of [...this.pets.values()]) this.guard(g);
     for(const m of this.monsters.values()) this.enemy(m);
   }
 
@@ -1644,6 +1893,8 @@ export class World {
       const idx=Number(String(id).slice(1));
       const def=spawns[idx];
       if(!def || !monsters[m.kind]){ w.monsters.delete(id); continue; }
+      // Another kind lives in this den now.
+      if(m.kind!==def[0]){ w.monsters.delete(id); w.respawn.set(idx,w.time+1000); continue; }
       if(!Number.isFinite(m.hp) || m.hp<=0){ w.monsters.delete(id); w.respawn.set(idx,w.time+1000); }
       if(!cell(m)||tile(m)==='#'){ m.x=def[1]; m.y=def[2]; }
       // Dens may have moved since the save was made. The monster strolls over by itself.

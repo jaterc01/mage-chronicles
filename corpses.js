@@ -1,5 +1,6 @@
 // Fallen monsters: runs the ragdolls, draws their pieces, and keeps the bodies on the ground.
 import {Ragdoll,KINDS,flat} from './ragdoll.js';
+import {paintMonsterDead,isMonsterAtlasReady} from './monster-atlas.js';
 
 const LIFE=90000,FADE=4000,MOST=28,FEW=12;
 let art=null;
@@ -13,7 +14,10 @@ export function loadParts(){
 }
 
 const plain={skeleton:['#e6d9b8','#6d5a3e'],archer:['#e6d9b8','#6d5a3e'],zombie:['#8f9a72','#3d4231'],
-  ghoul:['#8a6a5c','#3a2723'],warden:['#7f97b4','#26303f'],boss:['#5b5f70','#17181f'],slime:['#52d98c','#14613c']};
+  ghoul:['#8a6a5c','#3a2723'],warden:['#7f97b4','#26303f'],boss:['#5b5f70','#17181f'],slime:['#52d98c','#14613c'],
+  knight:['#7f97b4','#26303f'],guard:['#cfe3de','#3a5e63']};
+const rigAlias={knight:'warden',guard:'skeleton'};
+const flatShadow={wolf:25,hound:25,alpha:34,spider:26,matron:36,wraith:24,golem:32,rime:32,drake:34};
 const thick={torso:9,head:8,armUpper:3.2,armLower:3,legUpper:4,legLower:3.6,weapon:2};
 // What the killing blow leaves on the body.
 const washes={fire:['#1c0d07',.46],ice:['#9fe4ff',.5],turn:['#fff1b8',.22],light:['#7fb8ff',.14]};
@@ -41,7 +45,19 @@ function stick(c,kind,name,A,B,scale){
 }
 // Draw one body with the world position of its middle at the origin.
 function paint(c,body,cx,cy){
-  const {doll,kind}=body,scale=doll.type.scale&&!art?doll.type.scale:1,set=art?.pieces[kind];
+  const {doll,kind}=body;
+  if(doll.type.flat){
+    const m=flat(doll.middle());
+    c.save();c.translate(m.x-cx,m.y-cy);
+    if(!paintMonsterDead(c,kind,body.angle)){
+      const r=flatShadow[kind]||26;
+      c.fillStyle='#191d24';
+      c.beginPath();c.ellipse(0,-4,r,r*.48,0,0,Math.PI*2);c.fill();
+    }
+    c.restore();return;
+  }
+  const artKind=rigAlias[kind]||kind;
+  const scale=doll.type.scale&&!art?doll.type.scale:1,set=art?.pieces[artKind];
   if(kind==='slime')return puddle(c,body,cx,cy);
   const list=doll.bones.map(b=>({b,A:flat(b.a),B:flat(b.b),d:(b.a.y+b.b.y)*.5+order[b.name]*3}));
   list.sort((u,v)=>u.d-v.d);
@@ -79,13 +95,15 @@ function wash(c,body,w,h){
 
 export class Corpses{
   constructor({wall,onContact}={}){this.list=[];this.bits=[];this.wall=wall;this.onContact=onContact;this.scratch=null}
-  add({id,kind,elite,x,y,angle,from,by},ms){
-    const key=kind==='ghoul'&&elite?'warden':kind;
+  add({id,kind,look,elite,x,y,angle,from,by},ms){
+    const raw=look||kind;
+    const key=raw==='ghoul'&&elite?'warden':raw;
     if(!KINDS[key])return;
     let seed=7;for(const ch of id+ms)seed=(seed*31+ch.charCodeAt(0))>>>0;
     // Screen y is half of ground y.
-    const doll=new Ragdoll({kind:key,x,y:y*2,angle,from,by,seed,rig:art?.rig?.[key],wall:this.wall});
-    const body={doll,kind:key,by,at:ms,last:ms,shape:seed%7,image:null,noise:0,dust:0};
+    const rigKey=rigAlias[key]||key;
+    const doll=new Ragdoll({kind:key,x,y:y*2,angle,from,by,seed,rig:art?.rig?.[rigKey],wall:this.wall});
+    const body={doll,kind:key,angle:angle??Math.PI/2,by,at:ms,last:ms,shape:seed%7,image:null,noise:0,dust:0};
     this.list.push(body);
     if(by==='ice')this.scatter('ice',x,y,8,ms,from);
     if(by==='fire')this.scatter('smoke',x,y,5,ms,from);
@@ -119,7 +137,8 @@ export class Corpses{
         // The first hard landings raise dust.
         if(b.dust<3&&b.kind!=='slime'&&!few){b.dust++;this.scatter('dust',hit.x,hit.y*.5,3,ms,0)}
       }
-      if(b.doll.asleep&&(art||ms-b.at>8000))this.bake(b);
+      const ready=b.doll.type.flat?isMonsterAtlasReady(b.kind):!!art;
+      if(b.doll.asleep&&(ready||ms-b.at>8000))this.bake(b);
     }
     for(let i=this.bits.length-1;i>=0;i--){
       const p=this.bits[i],t=ms-p.at;
@@ -133,6 +152,11 @@ export class Corpses{
     }
   }
   bounds(b){
+    if(b.doll.type.flat){
+      const q=flat(b.doll.middle()),s=b.doll.type.scale||1;
+      const hw=Math.ceil(96*s),ht=Math.ceil(86*s),hb=Math.ceil(52*s);
+      return {x:Math.floor(q.x-hw),y:Math.floor(q.y-ht),w:hw*2,h:ht+hb};
+    }
     let l=1e9,t=1e9,r=-1e9,d=-1e9;
     for(const p of b.doll.p){const q=flat(p);l=Math.min(l,q.x);r=Math.max(r,q.x);t=Math.min(t,q.y);d=Math.max(d,q.y)}
     const m=b.kind==='boss'?46:30;
@@ -151,6 +175,11 @@ export class Corpses{
   bake(b){b.image=document.createElement('canvas');b.box=this.render(b,b.image)}
   shadow(c,b){
     c.fillStyle='#05070a3c';
+    if(b.doll.type.flat){
+      const m=b.doll.middle(),r=flatShadow[b.kind]||26;
+      c.beginPath();c.ellipse(m.x,m.y*.5,r,r*.44,0,0,7);c.fill();
+      return;
+    }
     for(const n of b.doll.bones)if(n.name==='torso'||n.name==='head'||n.name==='legUpper'){
       const x=(n.a.x+n.b.x)/2,y=(n.a.y+n.b.y)/4;
       c.beginPath();c.ellipse(x,y,n.name==='torso'?17:9,n.name==='torso'?7:4,0,0,7);c.fill();
