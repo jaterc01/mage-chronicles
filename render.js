@@ -133,7 +133,7 @@ function veil(c,ms){
 }
 function mark(c,a,self,locked,t){
   // Keep the health bar clear of tall headwear.
-  const tall=a.kind==='mage'?{hat:18,crown:9}[a.gear?.hat]||0:0;
+  const tall=a.kind==='mage'?4+({hat:18,crown:9}[a.gear?.hat]||0):0;
   const y=3-(bodies[a.look||a.kind]?.[1]||92)-tall;
   c.textAlign='center'; c.lineJoin='round';c.font='bold 14px "Microsoft JhengHei",sans-serif';
   c.strokeStyle='#120f0b';c.lineWidth=3;

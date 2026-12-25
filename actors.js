@@ -579,7 +579,7 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
   // A shared picture must have one size: the end of a spell already shows the resting figure.
   const roomy=picture?!/^(idle|walk)/.test(picture):active
   const box=LOOK_BOX[look]
-  const top=box?(roomy?box[3]:box[0]):look==='boss'?140:look==='slime'?44:roomy?122:101
+  const top=box?(roomy?box[3]:box[0]):look==='boss'?140:look==='slime'?44:look==='mage'?(roomy?131:110):roomy?122:101
   const half=box?(roomy?box[4]:box[1]):look==='boss'?(roomy?119:59):look==='slime'?36:roomy?88:look==='archer'?60:look==='ghoul'?59:look==='zombie'?48:41
   const bottom=box?box[2]:look==='boss'?19:14
   const cache=moving&&!active&&!hit?strides:frames

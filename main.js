@@ -8,7 +8,7 @@ import {fieldHint,practice} from './quest.js';
 import {academy,combatLabel} from './academy.js';
 import {terrain} from './land.js';
 import {preloadMonsters} from './monster-atlas.js';
-import {preloadMage} from './mage-atlas.js';
+import {portraitOf,preloadMage} from './mage-atlas.js';
 import {FAR,SAFE,castBlock,castHold,distance,hasty,sight} from './intent.js';
 import {Hunt} from './hunt.js';
 import {Bar,PAGES,knows,levelOf,spellbook} from './skillbar.js';
@@ -854,6 +854,7 @@ function sale(k,price,line){
 }
 function flip(id){$(id).hidden=!$(id).hidden;drawSheets()}
 let sheetKey='';
+const bust=new Image();bust.alt='角色半身像';
 function drawSheets(){
  const root=$('sheet');
  if(!me||root.hidden)return;
@@ -863,7 +864,11 @@ function drawSheets(){
  const header=el('header',me.name+'　Lv. '+me.level,root);
  btn('×',()=>flip('sheet'),header);
  const layout=el('div','',root);layout.className='attributes';
- const list=el('div','',layout);
+ // The same picture element stays, so that a change of numbers never makes it blink.
+ const look=portraitOf(me.gear);
+ if(bust.dataset.look!==look){bust.dataset.look=look;bust.src=look}
+ el('figure','',layout).append(bust);
+ const list=el('div','',layout);list.className='numbers';
  for(const [k,v] of Object.entries({'HP':me.hp+'/'+me.maxHp,'MP':me.mp+'/'+me.maxMp,'AC':me.ac,Weight:load()+'%',Str:8,Dex:10,Con:12,Int:me.gear.hat?17:16,Wis:14,Cha:me.cha,'Magic Level':Math.min(10,Math.ceil(me.level/4)),'Magic Bonus':Math.floor(((me.gear.hat?17:16)-10)/2),'魔攻':me.sp,'抗性':me.mr+'%'})){
   const line=el('div',k,list);el('b',v,line);
  }

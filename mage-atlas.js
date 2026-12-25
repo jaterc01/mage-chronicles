@@ -13,6 +13,8 @@ function load(name){
   return s;
 }
 export const sheetOf=gear=>(gear?.robe==='royal'?'royal':gear?.robe?'robe':'starter')+(gear?.cape?'-cape':'');
+// The bust in the character window. Hats without a picture of their own look like the wide one.
+export const portraitOf=gear=>'portrait-'+sheetOf({robe:gear?.robe})+'-'+(!gear?.hat?'none':gear.hat==='crown'?'crown':'hat')+'.webp';
 // Resolves when the pictures are ready, or could not be read.
 export const preloadMage=gear=>Promise.all([load(sheetOf(gear))?.done,gear?.hat&&load('hat')?.done]);
 
