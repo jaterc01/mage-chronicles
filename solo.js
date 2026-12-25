@@ -37,6 +37,14 @@ export class Solo {
     this.elapsed=0;
     this.saved=0;
   }
+  // Move to another map. The caller has read its file already.
+  travel(World,map){
+    const old=this.world,fee=old.leaving?.fee||0;
+    old.leaving=null;
+    this.world=World.cross(old,map);
+    this.leg=this.walk=this.turn=null;this.halt=false;this.shown=null;
+    this.player=this.world.players.get(id);this.player.gold-=fee;
+  }
   save(){
     if(this.storage.getItem(slot)!==this.previous)throw Error('另一個分頁已存檔，請重新載入');
     const saved=Date.now(),raw=JSON.stringify({version:1,saved,state:this.world.serialize()});

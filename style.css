@@ -111,7 +111,6 @@ aside footer{border-top:1px solid #9a8056;color:#efdb92;text-align:center;margin
 #tools{right:var(--r);top:var(--t)}
 #map{top:calc(var(--t) + 74px);padding:3px;opacity:.85;cursor:pointer}
 #mini{width:135px}
-#map.large #mini{width:min(45vw,300px)}
 #place{right:var(--r);top:calc(var(--t) + 228px);text-align:right;letter-spacing:1px;font:bold 15px Georgia,"Microsoft JhengHei",sans-serif;color:#ffe7ae;text-shadow:1px 1px 2px #000,-1px -1px 2px #000,0 0 4px #000}
 #place.safe{color:#83e4ff}
 #petbar{top:var(--t);left:var(--l)}
@@ -394,3 +393,31 @@ label{display:none}.gold{padding:8px 0;margin-top:9px}
  /* A finger on a touch laptop has no right button, so it keeps the way out. */
  #hud.quiet:not(.finger)>#aim{display:none}
 }
+
+/* The new lands: rift, blizzard and the map of the world. */
+#hud>#rift{right:var(--r);top:calc(var(--t) + 262px);padding:6px 12px 9px;text-align:right;pointer-events:none;border-color:#9a63e0;background:linear-gradient(90deg,#b06bff 0 var(--v,0%),#2b1a3d var(--v,0%)) bottom/100% 4px no-repeat,#15101ccc;z-index:2}
+#rift b{display:block;color:#e3c8ff;font-size:15px}#rift small{display:block;color:#cbb6e2;font-size:13px}
+#rift[hidden]{display:none!important}
+#place.storm{color:#bfe6ff}
+#window:has(.worldMap){width:min(720px,96vw,max(340px,calc((94dvh - 150px)*2.5)))}
+.worldMap{display:block;margin:6px 0;width:100%;height:auto;background:#07090b;border:1px solid #6d5a3a}
+.ports{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.ports button{min-height:48px;margin:0}.ports small{display:block;color:#cdbb94;font-size:12px}
+@media(max-height:540px) and (orientation:landscape){
+#hud>#rift{right:auto;left:var(--l);top:calc(var(--t) + 128px);text-align:left;padding:4px 10px 7px}
+#rift b{font-size:14px}#rift small{font-size:12px}
+}
+@media(max-width:700px) and (orientation:portrait){
+#hud>#rift{top:calc(var(--t) + 264px)}
+}
+/* The curtain between two maps. */
+#journey{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 50% 45%,#10202c,#03070b 70%);animation:curtain .35s ease-out}
+#journey[hidden]{display:none}
+#journey b{font-size:clamp(28px,6vw,46px);color:#ffe7ae;letter-spacing:.12em;text-shadow:0 0 26px #74e4ff66}
+#journey span{color:#b9cbd4;font-size:15px;max-width:80vw;text-align:center;line-height:1.6}
+@keyframes curtain{from{opacity:0}}
+.lands button{border-color:#6d8fa0}
+.lands button.hard small:first-of-type{color:#ff9c86}
+
+#content .warn{color:#ffc46b;margin:0 0 8px}
+.ports.lands{grid-template-columns:repeat(auto-fit,minmax(122px,1fr))}

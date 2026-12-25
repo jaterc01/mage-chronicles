@@ -35,7 +35,7 @@ export function castBlock(data,me,k,target,time,travel=150,pets=[]){
  }
  if(me.mp<skill.mp)return '魔力不足';
  if(k==='rally'&&!pets.some(g=>g.owner===me.id))return '沒有召喚怪物';
- if(skill.aim==='self')return null;
+ if(skill.aim==='self')return skill.area&&data.map[me.y]?.[me.x]==='s'?SAFE:null;
  if(!target)return '附近沒有敵人';
  if(skill.aim==='ally'){
   if(k==='heal'&&target.hp>=target.maxHp)return '生命已滿';

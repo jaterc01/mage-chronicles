@@ -1,5 +1,6 @@
 import * as spells from './spells.js'
-import {cues,loadBank,pick} from './sounds.js'
+import {soundBank} from './audio.js'
+import {landOf,planAt} from './lands.js'
 import {aside,treasure} from './render.js'
 // All timings use the presentation clock. No spell results are predicted here.
 const clamp = x => Math.max(0, Math.min(1, x))
@@ -9,172 +10,20 @@ const ink = {
   attack:'#ffeacf', hurt:'#ff6358', drain:'#58acff', loot:'#ffde70',
   pickup:'#ffde70', miss:'#c0b6ad', kill:'#bcc9df', cast:'#b5deff',
   siphon:'#ff8fae', chain:'#d9c8ff', root:'#c2ef8a', rally:'#ffd98a', mend:'#8dffa6', meteor:'#ff9b3d', bolt:'#dfe6ee',
+  venom:'#b6f26a', nova:'#8fdcff',
   blast:'#ff9b3d', blaze:'#ff7125', frost:'#70dfff', aegis:'#ffd98a', rise:'#9a7cff'
 }
 const projectiles = new Set(['fire','light','ice'])
 
-function soundBank() {
-  let ac, output, noise, voices = 0, volume = .72, muted = false
-  const recent = new Map(), lastClip = new Map()
-  let bank = null
-  function gain() {
-    if (output) output.gain.setTargetAtTime(muted ? 0 : volume, ac.currentTime, .02)
-  }
-  async function unlock() {
-    try {
-      if (!ac) {
-        const Engine = window.AudioContext || window.webkitAudioContext
-        if (!Engine) return false
-        ac = new Engine()
-        output = ac.createGain()
-        const limiter = ac.createDynamicsCompressor()
-        limiter.threshold.value = -15
-        limiter.ratio.value = 6
-        output.connect(limiter).connect(ac.destination)
-        gain()
-        // Recorded sounds. Until they arrive, or without them, the tones below play.
-        loadBank(ac).then(b => { bank = b })
-        noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)
-        const samples = noise.getChannelData(0)
-        for (let i=0; i<samples.length; i++) samples[i] = Math.random()*2-1
-        // Distant flame bed with irregular short crackles.
-        const hiss = ac.createBufferSource(), bed = ac.createGain(), low = ac.createBiquadFilter()
-        low.frequency.value = 440
-        bed.gain.value = .043
-        hiss.buffer = noise
-        hiss.loop = true
-        hiss.connect(low).connect(bed).connect(output)
-        hiss.start()
-        setInterval(() => {
-          if (ac.state === 'running' && !muted && !document.hidden && Math.random() < .33)
-            note(1100, 300, .04 + Math.random()*.06, .022, 0, 'noise')
-        }, 413)
-        document.addEventListener('visibilitychange', () => {
-          if (document.hidden && ac.state === 'running') ac.suspend().catch(() => {})
-          else if (!document.hidden) void unlock()
-        })
-      }
-      if (ac.state !== 'running') {
-        await Promise.race([ac.resume(),new Promise(resolve => setTimeout(resolve,1200))])
-      }
-      return ac.state === 'running'
-    } catch { return false }
-  }
-  async function loadSound(id, urls) {
-    if (!ac) return false
-    for (const url of urls) {
-      try {
-        const response = await fetch(url)
-        if (!response.ok) continue
-        const result = await Promise.race([
-          ac.decodeAudioData(await response.arrayBuffer()),
-          new Promise(resolve => setTimeout(() => resolve(null),3000))
-        ])
-        if (!result) continue
-        clips.set(id, result)
-        return true
-      } catch { /* Try another codec, then retain the synthesized sound. */ }
-    }
-    return false
-  }
-  function start(node, when, duration) {
-    voices++
-    node.onended = () => { voices-- }
-    node.start(when)
-    node.stop(when + duration)
-  }
-  function note(hz, end, length, amp, delay=0, wave='sine') {
-    if (voices >= 12) return
-    const when = ac.currentTime + delay
-    const env = ac.createGain()
-    let node, freq
-    if (wave === 'noise') {
-      node = ac.createBufferSource()
-      node.buffer = noise
-      const filter = ac.createBiquadFilter()
-      filter.type = 'bandpass'
-      freq = filter.frequency
-      node.connect(filter).connect(env)
-    } else {
-      node = ac.createOscillator()
-      node.type = wave
-      freq = node.frequency
-      node.connect(env)
-    }
-    freq.setValueAtTime(hz, when)
-    freq.exponentialRampToValueAtTime(end, when + length*.8)
-    env.gain.setValueAtTime(.0001, when)
-    env.gain.linearRampToValueAtTime(amp, when + Math.min(.012,length/5))
-    env.gain.exponentialRampToValueAtTime(.0001, when+length)
-    env.connect(output)
-    start(node, when, length+.01)
-  }
-  const silent = () => muted || !volume || ac?.state !== 'running' || document.hidden
-  // Plays the recorded layers of one game event. Returns false when there are none.
-  function sample(event, delay=0, level=1) {
-    if (silent()) return true
-    if (!bank) return false
-    const list = cues(event)
-    for (const {id,gain,delay:wait,rate} of list) {
-      const when = ac.currentTime + delay + wait/1000
-      // One blow that strikes a crowd must not add up to a roar.
-      if (voices >= 24 || Math.abs(when - (recent.get(id) ?? -1)) < .05) continue
-      const clip = pick(id, lastClip.get(id)), at = bank.offsets[clip]
-      if (!at) continue
-      recent.set(id,when); lastClip.set(id,clip)
-      const src = ac.createBufferSource(), vol = ac.createGain()
-      src.buffer = bank.buffer
-      src.playbackRate.value = rate[0] + Math.random()*(rate[1]-rate[0])
-      vol.gain.value = gain*level
-      src.connect(vol).connect(output)
-      voices++
-      src.onended = () => { voices-- }
-      src.start(when, at[0]+bank.shift, at[1])
-    }
-    return list.length>0
-  }
-  function play(type, item, delay=0) {
-    if (silent() || voices >= 12) return
-    const t = ac.currentTime
-    if (t - (recent.get(type) ?? -1) < (type === 'loot' ? .1 : .035)) return
-    recent.set(type,t)
-    const tone = (a,b,d,v,dt=0,w='sine') => note(a,b,d,v,delay+dt,w)
-    const air = (a,b,d,v) => tone(a,b,d,v,0,'noise')
-    const bells = (notes,step=.055,amp=.1) => notes.forEach((n,i) => tone(n,n*.998,.52,amp,i*step))
-    switch(type) {
-      case 'cast': tone(246,494,.34,.069); tone(370,740,.32,.04); break
-      case 'release': air(350,2000,.22,.14); break
-      case 'fire': air(1350,100,.62,.49); tone(156,38,.34,.32); break
-      case 'light': tone(1240,620,.18,.08); bells([880,1320],.026,.06); break
-      case 'ice': air(3200,700,.32,.18); bells([1480,1976,1109,1661],.026,.047); break
-      case 'turn': air(2500,180,.46,.36); tone(190,47,.44,.27); bells([659,988,1319,1975],.032,.093); break
-      case 'drain': tone(260,1050,.44,.103,.06); tone(390,1575,.46,.043,.08); break
-      case 'attack': air(800,170,.12,.3); tone(225,78,.18,.22,0,'triangle'); break
-      case 'hurt': air(740,80,.19,.24); tone(125,49,.24,.21); break
-      case 'heal': bells([440,554,659,880]); break
-      case 'drink': tone(620,150,.13,.094); tone(300,590,.16,.082,.11); break
-      case 'summon': tone(105,210,.65,.17); bells([277,415,554]); break
-      case 'miss': air(500,130,.18,.13); break
-      case 'level': bells([392,494,587,784,988,1175],.09,.13); break
-      case 'enhance': tone(330,990,.32,.065); bells([659,988,1319],.07,.095); break
-      case 'break': air(2900,130,.47,.34); tone(260,46,.38,.16); break
-      case 'rare': bells([1175,1568,1976,2349,3136],.075,.12); tone(196,392,.9,.09,.02); break
-      case 'loot':
-        if (item === 'gold') bells([1318,1760],.055,.065)
-        else if (/Scroll|book|home|blink/.test(item)) { air(1500,500,.24,.13); bells([659,988]) }
-        else bells([880,1175],.05,.073)
-    }
-  }
-  // A deep push under a heavy blow.
-  const thump = delay => { if (!silent()) note(118,34,.34,.42,delay) }
-  return { unlock, sample, thump, play, mute(b) { muted=!!b; gain() }, volume(v) { if (Number.isFinite(v)) volume=clamp(v); gain() } }
+// What is under her boots. The village square and the castle have stone floors.
+function floor(x,y,map) {
+  const tx=x/96+y/48, ty=y/48-x/96, land=landOf(Math.round(tx),Math.round(ty)), plan=planAt(Math.round(tx),Math.round(ty))
+  if (map?.[Math.round(ty)]?.[Math.round(tx)]==='w') return 'water'
+  if (plan==='c' || plan==='p' || land==='village' && Math.hypot(tx-16,ty-16)<4) return 'stone'
+  return land==='frost' ? 'snow' : 'grass'
 }
-
-// The village square and the castle have stone floors.
-function paved(x,y) {
-  const tx=x/96+y/48, ty=y/48-x/96
-  return tx>39 && ty>39 || Math.hypot(tx-16,ty-16)<4
-}
+// These come from the rules, not from a blow. They have a sound and their own picture in omens.js.
+const signs = new Set(['omen','burst','ambush','shield','block','roar','fade','rift','riftopen','riftclose','stone'])
 
 function label(e) {
   const v=e.value
@@ -185,7 +34,7 @@ function label(e) {
     case 'drink': case 'heal': return v>0 ? '+'+v+' HP' : ''
     case 'drain': return v>0 ? '+'+v+' MP' : ''
     case 'fire': case 'ice': case 'light': case 'attack': case 'hurt':
-    case 'siphon': case 'chain': case 'root': case 'bolt': return v>0 ? '−'+v : ''
+    case 'siphon': case 'chain': case 'root': case 'bolt': case 'venom': return v>0 ? '−'+v : ''
     default: return ''
   }
 }
@@ -194,7 +43,7 @@ function label(e) {
 const tint = (e) => e.type !== 'drink' ? ink[e.type] : /blue/i.test(e.item) ? '#6fb4ff' : /green/i.test(e.item) ? '#8df58f' : '#ff8f7a'
 
 export function createFX() {
-  const audio=soundBank(), effects=[], loot=[], scars=[], spots=new Map(), tips=new Map(), cold=new Map()
+  const audio=soundBank(), voiced=new Map(), effects=[], loot=[], scars=[], spots=new Map(), tips=new Map(), cold=new Map()
   let shock=0, impact=0, serial=0, hero='', foot=0
   spells.loadArt()
   const spot=(id,x,y) => spots.get(id) || {x:(x-y)*48,y:(x+y)*24}
@@ -205,12 +54,15 @@ export function createFX() {
   }
   const fx={
     reduced:false, unlock:audio.unlock,
-    mute:audio.mute, volume:audio.volume,
+    mute:audio.mute, volume:audio.volume, music:audio.music, scene:audio.scene,
+    // A page turns, a list opens.
+    page() { audio.sample({type:'page'}) },
+    get score() { return audio.score },
     // A falling body or a loose bone touches the ground.
-    contact(matter,hit) {
+    contact(matter,hit,by,at) {
       const level=Math.min(1,.25+hit.speed/700)
       audio.sample(matter==='slime'?{type:'attack',kind:'slime'}:
-        {type:'contact',kind:matter==='bone'?'skeleton':matter==='metal'?'boss':'zombie'},0,matter==='slime'?level*.35:level)
+        {type:'contact',kind:matter==='bone'?'skeleton':matter==='metal'?'boss':'zombie'},0,matter==='slime'?level*.35:level,at)
     },
     push(events,meId) {
       const now=performance.now()
@@ -224,6 +76,16 @@ export function createFX() {
         const type=e.type==='blast'?e.skill:e.type
         if(type==='enhance'||type==='break'){
           if(e.source===meId)audio.play(e.success?'enhance':'break')
+          continue
+        }
+        if (signs.has(type)) {
+          const by=type==='omen'||type==='ambush'||type==='roar'?spots.get(e.source):null
+          audio.sample({type,look:e.look},0,1,by||{x:(e.x-e.y)*48,y:(e.x+e.y)*24})
+          if (['stone','riftopen','riftclose'].includes(type)) audio.score?.rest(2.6)
+          if (type==='burst'||type==='roar'||type==='riftopen') {
+            const near=spots.get(meId)
+            if (near && Math.hypot(near.x-(e.x-e.y)*48,near.y-(e.x+e.y)*24)<520) { impact=now; shock=type==='roar'?5:3 }
+          }
           continue
         }
         if (!Object.hasOwn(ink,type) || !Number.isFinite(e.x) || !Number.isFinite(e.y)) continue
@@ -253,23 +115,25 @@ export function createFX() {
             if (scars.length>14) scars.shift()
           }
         }
-        if (projectiles.has(type)&&!burst || e.type==='blast') audio.sample({type:'cast',skill:spells.kin[type]||type})||audio.play('release')
+        const here=spots.get(e.source)||{x:((e.fromX??e.x)-(e.fromY??e.y))*48,y:((e.fromX??e.x)+(e.fromY??e.y))*24}, there=spots.get(e.target)||{x:(e.x-e.y)*48,y:(e.x+e.y)*24}
+        if (projectiles.has(type)&&!burst || e.type==='blast') audio.sample({type:'cast',skill:e.type==='blast'?type:spells.kin[type]||type},0,1,here)||audio.play('release')
         if (type==='rise') continue
         const when=type==='drain'?0:e.type==='blast'&&type!=='meteor'?.12:delay/1000
         if (type==='cast') {
           audio.play(type)
-          if (e.skill==='turn'||e.skill==='meteor') audio.sample({type:'cast',skill:e.skill},0,.7)
+          if (e.skill==='turn'||e.skill==='meteor') audio.sample({type:'cast',skill:e.skill},0,.7,here)
         } else {
           // The fall of the enemy has its own event, so the blow leaves it out.
           const hit=type==='hurt'&&e.target!==meId
-          audio.sample({type:hit?'attack':e.type,skill:e.skill,kind:hit?'pet':e.kind,elite:e.elite,by:e.by,item:e.item,look:e.look},when,pet||hit?.45:e.hop?.6:group&&type==='heal'?.35:1)||audio.play(spells.kin[type]||type,e.item,when)
+          audio.sample({type:hit?'attack':e.type,skill:e.skill,kind:hit?'pet':e.kind,elite:e.elite,by:e.by,item:e.item,look:e.look},when,pet||hit?.45:e.hop?.6:group&&type==='heal'?.35:1,there)||audio.play(spells.kin[type]||type,e.item,when)
           if (e.heavy) audio.thump(when)
+          if (type==='level'&&e.target===meId) audio.score?.rest(2.2)
           // A rare find rings out by itself once it has landed.
           if (type==='loot' && e.rare) audio.play('rare',e.item,when+.2)
         }
-        if ((e.source===meId || e.target===meId) && (e.heavy || ['fire','ice','turn','blaze','frost','meteor'].includes(type)&&!pet)) {
+        if ((e.source===meId || e.target===meId) && (e.heavy || ['fire','ice','turn','blaze','frost','meteor','nova'].includes(type)&&!pet)) {
           impact=now+delay
-          shock=type==='meteor'?6:e.heavy?4:type==='turn'?3:2
+          shock=type==='meteor'||type==='nova'?6:e.heavy?4:type==='turn'?3:2
         }
       }
     },
@@ -314,7 +178,13 @@ export function createFX() {
       if (a.id===hero && e.moving && a.kind==='mage') {
         // A foot lands twice in each stride.
         const step=Math.floor(e.phase/Math.PI+.5)%2
-        if (step!==foot) { foot=step; audio.sample({type:'step',surface:paved(e.x,e.y)?'stone':'grass'}) }
+        if (step!==foot) { foot=step; audio.sample({type:'step',surface:floor(e.x,e.y,fx.map)}) }
+      }
+      const voice=a.maxHp&&!a.owner&&a.kind!=='mage'&&(a.look||a.kind)
+      if (voice && !a.hidden) {
+        // One of the crowd speaks at a time, and never often.
+        const next=voiced.get(voice)??voiced.set(voice,ms+1500+Math.random()*5000).get(voice)
+        if (ms>next) { voiced.set(voice,ms+5000+Math.random()*9000); audio.sample({type:'voice',kind:voice},0,1,s) }
       }
       if (spell) {
         const side=Math.sign(Math.round(Math.cos(e.angle)*4)), t=tips.get(a.id)||{}
@@ -340,6 +210,22 @@ export function createFX() {
         const k=cold.get(a.id)
         if (k) k.done=true
         if (a.slowUntil>time) { c.save(); spells.chill(c,0,0,ms); c.restore() }
+      }
+    },
+    // The light that spells throw on the ground.
+    lights(add,ms) {
+      for (const f of effects) {
+        const a=ms-f.now, b=a-f.delay, color=spells.hue[f.type]
+        if (!color || a<0 || f.shot==='arrow' || b>f.duration || f.type==='loot' || f.type==='kill' && b<0) continue
+        const at=f.fixed||spot(f.e.target,f.e.x,f.e.y)
+        if (b<0) {
+          if (!f.flies) continue
+          const from=spot(f.e.source,f.e.fromX??f.e.x,f.e.fromY??f.e.y), p=f.type==='meteor'?1:clamp(a/f.delay)
+          add(from.x+(at.x-from.x)*p,from.y+(at.y-from.y)*p-20,f.type==='meteor'?160+300*clamp(a/f.delay):190,color,.85)
+        } else {
+          const big=f.type==='meteor'||f.type==='nova'||f.type==='blaze'||f.type==='frost'
+          add(at.x,at.y-20,big?520:projectiles.has(f.type)?300:220,color,(big?1.25:projectiles.has(f.type)?1.05:.6)*(1-b/f.duration)**1.6)
+        }
       }
     },
     // Above everything, in screen space.

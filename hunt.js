@@ -23,7 +23,9 @@ export class Hunt{
 }
 
 // Half the width and the height of bodies that are not shaped like a person.
-export const bodies={slime:[24,42],wolf:[36,60],hound:[36,60],alpha:[46,80],spider:[36,52],matron:[48,72],wraith:[26,104],golem:[36,130],rime:[36,130],drake:[52,104],boss:[46,128]};
+export const bodies={slime:[24,42],wolf:[36,60],hound:[36,60],alpha:[46,80],spider:[36,52],matron:[48,72],wraith:[26,104],golem:[36,130],rime:[36,130],drake:[52,104],boss:[46,128],
+ gator:[62,58],sporeling:[34,86],sporelet:[24,54],marshwisp:[28,84],mite:[44,64],yeti:[54,132],witch:[32,118],treant:[58,168],rootking:[74,214],wyrm:[78,156],
+ sexton:[36,146],marshal:[34,136],jailer:[50,178],brood:[84,82],oracle:[42,156]};
 // The enemy nearest to a click. Fingers are less exact than a mouse.
 // With want, only those actors count, and all of them get the slack.
 export function closest(hits,px,py,slack=0,want){

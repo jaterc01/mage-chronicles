@@ -15,9 +15,11 @@ export function loadParts(){
 
 const plain={skeleton:['#e6d9b8','#6d5a3e'],archer:['#e6d9b8','#6d5a3e'],zombie:['#8f9a72','#3d4231'],
   ghoul:['#8a6a5c','#3a2723'],warden:['#7f97b4','#26303f'],boss:['#5b5f70','#17181f'],slime:['#52d98c','#14613c'],
-  knight:['#7f97b4','#26303f'],guard:['#cfe3de','#3a5e63']};
-const rigAlias={knight:'warden',guard:'skeleton'};
-const flatShadow={wolf:25,hound:25,alpha:34,spider:26,matron:36,wraith:24,golem:32,rime:32,drake:34};
+  knight:['#7f97b4','#26303f'],marshal:['#7f97b4','#26303f'],guard:['#cfe3de','#3a5e63']};
+const rigAlias={knight:'warden',marshal:'warden',guard:'skeleton'};
+const flatShadow={wolf:25,hound:25,alpha:34,spider:26,matron:36,wraith:24,golem:32,rime:32,drake:34,
+  gator:38,sporeling:24,sporelet:15,marshwisp:12,mite:26,yeti:36,witch:24,treant:40,rootking:52,wyrm:51,
+  sexton:34,jailer:44,brood:54,oracle:32};
 const thick={torso:9,head:8,armUpper:3.2,armLower:3,legUpper:4,legLower:3.6,weapon:2};
 // What the killing blow leaves on the body.
 const washes={fire:['#1c0d07',.46],ice:['#9fe4ff',.5],turn:['#fff1b8',.22],light:['#7fb8ff',.14]};
@@ -133,7 +135,7 @@ export class Corpses{
       if(b.image)continue;
       b.doll.advance(dt);
       for(const hit of b.doll.contacts.splice(0))if(hit.speed>150&&ms-b.noise>70){
-        b.noise=ms;this.onContact?.(b.doll.type.matter,hit,b.by);
+        b.noise=ms;this.onContact?.(b.doll.type.matter,hit,b.by,{x:hit.x,y:hit.y*.5});
         // The first hard landings raise dust.
         if(b.dust<3&&b.kind!=='slime'&&!few){b.dust++;this.scatter('dust',hit.x,hit.y*.5,3,ms,0)}
       }

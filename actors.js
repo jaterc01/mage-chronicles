@@ -76,9 +76,55 @@ const LOOK_BOX={
   drake: [118,98, 40, 122, 100],
   knight:[124,74, 19, 124,  92],
   guard: [101,46, 16, 104,  76],
+  gator: [92,112, 50, 100, 116],
+  sporeling:[96,58,22,112,72],
+  sporelet:[58,36,14,68,44],
+  marshwisp:[92,40,12,96,48],
+  mite:  [84, 78, 38,  90,  82],
+  yeti:  [148,96, 44, 150, 104],
+  witch: [128,72, 32, 134,  90],
+  treant:[186,104,48,190, 128],
+  rootking:[242,136,62,247,167],
+  wyrm:  [177,147,60, 183, 150],
+  sexton:[139,81, 23, 151,  87],
+  marshal:[155,93,24, 155, 115],
+  jailer:[179,112,31, 199, 120],
+  brood: [133,162,72, 145, 168],
+  oracle:[173,97, 43, 181, 122],
 }
 const LOOK_SHADOW={
-  wolf:24,hound:24,alpha:32,spider:28,matron:38,wraith:18,golem:31,rime:31,drake:32,knight:24,guard:20
+  wolf:24,hound:24,alpha:32,spider:28,matron:38,wraith:18,golem:31,rime:31,drake:32,knight:24,guard:20,
+  gator:34,sporeling:24,sporelet:15,marshwisp:15,mite:28,yeti:36,witch:21,treant:38,rootking:50,wyrm:52,
+  sexton:26,marshal:30,jailer:43,brood:49,oracle:28
+}
+// The marsh light: a small skull in a drop of cold fire. It has no picture file.
+function paintWisp(c,phase,idle,attack,hurt){
+  const lift=48+Math.sin(phase)*3+idle*4,flare=1+.35*Math.sin(Math.min(1,attack)*Math.PI),dip=hurt*8
+  c.save()
+  c.translate(0,-lift+dip)
+  c.globalCompositeOperation='lighter'
+  const halo=c.createRadialGradient(0,0,2,0,0,38*flare)
+  halo.addColorStop(0,'#d8fff2');halo.addColorStop(.25,'#4fe8b8b0');halo.addColorStop(.6,'#1f9c8a50');halo.addColorStop(1,'#0c5a6000')
+  c.fillStyle=halo;c.beginPath();c.arc(0,0,38*flare,0,pi*2);c.fill()
+  for(let i=0;i<4;i++){
+    const w=Math.sin(phase*1.0+i*1.7)*6,x=(i-1.5)*6
+    const g=c.createLinearGradient(0,-34,0,12)
+    g.addColorStop(0,'#2fd8b800');g.addColorStop(.5,'#46e6c088');g.addColorStop(1,'#b8fff0cc')
+    c.fillStyle=g;c.beginPath();c.moveTo(x-7,8);c.quadraticCurveTo(x-9+w,-14,x+w*1.4,-36-(i%2)*8);c.quadraticCurveTo(x+9+w,-12,x+7,8);c.closePath();c.fill()
+  }
+  c.globalCompositeOperation='source-over'
+  c.fillStyle='#e9fff4';c.strokeStyle='#0f4a44';c.lineWidth=1.3
+  c.beginPath();c.ellipse(0,-1,9.5,9,0,0,pi*2);c.fill();c.stroke()
+  c.beginPath();c.moveTo(-5.5,6);c.lineTo(-4.5,12);c.lineTo(4.5,12);c.lineTo(5.5,6);c.closePath();c.fill();c.stroke()
+  c.fillStyle='#062c2a'
+  c.beginPath();c.ellipse(-3.8,0,2.6,3.1,.2,0,pi*2);c.ellipse(3.8,0,2.6,3.1,-.2,0,pi*2);c.fill()
+  c.beginPath();c.moveTo(0,3);c.lineTo(-1.4,6);c.lineTo(1.4,6);c.fill()
+  c.lineWidth=.8;c.beginPath();for(const x of [-2,0,2]){c.moveTo(x,8);c.lineTo(x,12)}c.stroke()
+  c.fillStyle='#7dffe0';c.beginPath();c.arc(-3.8,.4,1.1,0,pi*2);c.arc(3.8,.4,1.1,0,pi*2);c.fill()
+  // The tail and the small bones it carries.
+  c.globalCompositeOperation='lighter'
+  for(let i=0;i<6;i++){c.globalAlpha=.7-i*.1;c.fillStyle='#6dffd0';c.beginPath();c.arc(Math.sin(phase+i*.8)*(4+i),16+i*5,3.2-i*.4,0,pi*2);c.fill()}
+  c.restore()
 }
 function paintSilhouette(c,look){
   c.save()
@@ -93,11 +139,11 @@ function paintSilhouette(c,look){
   }else if(look==='spider'||look==='matron'){
     const s=look==='matron'?1.4:1
     c.ellipse(0,-16*s,30*s,14*s,0,0,Math.PI*2)
-  }else if(look==='wraith'){
+  }else if(look==='wraith'||look==='sexton'){
     c.moveTo(0,-76);c.quadraticCurveTo(22,-54,18,-10);c.lineTo(-18,-10);c.quadraticCurveTo(-22,-54,0,-76)
-  }else if(look==='golem'||look==='rime'){
+  }else if(['golem','rime','yeti','treant','rootking','jailer'].includes(look)){
     c.ellipse(0,-52,32,44,0,0,Math.PI*2)
-  }else if(look==='drake'){
+  }else if(['drake','wyrm','gator','brood','mite','sporeling','sporelet'].includes(look)){
     c.ellipse(0,-34,34,24,0,0,Math.PI*2)
     c.ellipse(14,-64,14,12,0,0,Math.PI*2)
   }else{
@@ -118,6 +164,7 @@ function paint(c,kind,dye,role,angle,phase,idle,cast,attack,hurt) {
       })
     }
     if(paintGraveMonster.atlas?.(c,kind,dye,role,angle,phase,idle,attack,hurt))return true
+    if(kind==='marshwisp'){paintWisp(c,phase??0,idle,attack,hurt);return true}
     if(isBeastLook(kind)){paintSilhouette(c,kind);return true}
   }
   const boss=kind==='boss', human=kind==='npc'
@@ -569,6 +616,13 @@ export function drawActor(ctx,actor,ms,moving,angle=Math.PI/2,flash=0,casting=0,
     shadows.set(radius,shadow)
   }
   ctx.drawImage(shadow,-radius,-radius*.39,radius*2,radius*.78)
+  if(pose.cast?.[2]>.08){
+    // The long shadow, away from the sun or from the lamp nearby.
+    const [u,v,s]=pose.cast,long=radius*3.1
+    ctx.save();ctx.globalAlpha*=s*.62;ctx.translate(u*long*.42,v*long*.42);ctx.rotate(Math.atan2(v,u))
+    ctx.drawImage(shadow,-long*.6,-radius*.36,long*1.2,radius*.72)
+    ctx.restore()
+  }
   if(flipped){ctx.save();ctx.scale(-1,1)}
   ctx.drawImage(image,-half,-top,half*2,top+bottom)
   if(flipped)ctx.restore()

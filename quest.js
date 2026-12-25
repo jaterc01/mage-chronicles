@@ -45,7 +45,6 @@ export function fieldHint(data,me,target,state,step,skip=false){
   }
  }
  if(state.players.length===1&&me.level>=12&&!me.captures){
-  if(me.level<15)return '在墓園挑戰守墓騎士，升到 15 級';
   if(me.school==='ice'&&me.core&&state.schools?.includes('ice')&&target){
     if(target.kind==='boss')return '領主不會凍結，留意紅色範圍';
     if(target.frozenUntil>state.time)return '凍結中，拉開距離或用火箭追擊';
@@ -53,18 +52,26 @@ export function fieldHint(data,me,target,state,step,skip=false){
     if(me.combo?.target===target.id)return me.level>=20&&me.combo.hits===2?'第三擊可用光箭或火箭':'用光箭追擊，別換目標';
     return '冰錐起手，3 秒內命中兩發光箭';
   }
-  return '前往古堡王座 (54, 55)，避開領主重擊';
  }
  return quest(data,me,target);
 }
 
-// One line telling a player what to do next. Empty once the castle has been taken.
+const LANDS=[[12,'grave','荒塚墓園'],[20,'castle','黑鐵古堡'],[30,'swamp','幽光沼澤'],[40,'frost','霜原']];
+const TASKS={grave:'在荒塚墓園練功，升到 Lv. 12',castle:'在黑鐵古堡練功，挑戰王座廳的黑鐵領主',swamp:'在幽光沼澤練功，升到 Lv. 30。踩著乾地走',frost:'在霜原練功，暴風雪時靠近營火'};
+// Where a player of this level belongs, and how to get there from the map they stand on.
+function road(data,level){
+ const [,id,name]=LANDS.find(([top])=>level<top)||[];
+ if(!id)return '';
+ if((data.id||'home')===id)return TASKS[id];
+ return (data.id||'home')==='home'?'到海島村找傳送師席琳，前往'+name:'從傳送石回海島村，再前往'+name;
+}
+// One line telling a player what to do next.
 export function quest(data,me,target,skip=false){
  const spare=Object.keys(me.items).some(k=>{
   const slot=data.items[k]?.slot;
   return slot&&slot!=='weapon'&&!me.gear[slot];
  });
- if(!me.kills)return data.map[me.y]?.[me.x]==='s'?'往右下方走出村莊，找骷髏練功':'點一下敵人，就會走過去攻擊';
+ if(!me.kills&&(data.id||'home')==='home')return data.map[me.y]?.[me.x]==='s'?'往右下方走出村莊，找骷髏練功':'點一下敵人，就會走過去攻擊';
  if(me.level<5){
   if(!skip&&[2,3].includes(me.level)&&me.hp>me.maxHp*.35&&target&&
     target.kind!=='boss'&&!target.elite&&data.monsters[target.kind]&&target.kind!=='archer'&&
@@ -75,7 +82,6 @@ export function quest(data,me,target,skip=false){
   if(spare)return '打開背包的「裝備」，穿上防具';
   return '在東境林地打怪，升到 Lv. 5';
  }
- if(me.level<8)return '到東境深處 (48, 24) 對付小隊，升到 Lv. 8';
- if(me.level<12)return '到荒塚墓園 (38, 43) 練功，升到 Lv. 12';
- return me.captures?'':'集結隊友，挑戰古堡王座 (54, 55) 的黑鐵領主';
+ if(me.level<8)return '到荒廢農莊 (50, 26) 對付小隊，升到 Lv. 8';
+ return road(data,me.level);
 }

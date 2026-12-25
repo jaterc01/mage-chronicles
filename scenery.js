@@ -176,7 +176,8 @@ function bakeSprite(w, h, ax, ay, seedInt, drawShadow, drawBody, grainStrength =
   fc.restore();
 
   const body = makeCanvas(w, h);
-  const bc = body.getContext('2d');
+  // Its pixels are read right after, so it stays in memory instead of on the graphics chip.
+  const bc = body.getContext('2d', {willReadFrequently: true});
   bc.save();
   bc.translate(ax, ay);
   drawBody(bc);
@@ -2870,11 +2871,13 @@ function buildRuin(variant) {
 // ============================================================================
 // Blender WebP Atlas Loader & World/Graveyard Prop Sprites
 // ============================================================================
-const ATLAS = {trees: null, nature: null, graveyard: null};
+const ATLAS = {trees: null, nature: null, graveyard: null, lands: null, places: null};
 const ATLAS_KINDS = {
   trees: ['tree', 'pine', 'fir', 'birch', 'autumn', 'sapling', 'willow', 'deadtree'],
   nature: ['bush', 'fern', 'rock', 'pebbles', 'log', 'mushroom', 'ruin'],
   graveyard: ['tomb', 'open_grave', 'fence_x', 'fence_y', 'fence_post', 'mausoleum', 'grave_lantern'],
+  lands: ['mangrove', 'swampstump', 'reeds', 'glowshroom', 'lilypad', 'snowpine', 'frozentree', 'snowbush', 'snowrock', 'icespike', 'campfire', 'waystone', 'tent', 'cliff', 'snowcliff'],
+  places: ['arch', 'pillar', 'statue', 'menhir', 'shrine', 'bones', 'ribs', 'skull', 'cart', 'boat', 'wreck', 'wreckage', 'barrels', 'tower', 'hut', 'cabin', 'totem', 'shroomtree', 'bell', 'standard', 'rack', 'ballista', 'cage', 'bench', 'shelf', 'sled', 'icearch', 'crystal'],
 };
 
 function clearKinds(kinds) {
@@ -2884,18 +2887,25 @@ function clearKinds(kinds) {
   }
 }
 
+// Kinds whose sheet is still on its way. They stay unseen for that moment: painting a
+// stand-in for each of them froze the page for seconds, only to be thrown away.
+const awaited = new Set();
+
 for (const [name, file] of [
   ['trees', './map-trees.webp'],
   ['nature', './map-nature.webp'],
   ['graveyard', './map-graveyard.webp'],
+  ['lands', './map-landprops.webp'],
+  ['places', './map-places.webp'],
 ]) {
   if (typeof Image !== 'undefined') {
     const img = new Image();
+    for (const kind of ATLAS_KINDS[name]) awaited.add(kind);
     img.src = new URL(file, import.meta.url).href;
     img.decode().then(() => {
       ATLAS[name] = img;
       clearKinds(ATLAS_KINDS[name]);
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => { for (const kind of ATLAS_KINDS[name]) awaited.delete(kind); });
   }
 }
 
@@ -3054,6 +3064,26 @@ function makeGraveBuilder(cells, opts = {}) {
   };
 }
 
+// Swamp and frost props. Cells are 256 pixels with the foot at 128,224.
+function makeLandBuilder(cells, opts = {}) {
+  return variant => {
+    const sheet = ATLAS[opts.sheet || 'lands'];
+    if (!sheet) return buildSimpleFallback(opts.low ? 'bush' : 'rock', variant);
+    const [col, row] = cells[variant % cells.length];
+    return bakeAtlasProp(sheet, col * 256, row * 256, 256, 256, 128, opts.foot || 224, {
+      flip: variant % 2 === 1 && opts.allowFlip !== false,
+      scale: (opts.scales || [0.94, 1.04, 0.88, 1])[variant % 4],
+      shadowRx: opts.shadowRx ?? 30, shadowRy: opts.shadowRy ?? 12,
+      shadowOx: opts.shadowOx ?? 16, shadowOy: 6, shadowAlpha: opts.shadowAlpha ?? 0.3,
+      contactRx: opts.contactRx ?? 18, contactRy: opts.contactRy ?? 8, padRight: 64,
+    });
+  };
+}
+
+// Landmarks of the named places. They face one way, except where a mirrored one looks right too.
+const makePlaceBuilder = (cells, rx, scale = 1, opts = {}) => makeLandBuilder(cells.map(n => [n % 8, n >> 3]),
+  {sheet: 'places', foot: 208, allowFlip: false, scales: [scale, scale, scale, scale], shadowRx: rx, shadowRy: rx * 0.4, shadowOx: rx * 0.5, contactRx: rx * 0.7, contactRy: rx * 0.3, ...opts});
+
 // Organic gothic melted-wax candle cluster on mossy stone (walkable graveyard accent).
 function buildCandles(variant) {
   const seedInt = hashString(`candles:${variant}`);
@@ -3206,7 +3236,56 @@ const BUILDERS = {
     ],
   }),
   candles: buildCandles,
+
+  // Swamp and frost
+  mangrove: makeLandBuilder([[0, 0], [1, 0]], {shadowRx: 58, shadowRy: 22, shadowOx: 30, contactRx: 34, contactRy: 13, scales: [1, 1.1, 0.92, 1.04]}),
+  swampstump: makeLandBuilder([[2, 0]], {}),
+  reeds: makeLandBuilder([[3, 0]], {low: true, shadowRx: 18, shadowRy: 7, shadowAlpha: 0.2, contactRx: 12, contactRy: 5, scales: [0.8, 0.9, 0.72, 0.84]}),
+  glowshroom: makeLandBuilder([[4, 0], [5, 0]], {low: true, shadowRx: 22, shadowRy: 9, scales: [0.6, 0.72, 0.52, 0.64]}),
+  lilypad: makeLandBuilder([[0, 1]], {low: true, shadowRx: 0, contactRx: 0, scales: [0.8, 0.95, 0.7, 0.86]}),
+  snowpine: makeLandBuilder([[1, 1], [2, 1]], {shadowRx: 44, shadowRy: 17, shadowOx: 24, scales: [0.98, 1.06, 0.9, 1.12]}),
+  frozentree: makeLandBuilder([[3, 1]], {shadowRx: 40, shadowRy: 15, shadowAlpha: 0.24}),
+  snowbush: makeLandBuilder([[4, 1]], {low: true, shadowRx: 20, shadowRy: 8, scales: [0.7, 0.8, 0.62, 0.74]}),
+  snowrock: makeLandBuilder([[5, 1], [0, 2]], {scales: [0.86, 1, 0.78, 0.92]}),
+  icespike: makeLandBuilder([[1, 2], [2, 2]], {shadowRx: 26, shadowRy: 10, shadowAlpha: 0.2, scales: [0.62, 0.74, 0.54, 0.68]}),
+  campfire: makeLandBuilder([[3, 2]], {allowFlip: false, shadowRx: 0, scales: [1, 1, 1, 1]}),
+  waystone: makeLandBuilder([[4, 2]], {allowFlip: false, shadowRx: 34, shadowRy: 13, shadowOx: 24, scales: [1.12, 1.12, 1.12, 1.12]}),
+  tent: makeLandBuilder([[5, 2]], {allowFlip: false, shadowRx: 48, shadowRy: 19, scales: [1.2, 1.2, 1.2, 1.2]}),
+  cliff: makeLandBuilder([[0, 3], [1, 3], [2, 3]], {shadowRx: 60, shadowRy: 26, shadowOx: 30, contactRx: 0, scales: [1, 1.06, 0.96, 1.02]}),
+  // Landmarks
+  arch: makePlaceBuilder([0], 40, 1.12),
+  pillar: makePlaceBuilder([1, 2], 30, 1.06),
+  statue: makePlaceBuilder([3, 4], 34, 1.14),
+  menhir: makePlaceBuilder([5, 6], 32, 1.05, {allowFlip: true}),
+  shrine: makePlaceBuilder([7], 40, 1.06),
+  bones: makePlaceBuilder([8], 0, 0.92, {allowFlip: true, contactRx: 0}),
+  ribs: makePlaceBuilder([9], 56, 1.2, {allowFlip: true}),
+  skull: makePlaceBuilder([10], 42, 1),
+  cart: makePlaceBuilder([11], 44, 1, {allowFlip: true}),
+  boat: makePlaceBuilder([12], 46, 1.06, {allowFlip: true}),
+  wreck: makePlaceBuilder([13], 74, 1.3),
+  wreckage: makePlaceBuilder([14], 34, 1),
+  barrels: makePlaceBuilder([15], 28, 0.94, {allowFlip: true}),
+  tower: makePlaceBuilder([16], 64, 1.26),
+  hut: makePlaceBuilder([17], 60, 1.16),
+  cabin: makePlaceBuilder([18], 66, 1.12),
+  totem: makePlaceBuilder([19, 20], 26, 1.05),
+  shroomtree: makePlaceBuilder([21, 22], 46, 1.14, {allowFlip: true}),
+  bell: makePlaceBuilder([23], 40, 1.05),
+  standard: makePlaceBuilder([24, 25], 18, 1.05),
+  rack: makePlaceBuilder([26], 34, 1),
+  ballista: makePlaceBuilder([27], 48, 1.08, {allowFlip: true}),
+  cage: makePlaceBuilder([28], 34, 1),
+  bench: makePlaceBuilder([29], 30, 0.95),
+  shelf: makePlaceBuilder([30, 31], 34, 1.05),
+  sled: makePlaceBuilder([32], 42, 0.95, {allowFlip: true}),
+  icearch: makePlaceBuilder([33], 62, 1.24, {allowFlip: true}),
+  crystal: makePlaceBuilder([34, 35, 36], 44, 1.08),
+  snowcliff: makeLandBuilder([[3, 3], [4, 3], [5, 3]], {shadowRx: 60, shadowRy: 26, shadowOx: 30, contactRx: 0, scales: [1, 1.06, 0.96, 1.02]}),
 };
+
+// New sprites are prepared a few at a time, so that a full view never stops the picture.
+let spent = 0, restUntil = 0;
 
 function getSprite(kind, seed) {
   const builder = BUILDERS[kind];
@@ -3217,8 +3296,12 @@ function getSprite(kind, seed) {
   const key = `${kind}:${variant}`;
   let entry = CACHE.get(key);
   if (!entry) {
+    const start = performance.now();
+    if (awaited.has(kind) || start < restUntil) return null;
     entry = builder(variant);
     CACHE.set(key, entry);
+    const now = performance.now();
+    if ((spent += now - start) > 12) { spent = 0; restUntil = now + 16; }
   }
   return entry;
 }

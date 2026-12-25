@@ -6,6 +6,8 @@ import {Corpses,loadParts} from './corpses.js';
 
 import {createLand,landscape} from './land.js';
 import {drawScenery} from './scenery.js';
+import {createLight,createWeather,daylight} from './light.js';
+import {createOmens,flame} from './omens.js';
 import {floor,wall,gate,torch,throneFloor,throneWall} from './castle-art.js';
 const tau=Math.PI*2;
 const iso=(x,y)=>({x:48*(x-y),y:24*(x+y)});
@@ -113,6 +115,22 @@ function sight(c,aim,from,t){
   c.restore();
 }
 
+// Things one looks over, not behind.
+const low=new Set(['reeds','glowshroom','lilypad','snowbush','icespike','campfire','bush','fern','pebbles','mushroom','candles','bones','bench','log']);
+function lurk(c,ms,e){
+  const t=ms*.0016+Math.abs(e.x);
+  c.save();c.strokeStyle='#cfeccb';
+  for(let i=0;i<2;i++){const q=(t*.35+i*.5)%1;c.globalAlpha=(1-q)*.42;c.lineWidth=1.4;c.beginPath();c.ellipse(0,0,12+q*30,5+q*13,0,0,tau);c.stroke()}
+  c.globalAlpha=.8;oval(c,-1,1,17,5,'#1d2c1ecc');oval(c,-7,-2,4,3,'#33452f');oval(c,6,-2,4,3,'#33452f');
+  if(Math.sin(t*1.7)>-.92){c.globalCompositeOperation='lighter';oval(c,-7,-3,1.7,1.3,'#ffd34a');oval(c,6,-3,1.7,1.3,'#ffd34a')}
+  c.restore();
+}
+function veil(c,ms){
+  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.55+.15*Math.sin(ms*.006);
+  glow(c,0,-40,56,['#6dffd000','#6dffd022','#6dffd000']);
+  oval(c,0,-38,34,48,null,'#8dffe0',2);oval(c,Math.sin(ms*.002)*8,-38,24,46,null,'#8dffe066',1.2);
+  c.restore();
+}
 function mark(c,a,self,locked,t){
   // Keep the health bar clear of tall headwear.
   const tall=a.kind==='mage'?{hat:18,crown:9}[a.gear?.hat]||0:0;
@@ -128,20 +146,23 @@ function mark(c,a,self,locked,t){
    c.fillStyle=self?'#51c49c':'#cc4941';c.fillRect(-27,y+4,54*Math.max(0,a.hp/a.maxHp),3);
   }
 }
-export function createRenderer(canvas,map,npcs=[],dens=[]) {
+export function createRenderer(canvas,map,npcs=[],dens=[],extra={}) {
   const c=canvas.getContext('2d',{alpha:false});
   const floors=Array.from({length:32},(_,i)=>floor(i));
   const walls=Array.from({length:10},(_,i)=>wall(i));
-  const land=createLand(), props=landscape(map,iso);
+  const land=createLand(map,extra), props=landscape(map,iso,extra).sort((a,b)=>a.y-b.y);
+  const light2=createLight(),weather=createWeather(),omens=createOmens();
+  // Pools catch the light here and there.
+  const glints=[];
   const tiles=[],blocks=[],tracked=new Map(),born=new Map(),lights=[],hits=[];
   const light=layer(340,340,g=>glow(g,170,170,170,['#ffae55e0','#de692f67','#bb56241d','#76291d00']));
-  let sx=0,sy=0,safe=0;
   const open=(x,y)=>map[y]?.[x]&&map[y][x]!=='#';
   const directions=[[1,0],[0,1],[-1,0],[0,-1]];
   map.forEach((row,y)=>[...row].forEach((ch,x)=>{
     const n=seed(x,y),p=iso(x,y);
-    if(ch==='s'){sx+=x;sy+=y;safe++}
-    if(x<40||y<40)return;
+    const plan=extra.look?.[y]?.[x];
+    if((ch==='w'||plan==='~'&&extra.id!=='frost')&&n%5<3)glints.push({...p,n});
+    if(plan!=='c')return;
     if(ch!=='#'){
       const shadow=directions.map(([dx,dy])=>!open(x+dx,y+dy));
       tiles.push({...p,art:throneFloor(x,y)||floors[n%floors.length],shadow});
@@ -153,8 +174,8 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
     const lamp=lit?(open(x+1,y)?24:-24):0;
     blocks.push({...p,art:throneWall(x,y)||walls[n%walls.length],lamp,depth:p.y});
   }));
-  const spawn=iso(sx/(safe||1),sy/(safe||1)),pits=dens.map(d=>({...iso(d.x,d.y),n:d.x+d.y})),pit=den();
-  const door=iso(48,40);
+  const spawn=iso(extra.spawn?.x??16,extra.spawn?.y??16),pits=dens.map(d=>({...iso(d.x,d.y),n:d.x+d.y})),pit=den();
+  const gates=(extra.gates||[]).map(([x,y])=>iso(x,y)),flags=(extra.banners||[]).map(([x,y])=>iso(x,y));
   const focus={x:Infinity,y:0};
   let k=1,ox=0,oy=0,last=0,w=0,h=0,shade,lastEvent=-1,size=null;
   // Asking for the size makes the browser lay out the whole page, so ask only after a change.
@@ -179,8 +200,46 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
     const a=closest(hits,px,py,slack/k,want);
     return a?{x:a.x,y:a.y,id:a.id}:point;
   }
+  // Every source of light on the screen, in world pixels.
+  function shine(state,me,shown,entities,lying,fx,ms,quality){
+    light2.clear();
+    const add=light2.add,flick=n=>1+.05*Math.sin(ms*.011+n)+.04*Math.sin(ms*.023+n*3),night=1-daylight(state.time);
+    for(const {x,y} of lights)add(x,y+20,(250+12*Math.sin(ms*.007+x))*1.15,'#ffb469',.95);
+    for(const p of shown)switch(p.kind){
+      case 'campfire':add(p.x,p.y-8,400*flick(p.x),'#ffab5c',1);break;
+      case 'glowshroom':add(p.x,p.y-20,170+10*Math.sin(ms*.0013+p.x),p.seed%2?'#5dffc0':'#58dcff',.8);break;
+      case 'icespike':add(p.x,p.y-20,110,'#7cc8ff',.3+.3*night);break;
+      case 'waystone':add(p.x,p.y-50,230,'#74e4ff',.55);break;
+      case 'house':if(night>.05)add(p.x+22,p.y+6,230,'#ffb865',.75*night);break;
+      case 'stall':if(night>.05)add(p.x,p.y-14,170,'#ffc478',.6*night);break;
+      case 'grave_lantern':add(p.x-16,p.y-40,240*flick(p.x),'#ffbe6a',.85);break;
+      case 'candles':add(p.x,p.y-6,130*flick(p.x),'#ffb75c',.7);break;
+      case 'tent':add(p.x,p.y-20,150,'#ffb465',.4*night);break;
+      case 'shrine':add(p.x,p.y-70,230*flick(p.x),'#ffb45c',.8);break;
+      case 'shroomtree':add(p.x,p.y-90,260+12*Math.sin(ms*.0012+p.x),p.seed%2?'#6dffb8':'#5cd8ff',.75);break;
+      case 'crystal':add(p.x,p.y-50,210,p.seed%3===1?'#a3a8ff':'#74d6ff',.45+.3*night);break;
+      case 'menhir':add(p.x,p.y-36,120,'#74e4d8',.25+.35*night);break;
+      case 'totem':add(p.x,p.y-90,120,p.seed%2?'#ff8a52':'#6effbc',.5);break;
+      case 'hut':case 'cabin':case 'tower':if(night>.05)add(p.x-10,p.y-60,240,'#ffb865',.7*night);break;
+    }
+    for(const e of entities){
+      const a=e.a;
+      if(a.hidden)continue;
+      // The mage's staff always lights the ground around her.
+      if(a.kind==='mage'){add(e.x,e.y-20,a.id===me?.id?330:240,'#ffe9cf',.62);if(e.spell)add(e.x,e.y-60,250,hue[e.spell.look]||hue[e.spell.skill]||'#9ad4ff',.3+.55*(e.spell.done?1-Math.min(1,(ms-e.spell.done)/420):Math.min(1,(ms-e.spell.at)/e.spell.span)))}
+      else if(a.kind==='marshwisp')add(e.x,e.y-44,210*flick(e.x),'#6dffd0',.85);
+      else if(a.kind==='wraith'||a.kind==='witch')add(e.x,e.y-40,130,a.kind==='witch'?'#8fd0ff':'#9a7cff',.45);
+      else if(a.elite||a.kind==='boss')add(e.x,e.y-30,250,a.kind==='boss'?'#ff7a4a':'#ffd29a',.42);
+      else if(a.kind==='npc')add(e.x,e.y-20,150,'#ffdca8',.5*night);
+      if(a.slam)add(e.x,e.y,430,'#ff4a34',.5+.2*Math.sin(ms*.02));
+      if(e.star>ms)add(e.x,e.y-30,300,e.tint,.8*(e.star-ms)/820);
+    }
+    for(const d of lying)if(d.rare){const p=iso(d.x,d.y);add(p.x,p.y-10,d.rare>1?240:190,d.rare>1?'#ffc24a':'#c07cff',.75)}
+    omens.lights(add,state,ms,state.time);
+    fx?.lights?.(add,ms);
+  }
   function draw(state,me,targetId,ms,fx,predicted,aim){
-    const dt=Math.min(100,ms-last); last=ms;
+    const dt=Math.min(100,ms-last),quality=fx?.lowPower?.5:1; last=ms;
     if(!size||!watcher)size=[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
     const [width,height]=size;
     const dpr=Math.min(window.devicePixelRatio||1,fx?.lowPower?1:width<960?1.5:2,Math.sqrt(3400000/(width*height)));
@@ -298,6 +357,16 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
       c.save();c.translate(p.x,p.y);c.scale(1,.5);c.globalCompositeOperation='lighter';
       c.globalAlpha=.3+.12*Math.sin(ms*.0016+p.n);glow(c,0,0,70,['#8a63ffb0','#8a63ff00']);c.restore();
     }
+    omens.hear(state.events||[],ms);
+    if(!state.preview||glints.length){
+      c.save();c.globalCompositeOperation='lighter';c.fillStyle='#bfe8c4';
+      for(const g of glints)if(visible(g)){
+        const s=Math.sin(ms*.0011+g.n%97);if(s<.1)continue;
+        c.globalAlpha=(s-.1)*.2;c.beginPath();c.ellipse(g.x+g.n%31-15+Math.sin(ms*.0006+g.n%13)*7,g.y+g.n%17-8,9+s*8,1.5,0,0,tau);c.fill();
+      }
+      c.restore();
+    }
+    omens.ground(c,state,ms,state.time);
     corpses.ground(c,ms,visible);
     const lying=state.drops||[];
     for(const id of born.keys())if(!lying.some(d=>d.id===id))born.delete(id);
@@ -324,20 +393,33 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
     if(aim)sight(c,aim,subject,ms);
     const entities=[...tracked.values()].filter(visible);
     const sorted=blocks.filter(visible);
-    sorted.push(...entities,...props.filter(p=>p.x*k+ox>-170*k&&p.x*k+ox<w+170*k&&p.y*k+oy>-65*k&&p.y*k+oy<h+245*k));
-    if(open(48,40)&&visible(door))sorted.push({...door,depth:door.y,gate:true});
-    const flag=iso(55,54);
-    if(visible(flag))sorted.push({...flag,banner:true,depth:flag.y});
+    // The props are sorted by height, so only a band of them has to be looked at.
+    const top=(-65*k-oy)/k,bottom=(h+245*k-oy)/k;
+    let from=0,to=props.length;
+    while(from<to){const mid=from+to>>1;if(props[mid].y<top)from=mid+1;else to=mid}
+    const shown=[];
+    for(let i=from;i<props.length&&props[i].y<bottom;i++)if(props[i].x*k+ox>-170*k&&props[i].x*k+ox<w+170*k)shown.push(props[i]);
+    // Whoever stands behind a tree is seen through it, and so is a rift.
+    const solid=state.rift?[...entities,iso(state.rift.x,state.rift.y)]:entities;
+    sorted.push(...entities,...shown);
+    for(const b of omens.bursts)if(visible(b))sorted.push({x:b.x,y:b.y,depth:b.y+2,burst:b});
+    if(state.rift){const p=iso(state.rift.x,state.rift.y);if(visible(p))sorted.push({...p,depth:p.y,rift:true})}
+    for(const g of gates)if(visible(g))sorted.push({...g,depth:g.y,gate:true});
+    for(const f of flags)if(visible(f))sorted.push({...f,depth:f.y,banner:true});
     for(const body of corpses.falling())sorted.push({x:0,y:0,depth:corpses.depth(body),body});
     sorted.sort((a,b)=>a.depth-b.depth||a.x-b.x);
     lights.length=0;hits.length=0;
     for(const e of sorted){
       c.save();c.translate(e.x,e.y);
       if(e.body)corpses.draw(c,e.body);
+      else if(e.burst){c.translate(0,0);omens.burst(c,e.burst,ms)}
+      else if(e.rift)omens.rift(c,state.rift,ms,state.time);
       else if(e.banner)drawBanner(c,ms,!!state.castle);
       else if(e.kind){
-        if(entities.some(u=>e.y>=u.y&&e.y-u.y<155&&Math.abs(u.x-e.x)<(e.kind==='house'?110:65)))c.globalAlpha=.36;
+        if(!low.has(e.kind)&&solid.some(u=>e.y>=u.y&&e.y-u.y<155&&Math.abs(u.x-e.x)<(e.kind==='house'?110:65)))c.globalAlpha=.36;
         drawScenery(c,e.kind,e.seed);
+        if(e.kind==='campfire')flame(c,ms,1,e.x);
+        else if(e.kind==='waystone')omens.stone(c,me?.stones?.includes(extra.stones?.find(s=>s.x===Math.round(e.x/96+e.y/48)&&s.y===Math.round(e.y/48-e.x/96))?.id),ms);
       }else if(e.art){
         if(entities.some(u=>e.y>=u.y&&e.y-u.y<105&&Math.abs(u.x-e.x)<54))c.globalAlpha=.31;
         c.drawImage(e.art,-55,-108);
@@ -348,6 +430,8 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
       }else if(e.gate)gate(c);
       else{
         const {a}=e;
+        // Under the surface: two eyes and a ripple. It cannot be picked before it shows itself.
+        if(a.hidden){lurk(c,ms,e);c.restore();continue}
         if(!e.dying)hits.push(e);
         const rising=e.rise?(ms-e.rise)/800:1;
         if(rising<1){
@@ -376,7 +460,7 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
           c.translate(Math.cos(e.from)*d,Math.sin(e.from)*d);
         }
         const hurt=Math.max(0,(ms-e.hurtAt)/250),attack=(ms-e.hitAt+130)/310;
-        const pose={phase:e.phase,hurt:hurt<1?hurt:0,attack:attack>0&&attack<1?attack:0};
+        const pose={cast:light2.cast(e.x,e.y,state.time),phase:e.phase,hurt:hurt<1?hurt:0,attack:attack>0&&attack<1?attack:0};
         if(e.spell)pose.spell={skill:e.spell.skill,look:e.spell.look,charge:Math.min(1,(ms-e.spell.at)/e.spell.span),
           release:e.spell.done?Math.min(1,(ms-e.spell.done)/420):0};
         const aiming=a.casting?.skill==='attack';
@@ -387,6 +471,7 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
         e.tip=drawActor(c,a,ms,(e.moving||e.settling)&&!pose.attack&&!pose.hurt,angle,flash,casting,pose);
         if(a.kind==='mage'&&(a.form||a.doll))drawRelics(c,a,ms,angle,pose);
         fx?.actor?.(c,a,ms,state.time,pose.spell,e);
+        if(a.shield>0)veil(c,ms);
         if(a.blueUntil>state.time||a.greenUntil>state.time||e.star>ms){
           c.save();c.globalCompositeOperation='lighter';
           const color=e.star>ms?e.tint:a.blueUntil>state.time?'#68c8ff':'#70ffa8';
@@ -404,6 +489,10 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
       c.restore();
     }
     corpses.specks(c,ms,visible,false);
+    shine(state,me,shown,entities,lying,fx,ms,quality);
+    c.restore();
+    light2.paint(c,w,h,k,ox,oy,state.time,{x:focus.x/96+focus.y/48,y:focus.y/48-focus.x/96},ms,quality);
+    c.save();c.translate(ox,oy);c.scale(k,k);
     c.save();c.globalCompositeOperation='lighter';
     const distance=p=>(focus.x-p.x)**2+(focus.y-p.y)**2;
     lights.sort((a,b)=>distance(a)-distance(b));
@@ -416,7 +505,8 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
     }
     c.restore();
     c.restore();
-    c.fillStyle=shade;c.fillRect(0,0,w,h);
+    weather.paint(c,w,h,k,ox,oy,state.time,{x:focus.x/96+focus.y/48,y:focus.y/48-focus.x/96},ms,quality,fx?.reduced);
+    c.save();c.globalAlpha=.78-.36*daylight(state.time);c.fillStyle=shade;c.fillRect(0,0,w,h);c.restore();
     c.save();fx?.draw?.(c,project,ms,k);c.restore();
     if(state.preview)return;
     for(const e of hits){
@@ -425,5 +515,5 @@ export function createRenderer(canvas,map,npcs=[],dens=[]) {
       mark(c,e.a,e.a.id===me?.id,e.a.id===targetId,ms);c.restore();
     }
   }
-  return {draw,pick,project};
+  return {draw,pick,project,dispose(){watcher?.disconnect();land.dispose()}};
 }

@@ -7,9 +7,10 @@ const back=t=>{t=clamp(t)-1;return 1+2.7*t*t*t+1.7*t*t};
 const roll=n=>{n=Math.sin(n*127.1+11.7)*43758.5453;return n-Math.floor(n)};
 export const hue={fire:'#ff7a26',light:'#3f93ff',ice:'#6fd6ff',turn:'#ffd45b',heal:'#67f79d',summon:'#3fe6d6',
   drain:'#58a8ff',level:'#ffdc70',hurt:'#ff5a4c',attack:'#ffe9c4',kill:'#b9d2ec',drink:'#ff8f7a',loot:'#ffe07a',ember:'#ff9b3d',aegis:'#ffd98a',rise:'#9a7cff',
-  siphon:'#ff4a7d',root:'#8fd84a',rally:'#ffbf47',chain:'#b79dff',mend:'#8dffa6',meteor:'#ff6a2a',wraith:'#a184ff',drake:'#ff8a3a'};
+  siphon:'#ff4a7d',root:'#8fd84a',rally:'#ffbf47',chain:'#b79dff',mend:'#8dffa6',meteor:'#ff6a2a',wraith:'#a184ff',drake:'#ff8a3a',
+  venom:'#9be84e',nova:'#8fdcff',marshwisp:'#5fffc8',wyrm:'#7fd0ff'};
 // Newer spells share the gestures and the gathering light of an older one.
-export const kin={blaze:'fire',frost:'ice',aegis:'turn',siphon:'light',chain:'light',root:'summon',rally:'turn',mend:'heal',meteor:'turn'};
+export const kin={blaze:'fire',frost:'ice',aegis:'turn',siphon:'light',chain:'light',root:'summon',rally:'turn',mend:'heal',meteor:'turn',venom:'fire',nova:'turn'};
 const REACH=170; // Five tiles across, seen from above at an angle.
 const strips={boom:[192,192,8,16],ball:[160,96,4,8],wisp:[64,128,8,8]};
 const ice={spike:[[0,0,192,256],[192,0,192,256],[384,0,192,256]],back:[0,256,256,288],front:[256,256,256,288],
@@ -26,7 +27,7 @@ export function loadArt(){
     // Without the picture the glows below still tell the story.
     i.decode().then(()=>createImageBitmap(i)).then(b=>{
       art[k]=b;
-      if(k==='wisp')for(const c of ['heal','summon','turn','drain','ember','kill','siphon','wraith'])later(()=>wisps(c));
+      if(k==='wisp')for(const c of ['heal','summon','turn','drain','ember','kill','siphon','wraith','marshwisp'])later(()=>wisps(c));
     }).catch(()=>{});
   }
   // Paint the rest in small idle steps, so that the first spell does not stutter.
@@ -110,7 +111,7 @@ const shaft=color=>made('shaft'+color,128,256,(c,w,h)=>{
 });
 // Each school has its own figure inside two rings of invented letters.
 const figures={fire:[3,1],light:[4,1],ice:[6,2],turn:[8,3],heal:[6,1],summon:[5,2],level:[8,3],siphon:[3,1],root:[7,3],rally:[4,1]};
-const drawn={chain:'light',mend:'heal',meteor:'fire',blaze:'fire',frost:'ice'};
+const drawn={chain:'light',mend:'heal',meteor:'fire',blaze:'fire',frost:'ice',venom:'root',nova:'ice'};
 const circle=kind=>made('circle'+kind,320,320,c=>{
   const color=hue[kind],[n,skip]=figures[kind];
   c.strokeStyle=color;c.lineCap=c.lineJoin='round';
@@ -298,8 +299,9 @@ function motes(c,t,n,x,y,{color,width=26,height=90,seed=0,size=6,ms=0}){
 export const travel={fire:156,light:235,ice:156,drain:330,meteor:280,shot:290};
 // How long each picture lasts after it lands.
 export const lasts={fire:760,light:420,ice:980,turn:1500,heal:1050,summon:1250,level:1500,drain:320,attack:260,hurt:280,kill:620,drink:760,loot:520,thaw:460,miss:0,blaze:980,frost:1300,aegis:1100,rise:900,
-  siphon:640,chain:380,root:900,rally:1500,mend:1200,meteor:1200,wraith:420,drake:560};
-export const marks={fire:2600,ice:2200,blaze:3200,frost:3000,meteor:4600};
+  siphon:640,chain:380,root:900,rally:1500,mend:1200,meteor:1200,wraith:420,drake:560,
+  venom:420,nova:760,marshwisp:420,wyrm:560};
+export const marks={nova:3200,fire:2600,ice:2200,blaze:3200,frost:3000,meteor:4600};
 
 // Light gathering at the staff. (x,y) is the staff head.
 export function charge(c,skill,k,x,y,ms,quiet){
@@ -349,9 +351,9 @@ export function ground(c,f,from,at,a,b,ms,quiet){
       const p=a/f.delay;
       flat(c,glow(hue.fire),x,y,REACH*1.5*p,.55*p);
       normal(c);flat(c,scorch(),x,y,40+50*p,.9*p);
-    }else if(['fire','light','wraith','drake'].includes(type)){
+    }else if(['fire','light','wraith','drake','marshwisp','wyrm'].includes(type)){
       const p=a/f.delay;
-      flat(c,glow(hue[type]),from.x+(x-from.x)*p,from.y+(y-from.y)*p,type==='fire'||type==='drake'?62:40,.4);
+      flat(c,glow(hue[type]),from.x+(x-from.x)*p,from.y+(y-from.y)*p,type==='fire'||type==='drake'||type==='wyrm'?62:40,.4);
     }
     return;
   }
@@ -426,8 +428,8 @@ export function ground(c,f,from,at,a,b,ms,quiet){
       break;
     case 'siphon':flat(c,glow(hue.siphon),x,y,58,.5*(1-t));break;
     case 'chain':flat(c,glow(hue.chain),x,y,66,.6*flash);break;
-    case 'wraith':flat(c,glow(hue.wraith),x,y,48,.4*(1-t));break;
-    case 'drake':flat(c,glow(hue.drake),x,y,80,.5*(1-t));break;
+    case 'wraith':case 'marshwisp':case 'venom':flat(c,glow(hue[type]),x,y,48,.4*(1-t));break;
+    case 'drake':case 'wyrm':flat(c,glow(hue[type]),x,y,80,.5*(1-t));break;
     case 'aegis':
       flat(c,glow(hue.aegis),x,y,80,.5*(1-t));
       flat(c,circle('turn'),x,y,46*out(b/220),(1-t)**1.2,b*.0014);
@@ -446,9 +448,9 @@ export function mark(c,type,x,y,age){
     normal(c);flat(c,scorch(),x,y,62*wide*1.25,Math.min(1,age/90)*(1-t**3),1.1);
     add(c);return flat(c,cracks(),x,y,50*wide*(.6+.4*out(age/240)),(1-clamp(age/2600))**1.3,1.1);
   }
-  if(type==='blaze'||type==='frost'){
+  if(type==='blaze'||type==='frost'||type==='nova'){
     normal(c);
-    if(type==='frost')return flat(c,rime(),x,y,REACH*1.1*out(age/360),.75*(1-t**2.4),.3);
+    if(type!=='blaze')return flat(c,rime(),x,y,REACH*1.1*out(age/360),.75*(1-t**2.4),.3);
     flat(c,scorch(),x,y,62*wide,.8*Math.min(1,age/120)*(1-t**3),.4);
     add(c);return flat(c,cracks(),x,y,44*wide*(.6+.4*out(age/260)),.8*(1-clamp(age/1500))**1.4,.4);
   }
@@ -492,10 +494,15 @@ export function flight(c,f,start,a,ms,quiet){
       if(art.ice){normal(c);put(c,art.ice,q.x,q.y+off,30,30,1,angle+Math.PI,ice.shard[0]);add(c)}
     }
     orb(c,now.x,now.y,46,hue.ice,.55);
-  }else if(type==='wraith'){
-    for(let i=0;i<(low?3:6);i++){const q=point(clamp(p-i*.05));orb(c,q.x,q.y+Math.sin(p*14-i)*4,19-2.4*i,hue.wraith,.8-i*.1)}
-    wisp(c,'wraith',ms,2,now.x-Math.cos(angle)*8,now.y+8,46,1,angle+Math.PI/2);
+  }else if(type==='wraith'||type==='marshwisp'){
+    for(let i=0;i<(low?3:6);i++){const q=point(clamp(p-i*.05));orb(c,q.x,q.y+Math.sin(p*14-i)*4,19-2.4*i,hue[type],.8-i*.1)}
+    wisp(c,type,ms,2,now.x-Math.cos(angle)*8,now.y+8,46,1,angle+Math.PI/2);
     put(c,dot('#fff6ff'),now.x,now.y,11,11,1);
+  }else if(type==='wyrm'){
+    orb(c,now.x,now.y,66,hue.wyrm,.75);
+    put(c,ray(hue.wyrm),now.x-Math.cos(angle)*30,now.y-Math.sin(angle)*30,120,34,1,angle);
+    shards(c,(ms*.003)%1,low?4:9,now.x,now.y,{seed,speed:26,size:16});add(c);
+    sparks(c,p*.8,low?4:9,point(p*.7).x,point(p*.7).y,{color:'#c9f1ff',speed:24,fall:30,size:6,seed});
   }else if(type==='drake'){
     orb(c,now.x,now.y,54,hue.drake,.7);
     if(art.ball)film(c,'ball',(ms*.004)%1,now.x-Math.cos(angle)*18,now.y-Math.sin(angle)*18,84,1,angle);
@@ -697,10 +704,21 @@ export function impact(c,f,start,b,ms,quiet){
       put(c,shaft(hue.mend),0,-90,130,220,.4*Math.sin(Math.PI*clamp(t*1.2)));
       motes(c,t,low?8:20,0,4,{color:hue.mend,width:120,height:90,seed,size:8,ms});
       break;
-    case 'wraith':
-      orb(c,0,-37,58,hue.wraith,.8*(1-t));
-      wisp(c,'wraith',ms,seed,0,-22-30*out(t),46,.9*(1-t));
-      sparks(c,t,low?4:7,0,-37,{color:hue.wraith,speed:48,fall:-20,size:6,seed});break;
+    case 'venom':
+      orb(c,0,-30,46,hue.venom,.6*(1-t));
+      sparks(c,t,low?4:8,0,-30,{color:hue.venom,speed:38,fall:-34,size:6,seed});break;
+    case 'nova':
+      orb(c,0,-24,210,hue.nova,.7*(1-clamp(b/420)));
+      if(flash)star(c,0,-40,250,flash,.3);
+      shards(c,b/700,low?12:30,0,-22,{seed,speed:230,size:19});
+      add(c);motes(c,t,low?8:20,0,4,{color:'#c9f1ff',width:150,height:80,seed,size:6,ms});break;
+    case 'wyrm':
+      orb(c,0,-37,90,hue.wyrm,.75*(1-t));
+      shards(c,t,low?6:14,0,-34,{seed,speed:88,size:16});add(c);break;
+    case 'wraith':case 'marshwisp':
+      orb(c,0,-37,58,hue[type],.8*(1-t));
+      wisp(c,type,ms,seed,0,-22-30*out(t),46,.9*(1-t));
+      sparks(c,t,low?4:7,0,-37,{color:hue[type],speed:48,fall:-20,size:6,seed});break;
     case 'drake':
       orb(c,0,-37,90,hue.drake,.7*(1-t));
       if(art.boom){normal(c);film(c,'boom',b/540,0,-44,112);add(c)}

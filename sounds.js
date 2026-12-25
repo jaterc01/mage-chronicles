@@ -1,6 +1,8 @@
 // Combat and world sound bank for Mage Web (法師紀元).
 // Pure event-to-cue mapping + mono 44.1 kHz audio sprite metadata (OGG Vorbis + MP3).
 
+import {CLICK, CLIPS} from './score-data.js';
+
 export const SOUNDS = Object.freeze({
   "hit.bone": ["snd-hit-bone-1", "snd-hit-bone-2", "snd-hit-bone-3"],
   "hit.flesh": ["snd-hit-flesh-1", "snd-hit-flesh-2", "snd-hit-flesh-3"],
@@ -35,6 +37,12 @@ export const SOUNDS = Object.freeze({
   "step.grass": ["snd-step-grass-1", "snd-step-grass-2"],
   "step.stone": ["snd-step-stone-1", "snd-step-stone-2"],
 });
+
+// The second bank, for the swamp, the frost and the signs. Its places are in score-data.js.
+export const LANDS = Object.freeze(Object.keys(CLIPS).reduce((all, id) => {
+  const name = 'land.' + id.replace(/-\d+$/, '');
+  return {...all, [name]: [...(all[name] || []), id]};
+}, {}));
 
 export const BANK = Object.freeze({
   sampleRate: 44100,
@@ -199,20 +207,27 @@ export const BANK = Object.freeze({
 });
 
 const BONE_KINDS = new Set(['skeleton', 'archer', 'pet', 'guard']);
-const METAL_KINDS = new Set(['boss', 'warden', 'golem', 'rime', 'knight']);
+const METAL_KINDS = new Set(['boss', 'warden', 'golem', 'rime', 'knight', 'marshal', 'jailer']);
 const FLESH_KINDS = new Set(['zombie', 'ghoul']);
 // Soft bodies stay soft, however strong the monster is.
-const BEASTS = new Set(['wolf', 'spider', 'wraith', 'drake', 'hound', 'alpha', 'matron']);
+const BEASTS = new Set(['wolf', 'spider', 'wraith', 'drake', 'hound', 'alpha', 'matron', 'gator', 'yeti', 'witch', 'wyrm', 'sexton', 'brood', 'oracle']);
+const HARD = new Set(['mite', 'marshwisp', 'treant', 'rootking']), SOFT = new Set(['slime', 'sporeling', 'sporelet']);
+// What a monster says now and then: sound, loudness, pitch.
+export const VOICES = {gator: ['growl', 0.5, 0.86], yeti: ['growl', 0.62, 0.66], mite: ['chirr', 0.4, 1.1], sporeling: ['chirr', 0.3, 0.6], sporelet: ['chirr', 0.26, 0.92],
+  witch: ['whisper', 0.42, 1], marshwisp: ['whisper', 0.4, 1.5], treant: ['growl', 0.5, 0.5], rootking: ['roar', 0.42, 0.62], wyrm: ['roar', 0.5, 0.82],
+  wolf: ['growl', 0.3, 1.5], hound: ['growl', 0.34, 1.35], alpha: ['growl', 0.5, 1.15], wraith: ['whisper', 0.4, 0.8], spider: ['chirr', 0.28, 1.45], drake: ['growl', 0.5, 1.05],
+  sexton: ['whisper', 0.5, 0.6], jailer: ['growl', 0.5, 0.45], brood: ['roar', 0.4, 0.95], oracle: ['whisper', 0.52, 0.72]};
 // Newer spells reuse recorded gestures at another pitch.
-const CAST_AS = {siphon: ['turn', 0.78], chain: ['light', 0.82], root: ['ice', 0.72], rally: ['summon', 1.12], mend: ['heal', 0.86], meteor: ['fire', 0.68], blaze: ['fire', 0.9], frost: ['ice', 0.9], aegis: ['turn', 1.1]};
+const CAST_AS = {siphon: ['turn', 0.78], chain: ['light', 0.82], root: ['ice', 0.72], rally: ['summon', 1.12], mend: ['heal', 0.86], meteor: ['fire', 0.68], blaze: ['fire', 0.9], frost: ['ice', 0.9], aegis: ['turn', 1.1], venom: ['summon', 0.74], nova: ['ice', 0.7]};
 const SPELL_CASTS = new Set(['light', 'fire', 'ice', 'turn', 'heal', 'summon']);
 
 export function material(kind, elite) {
   if (BEASTS.has(kind)) return 'flesh';
+  if (HARD.has(kind)) return 'bone';
+  if (SOFT.has(kind)) return 'slime';
   if (elite) return 'metal';
   if (METAL_KINDS.has(kind)) return 'metal';
   if (BONE_KINDS.has(kind)) return 'bone';
-  if (kind === 'slime') return 'slime';
   if (FLESH_KINDS.has(kind)) return 'flesh';
   return 'flesh';
 }
@@ -309,10 +324,14 @@ export function cues(event) {
     case 'mend':
       return [cue('cast.heal', 0.95, 0, [0.84, 0.88])];
     case 'bolt':
-      return look === 'drake' ? [cue('impact.fire', 0.6, 0, [1.08, 1.18])]
+      return look === 'wyrm' ? [cue('impact.ice', 0.7, 0, [0.72, 0.8]), cue('land.frostburst', 0.4, 0, [1.1, 1.2])]
+        : look === 'marshwisp' ? [cue('impact.turn', 0.4, 0, [1.6, 1.75]), cue('land.whisper', 0.2, 0, [1.7, 1.9])]
+        : look === 'drake' ? [cue('impact.fire', 0.6, 0, [1.08, 1.18])]
         : look === 'wraith' ? [cue('impact.turn', 0.4, 0, [1.3, 1.42]), cue('hit.' + mat, 0.4, 10, [0.9, 1])]
         : [cue('hit.' + mat, 0.7, 0, [1.05, 1.18])];
     case 'blast':
+      if (skill === 'venom') return [cue('land.venom', 0.95, 0, [0.97, 1.04])];
+      if (skill === 'nova') return [cue('land.nova', 1, 0, [0.97, 1.03]), cue('land.frostburst', 0.6, 60, [0.8, 0.86])];
       if (skill === 'meteor') return [cue('impact.fire', 1, 0, [0.6, 0.66]), cue('death.metal', 0.7, 20, [0.55, 0.6]), cue('death.fire', 0.7, 90, [0.7, 0.76])];
       return [cue(skill === 'frost' ? 'impact.ice' : 'impact.fire', 1, 0, [0.80, 0.88])];
     case 'aegis':
@@ -334,6 +353,36 @@ export function cues(event) {
       return [cue('potion', 0.84, 0, [0.96, 1.05])];
     case 'level':
       return [cue('level', 0.96, 0, [0.99, 1.01])];
+    case 'venom':
+      return [cue('land.spore', 0.24, 0, [1.3, 1.5])];
+    case 'omen':
+      return [cue('land.omen', 0.62, 0, look === 'icefall' ? [1.2, 1.26] : look === 'root' ? [0.84, 0.9] : [0.98, 1.04])];
+    case 'burst':
+      if (look === 'quake') return [cue('land.boom', 1, 0, [0.9, 1])];
+      if (look === 'root') return [cue('land.root', 0.95, 0, [0.92, 1.05]), cue('land.boom', 0.35, 0, [1.2, 1.3])];
+      if (look === 'spore') return [cue('land.spore', 0.9, 0, [0.92, 1.05])];
+      return [cue('land.frostburst', look === 'shard' ? 0.7 : 0.95, 0, look === 'icefall' ? [0.86, 0.94] : [0.98, 1.1])];
+    case 'ambush':
+      return [cue('land.ambush', 0.9, 0, [0.96, 1.04]), cue('land.splash', 0.8, 0, [0.9, 1.05]), cue('land.growl', 0.7, 70, [0.86, 0.94])];
+    case 'shield':
+      return [cue('land.shield', 0.7, 0, [0.97, 1.05])];
+    case 'block':
+      return [cue('land.block', 0.7, 0, [0.95, 1.08])];
+    case 'roar':
+      return [cue('land.roar', 1, 0, [0.82, 0.9])];
+    case 'fade':
+      return [cue('land.whisper', 0.4, 0, [0.8, 0.9])];
+    case 'rift':
+    case 'riftopen':
+    case 'riftclose':
+    case 'stone':
+      return [cue('land.' + type, 0.95, 0, [0.99, 1.01])];
+    case 'page':
+      return [cue('land.page', 0.6, 0, [0.96, 1.05])];
+    case 'voice': {
+      const v = VOICES[kind];
+      return v ? [cue('land.' + v[0], v[1], 0, [v[2] * 0.94, v[2] * 1.06])] : [];
+    }
     case 'miss':
       return [cue('miss', 0.72, 0, [0.92, 1.08])];
     case 'contact': {
@@ -341,7 +390,7 @@ export function cues(event) {
       return [cue('contact.' + cmat, 0.56, 0, [0.92, 1.10])];
     }
     case 'step':
-      return [cue(surface === 'stone' ? 'step.stone' : 'step.grass', 0.36, 0, [0.92, 1.10])];
+      return [cue({stone: 'step.stone', snow: 'land.stepsnow', water: 'land.stepwater'}[surface] || 'step.grass', surface === 'water' ? 0.3 : 0.36, 0, [0.92, 1.10])];
     default:
       return [];
   }
@@ -349,7 +398,7 @@ export function cues(event) {
 
 // Pure variation selector that avoids immediate repeats when 2+ clips exist.
 export function pick(category, lastClip = '', rng = Math.random) {
-  const list = SOUNDS[category];
+  const list = SOUNDS[category] || LANDS[category];
   if (!list || !list.length) return null;
   if (list.length === 1) return list[0];
   const pool = list.filter(id => id !== lastClip);
@@ -369,6 +418,18 @@ export function measureLeadShift(audioBuffer, threshold = 0.08) {
     }
   }
   return 0;
+}
+
+// The marker click at the start tells how far the decoder has moved everything.
+export async function loadLands(ac) {
+  try {
+    const res = await fetch(new URL('./lands-bank.mp3', import.meta.url));
+    if (!res.ok) return null;
+    const buffer = await ac.decodeAudioData(await res.arrayBuffer()), d = buffer.getChannelData(0), end = Math.min(d.length, buffer.sampleRate * 0.24);
+    let i = 0;
+    while (i < end && Math.abs(d[i]) < 0.12) i++;
+    return {buffer, offsets: CLIPS, shift: i < end ? i / buffer.sampleRate - CLICK : 0};
+  } catch { return null; }
 }
 
 // Optional browser loader for the audio sprite bank. Never throws; returns null on failure.

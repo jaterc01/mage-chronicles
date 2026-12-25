@@ -3,12 +3,16 @@
 // Variant looks are recoloured once per sheet at load time (no extra image files).
 import {MONSTER_ATLAS} from './monster-atlas-data.js';
 import {BEAST_ATLAS} from './beast-atlas-data.js';
+import {LANDS_ATLAS} from './lands-atlas-data.js';
 
 const OLD_COUNT = MONSTER_ATLAS.sheets.length;
-const sheets = [...MONSTER_ATLAS.sheets, ...BEAST_ATLAS.sheets];
+const sheets = [...MONSTER_ATLAS.sheets, ...BEAST_ATLAS.sheets, ...LANDS_ATLAS.sheets];
 const monsters = {...MONSTER_ATLAS.monsters};
 for (const [k, v] of Object.entries(BEAST_ATLAS.monsters)) {
   monsters[k] = {...v, s: v.s + OLD_COUNT};
+}
+for (const [k, v] of Object.entries(LANDS_ATLAS.monsters)) {
+  monsters[k] = {...v, s: v.s + OLD_COUNT + BEAST_ATLAS.sheets.length};
 }
 
 const images = new Array(sheets.length).fill(null);
@@ -29,6 +33,20 @@ export const LOOKS = {
   rime:   {base: 'golem',  scale: 1.0,  beast: true, recolor: 'rime'},
   knight: {base: 'warden', scale: 1.0,  beast: false},
   guard:  {base: 'pet',    scale: 1.0,  beast: false},
+  gator:    {base: 'gator',     scale: 1.0,  beast: true},
+  sporeling:{base: 'sporeling', scale: 1.0,  beast: true},
+  sporelet: {base: 'sporeling', scale: 0.6,  beast: true},
+  mite:     {base: 'mite',      scale: 1.0,  beast: true},
+  yeti:     {base: 'yeti',      scale: 1.0,  beast: true},
+  witch:    {base: 'witch',     scale: 1.0,  beast: true},
+  treant:   {base: 'treant',    scale: 1.0,  beast: true},
+  rootking: {base: 'treant',    scale: 1.3,  beast: true, recolor: 'rootking'},
+  sexton:   {base: 'wraith',    scale: 1.45, beast: true},
+  marshal:  {base: 'warden',    scale: 1.25, beast: false},
+  jailer:   {base: 'golem',     scale: 1.4,  beast: true},
+  brood:    {base: 'gator',     scale: 1.45, beast: true},
+  oracle:   {base: 'witch',     scale: 1.35, beast: true},
+  wyrm:     {base: 'drake',     scale: 1.5,  beast: true, recolor: 'wyrm'},
 };
 
 // Optional tint washes keyed by dye for common monsters (default dye stays unmodified).
@@ -125,6 +143,30 @@ export function recolorPixel(mode, r, g, b) {
       clamp255(lerp(bR, vR, bodyW) * 255),
       clamp255(lerp(bG, vG, bodyW) * 255),
       clamp255(lerp(bB, vB, bodyW) * 255),
+    ];
+  }
+
+  if (mode === 'wyrm') {
+    // A dragon of old ice: slate scales, pale blue ridges, cold fire where the ember glow was.
+    const hot = clamp01((r - b - 60) / 90) * clamp01((lum - 0.42) / 0.2);
+    const l = Math.pow(lum, 0.86);
+    const edge = clamp01((lum - 0.55) / 0.3);
+    return [
+      clamp255(lerp(l * 0.42 + 0.02 + edge * 0.34, 0.55, hot) * 255),
+      clamp255(lerp(l * 0.74 + 0.05 + edge * 0.24, 0.95, hot) * 255),
+      clamp255(lerp(l * 1.02 + 0.13 + edge * 0.10, 1.0, hot) * 255),
+    ];
+  }
+
+  if (mode === 'rootking') {
+    // The old king: black wood, blood red moss and golden leaves.
+    const green = clamp01((g - Math.max(r, b) + 6) / 26);
+    const glow = clamp01((Math.min(g, b) - r - 50) / 60);
+    const gold = clamp01((lum - 0.42) / 0.3);
+    return [
+      clamp255(lerp(lerp(rf * 0.62, lum * 1.25 + 0.14 + gold * 0.2, green), 1.0, glow) * 255),
+      clamp255(lerp(lerp(gf * 0.54, lum * 0.34 + gold * 0.46, green), 0.55, glow) * 255),
+      clamp255(lerp(lerp(bf * 0.64, lum * 0.22, green), 0.2, glow) * 255),
     ];
   }
 
@@ -234,6 +276,7 @@ export function onMonsterAtlasReady(fn) {
   listeners.add(fn);
 }
 
+let wanted = null;
 function loadSheet(idx) {
   if (states[idx] !== 0 || typeof createImageBitmap === 'undefined') return;
   states[idx] = 1;
@@ -256,10 +299,19 @@ function loadSheet(idx) {
 
 // Fetch every sheet while the player is still in the lobby, one after another.
 // Old monster sheets load first; new beast sheets follow in the same queue.
-export function preloadMonsters() {
-  const next = states.indexOf(0);
+// Only the looks of the open map are worth it, so name them. A sheet nobody needs is given back.
+export function preloadMonsters(looks) {
+  if (looks) {
+    wanted = new Set(looks.map(k => resolveLook(k)?.spec.s));
+    states.forEach((s, i) => {
+      if (s !== 2 || wanted.has(i)) return;
+      for (const [look, entry] of Object.entries(LOOKS)) if (monsters[entry.base]?.s === i) { variantSheets[look]?.img?.close?.(); delete variantSheets[look]; }
+      images[i]?.close?.(); images[i] = null; states[i] = 0;
+    });
+  }
+  const next = states.findIndex((s, i) => s === 0 && (!wanted || wanted.has(i)));
   if (next < 0 || typeof createImageBitmap === 'undefined') return;
-  const more = () => { listeners.delete(more); setTimeout(preloadMonsters, 60); };
+  const more = () => { listeners.delete(more); setTimeout(() => preloadMonsters(), 60); };
   listeners.add(more);
   loadSheet(next);
 }

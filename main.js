@@ -15,13 +15,46 @@ import {Bar,PAGES,knows,levelOf,spellbook} from './skillbar.js';
 import {absent} from './squad.js';
 import {Strip,carriers,company,orders,squadKey} from './company.js';
 import {hue,kin} from './spells.js';
+import {createAtlas,pathway} from './atlas.js';
+import {LANDS,landOf,setLand,stormy,STORM} from './lands.js';
+import {sceneOf} from './score.js';
 const $=id=>document.getElementById(id);
 const data=await fetch('data.json').then(r=>r.json());
-const npcs=data.npcs.map(n=>({...n,kind:'npc',dx:1,dy:1}));
-const motion=new Motion(data.map),hunt=new Hunt();
-const renderer=createRenderer($('world'),data.map,npcs,
- [...new Map(data.spawns.filter(([kind,,,elite])=>kind!=='boss'&&!elite).map(([,x,y])=>[x+','+y,{x,y}])).values()]), fx=createFX();
-setTimeout(preloadMonsters,400);
+const npcs=[],hunt=new Hunt(),fx=createFX();
+let motion,atlas,renderer;
+// data.json carries the home map. Every other map is a file of its own, read on the way there,
+// and only one is held at a time.
+const MAP=['id','map','look','spawn','spawns','npcs','destinations','stones','fires','tents','roads','decor','places','gates','banners','clear'];
+const home=Object.fromEntries(MAP.map(k=>[k,data[k]]));home.id='home';
+async function readMap(id){
+ if(id==='home')return home;
+ const res=await fetch('map-'+id+'.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)}).catch(()=>null);
+ if(!res?.ok)throw Error('地圖讀取失敗，請檢查網路');
+ return res.json().catch(()=>{throw Error('地圖讀取失敗，請檢查網路')});
+}
+// The looks that can appear on the open map, called creatures and the squad included.
+const mapLooks=()=>{
+ const kinds=new Set();
+ const add=(k,e)=>{const m=data.monsters[k];if(!m||kinds.has(k+(e||'')))return;kinds.add(k+(e||''));if(m.split)add(m.split[0])};
+ for(const [k,,,e] of data.spawns)add(k,e);
+ for(const k of data.rifts[data.id]||data.rifts.forest)add(k);
+ const looks=new Set();
+ for(const [k,,,e] of data.spawns){const s={...data.monsters[k],...data.elites[e]};looks.add(s.look||k);if(s.call)add(s.call.kind)}
+ for(const k of kinds)looks.add(data.monsters[k]?.look||k);
+ for(const b of me?.squad||[])looks.add(data.breeds[b]?.look);
+ return [...looks].filter(Boolean);
+};
+function showMap(m){
+ for(const k of MAP)data[k]=m[k]??(k==='id'?'home':[]);
+ setLand(data.id,data.look);
+ npcs.splice(0,npcs.length,...data.npcs.map(n=>({...n,kind:'npc',dx:1,dy:1})));
+ motion=new Motion(data.map);atlas=createAtlas(data);fx.map=data.map;
+ renderer?.dispose();
+ renderer=createRenderer($('world'),data.map,npcs,
+  [...new Map(data.spawns.filter(([kind,,,elite])=>kind!=='boss'&&!elite).map(([,x,y])=>[x+','+y,{x,y}])).values()],data);
+}
+showMap(home);
+setTimeout(()=>preloadMonsters(mapLooks()),400);
 const token=()=>crypto.randomUUID().replaceAll('-','');
 const txt=(id,t)=>{if($(id).textContent!==String(t))$(id).textContent=t};
 const on=(id,fn)=>$(id).onclick=fn;
@@ -47,11 +80,13 @@ const dialog=$('window');
 const squad=()=>state.pets.filter(a=>a.owner===me?.id);
 const pet=()=>squad()[0];
 const blocked=(k,on,time)=>castBlock(data,me,k,on,time,150,state.pets);
-const mob=id=>state.monsters.find(a=>a.id===id);
+// What hides under the water cannot be chosen.
+const mob=id=>state.monsters.find(a=>a.id===id&&!a.hidden);
 const ally=id=>state.players.find(a=>a.id===id)||state.pets.find(a=>a.id===id);
 const digits='1234567890-=',potionKeys={q:'red',r:'blue',f:'green'};
 let service=null,pending=null;
-const titles={attack:'敲杖 · 空白鍵',lock:'切換目標 · Tab',pick:'拾取 · E',minimap:'小地圖',save:'存檔與設定',sound:'靜音',mute:'開啟音效',bag:'背包 · B',pet:'召喚隊伍'};
+const titles={attack:'敲杖 · 空白鍵',lock:'切換目標 · Tab',pick:'拾取 · E',minimap:'小地圖',atlas:'世界地圖 · N',music:'關閉背景音樂',save:'存檔與設定',sound:'靜音',mute:'開啟音效',bag:'背包 · B',pet:'召喚隊伍'};
+let omenLessons=Number(storage.get('omen')||0);
 // A rare find (1) keeps its line against everyday news (0). A warning (2) goes over everything.
 let toastRank=0;
 function toast(t,rank=0){
@@ -106,9 +141,18 @@ function audio(){
 }
 const audioBtn=slot('tools','sound',()=>{muted=!muted;audio()});
 audio();
+let tunes=storage.get('music')!=='0';
+function music(){
+ fx.music(tunes);
+ musicBtn.firstChild.src=icon(tunes?'music':'musicoff');
+ musicBtn.title=tunes?'關閉背景音樂':'開啟背景音樂';musicBtn.setAttribute('aria-label',musicBtn.title);
+ storage.set('music',tunes?'1':'0');
+}
+const musicBtn=slot('tools','music',()=>{tunes=!tunes;music();toast(tunes?'背景音樂已開啟':'背景音樂已關閉')});
+music();
 document.addEventListener('click',()=>{if(!muted)fx.unlock()},{capture:true});
-slot('tools','minimap',()=>{$('map').hidden=!$('map').hidden;mapDraw()});
-on('map',()=>$('map').classList.toggle('large'));
+slot('tools','atlas',()=>panel('atlas'));
+on('map',()=>panel('atlas'));
 slot('tools','book',()=>panel('skills')).title='魔法書與技能列 · M';
 slot('tools','shop',()=>visit(npcs.find(n=>n.role==='shop'))).title='前往商店';
 slot('potions','red',()=>activate('red'),'Q');
@@ -226,7 +270,7 @@ async function startSolo(restore){
  working=true;$('enter').disabled=true;$('restore').disabled=true;$('playMode').disabled=true;
  txt('notice','正在讀取本機世界…');fx.unlock();
  try{
-  const {World}=await import('./world.js');
+  const {World,useMap}=await import('./world.js');
   let hero;
   if(restore){
    const code=$('code').value.trim()||storage.get('code');
@@ -248,7 +292,14 @@ async function startSolo(restore){
    if(!confirm('這台裝置的'+old+'會被「'+hero.name+'」取代，無法復原。要保留請先取消，進遊戲複製備份碼。\n\n確定取代？'))return txt('notice','');
    storage.set('soloBackup','');
   }
+  // She wakes on the map where she fell asleep. A new or restored hero starts at home.
+  let sleep='home';
+  if(!hero)try{sleep=JSON.parse(storage.get('solo')).state.place||'home'}catch{}
+  const ground=await readMap(data.maps.some(m=>m.id===sleep)?sleep:'home');
+  useMap(ground);
   const game=new Solo(World,localStorage,name,hero,!!raw);
+  if(data.id!==ground.id)showMap(ground);
+  worlds=World;
   const view=game.snapshot();
   // She must not appear in someone else's body. A slow network waits four seconds at most.
   await Promise.race([preloadMage(view.state.players[0].gear),new Promise(r=>setTimeout(r,4000))]);
@@ -262,6 +313,31 @@ async function startSolo(restore){
   solo=null;live=false;txt('notice',err.name==='Error'?err.message:'無法讀取或儲存本機世界，請確認瀏覽器儲存空間');
  }finally{
   working=false;$('enter').disabled=false;$('restore').disabled=false;$('playMode').disabled=!$('code').hidden;
+ }
+}
+// Leave for another map: close the curtain, read the map, step through, open it again.
+let worlds=null,crossing=false;
+async function cross(){
+ const to=solo.world.leaving?.to,game=solo,info=data.maps.find(m=>m.id===to);
+ crossing=true;resetInput();dialog.close();
+ $('journey').hidden=false;txt('journeyName',info.name);txt('journeyNote',info.note);
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),shown=wait(700);
+ try{
+  const ground=await readMap(to);
+  await shown;
+  if(solo!==game||!live)return;
+  game.travel(worlds,ground);showMap(ground);
+  target=null;hunt.clear();
+  applyState(game.snapshot(),'join',[]);
+  preloadMonsters(mapLooks());
+  saveSolo();
+  // The ground is painted behind the curtain. A slow device gets three seconds at most.
+  for(let i=0;i<30&&(i<3||terrain.missing);i++)await wait(100);
+ }catch(err){
+  console.warn(err);if(game.world.leaving)game.world.leaving=null;
+  toast(err.message||'傳送失敗');
+ }finally{
+  crossing=false;$('journey').hidden=true;
  }
 }
 function saveSolo(manual=false){
@@ -282,9 +358,9 @@ function stop(t){
  $('enter').disabled=false;updateJoin();txt('notice',t);
 }
 function send(c){
- if(!live)return;
+ if(!live||crossing)return;
  if(c.type==='move'){motion.go(c);if(!pending||pending.x!==c.x||pending.y!==c.y)pending=null}
- if(['stop','cast','teleport'].includes(c.type)){motion.clear();pending=null}
+ if(['stop','cast','teleport','travel'].includes(c.type)){motion.clear();pending=null}
  if(solo){solo.command(c);return}
  outbox.push(c);
  wakeSync();
@@ -364,6 +440,9 @@ function applyState(out,op,commands){
   const events=state.events.filter(e=>e.id>lastEvent);
   for(const e of events){
    if(e.type==='loot'&&e.rare){const text=(e.rare>1?'稀有裝備！':'稀有掉落！')+data.items[e.item].name;if(!dialog.open)toast(text,1);log(text)}
+   // The first few times someone stands on a marked place, words explain the red light.
+   if(e.type==='omen'&&omenLessons<4&&distance(me,e)<=2){omenLessons++;storage.set('omen',omenLessons);toast('腳下亮起紅光，填滿前快離開！',2)}
+   if(e.type==='ambush'&&e.target===me.id)toast('水裡有東西！',2);
    if(e.type==='warning'&&distance(me,e)<=6)toast('領主蓄力！快離開紅色範圍',2);
    if(e.source===me.id&&['msg','capture','unlock'].includes(e.type)){
     if(!dialog.open)toast(e.text);log(e.text);
@@ -391,7 +470,7 @@ document.addEventListener('visibilitychange',hurry);
 // Farther than this an enemy is off the screen.
 const VIEW=13;
 function lock(range=9,quiet=false){
- const list=state.monsters.filter(m=>m.kind!=='slime'&&distance(me,m)<=range&&(!quiet||sight(data.map,me,m)))
+ const list=state.monsters.filter(m=>m.kind!=='slime'&&!m.hidden&&distance(me,m)<=range&&(!quiet||sight(data.map,me,m)))
   .sort((a,b)=>distance(me,a)-distance(me,b)||a.id.localeCompare(b.id));
  target=list[(list.findIndex(m=>m.id===target)+1)%list.length]?.id;
  if(!target&&!quiet)toast('附近沒有可鎖定的敵人');update();
@@ -425,9 +504,9 @@ function press(k,clicked=false){
   {enemy:'點選要攻擊的敵人',ally:'點選自己、召喚怪物或隊友',ground:'點選施放地點'}[s.aim],
   s.aim==='ally'?'再按一次：對自己':'再按一次：'+(mob(target)?'目前目標':'最近的敵人'));
 }
-const nearestFoe=range=>state.monsters.filter(m=>m.kind!=='slime'&&distance(me,m)<=range&&sight(data.map,me,m))
+const nearestFoe=range=>state.monsters.filter(m=>m.kind!=='slime'&&!m.hidden&&distance(me,m)<=range&&sight(data.map,me,m))
  .sort((a,b)=>distance(me,a)-distance(me,b))[0];
-const isFoe=a=>!!a.maxHp&&!a.owner&&a.kind!=='mage'&&a.kind!=='npc',isAlly=a=>a.kind==='mage'||!!a.owner;
+const isFoe=a=>!!a.maxHp&&!a.hidden&&!a.owner&&a.kind!=='mage'&&a.kind!=='npc',isAlly=a=>a.kind==='mage'||!!a.owner;
 const cursors={};
 function sightCursor(kind,color){
  const art=kind==='ally'?'<circle cx="20" cy="20" r="12"/><path d="M20 14V26M14 20H26"/>':
@@ -572,6 +651,18 @@ function combatFeedback(before,events){
   log(text);feedback={text,until:state.time+1800};
  }
 }
+// The state of the rift nearby: where it is, and how the fight goes.
+let riftKey='';
+function riftPanel(){
+ const r=state.rift,on=!!r&&(r.open||distance(me,r)<=40);
+ $('rift').hidden=!on;
+ if(!on){riftKey='';return}
+ const left=Math.max(0,Math.ceil((r.until-state.time)/1000)),next=r.goals.find(n=>r.kills<n);
+ txt('riftName',r.open?'裂隙　'+left+' 秒':'附近有裂隙');
+ txt('riftInfo',r.open?'擊倒 '+r.kills+(next?' / '+next+'　獎勵 '+r.goals.filter(n=>r.kills>=n).length+' 級':'　最高獎勵'):pathway(me,r)+' '+distance(me,r)+' 格，碰觸後守 60 秒');
+ const bar=r.open?r.kills/r.goals.at(-1):0;
+ if(riftKey!==String(bar)){riftKey=String(bar);$('rift').style.setProperty('--v',Math.min(100,bar*100)+'%')}
+}
 // Leave text alone when it stays the same. The browser then has nothing to lay out.
 function put(el,text){text=String(text);if(el.textContent!==text)el.textContent=text}
 function update(before,events){
@@ -589,9 +680,16 @@ function update(before,events){
  txt('expLabel','Exp '+percent.toFixed(4)+'%');
  $('xp').style.width=percent+'%';
  const safe=inVillage();
- txt('buffs',(me.title?'經驗 +25%　':'')+[me.doll,me.form].filter(Boolean).map(k=>data.collections[k].name+' ').join('')+(laden()&&!safe?'負重停魔　':'')+(me.wardUntil>t&&!safe?'✚ 重連保護 ':'')+(me.rallyUntil>t?'⚑ 戰號 '+Math.ceil((me.rallyUntil-t)/1000)+' ':'')+(me.aegisUntil>t?'◈ 護盾 '+Math.ceil((me.aegisUntil-t)/1000)+' ':'')+(me.poisonUntil>t?'☠ 中毒 ':'')+(me.greenUntil>t?'✦ 加速 ':'')+(me.blueUntil>t?'✧ 回魔 ':''));
- const area=safe?'海島村':me.x>=40&&me.y>=40?'古堡王座':me.y>=36&&me.x>=28?'荒塚墓園':me.x>=28?'東境林地':'海岸草原';
- txt('place',area+'　'+(safe?'Safety Zone':'狩獵區')+(solo?'':'　'+state.players.length+'/5'));
+ txt('buffs',(me.title?'經驗 +25%　':'')+[me.doll,me.form].filter(Boolean).map(k=>data.collections[k].name+' ').join('')+(laden()&&!safe?'負重停魔　':'')+(me.wardUntil>t&&!safe?'✚ 重連保護 ':'')+(me.warm&&!safe?'♨ 火邊回魔 ':'')+(me.rallyUntil>t?'⚑ 戰號 '+Math.ceil((me.rallyUntil-t)/1000)+' ':'')+(me.aegisUntil>t?'◈ 護盾 '+Math.ceil((me.aegisUntil-t)/1000)+' ':'')+(me.poisonUntil>t?'☠ 中毒 ':'')+(me.greenUntil>t?'✦ 加速 ':'')+(me.blueUntil>t?'✧ 回魔 ':''));
+ const land=landOf(me.x,me.y),storm=land==='frost'&&state.storm>t?state.storm-t:0;
+ const sign=data.places.filter(p=>p.level&&distance(p,me)<=9).sort((a,b)=>distance(a,me)-distance(b,me))[0],level=sign?.level||LANDS[land].level?.join('–');
+ txt('place',(sign&&!safe?sign.name:LANDS[land].name)+'　'+(safe?land==='village'?'Safety Zone':'營地 · 安全':storm?'暴風雪 '+Math.ceil(storm/1000)+' 秒'+(me.warm?' · 火邊溫暖':''):level?'Lv. '+level:'狩獵區')+(solo?'':'　'+state.players.length+'/5'));
+ $('place').classList.toggle('storm',!!storm&&!me.warm&&!safe);
+ riftPanel(land);
+ fx.scene({...sceneOf({land,storm:!!storm,
+  foe:Math.min(...state.monsters.filter(m=>(m.kind==='boss'||m.elite)&&(m.hp<m.maxHp||m.kind==='boss'&&distance(me,m)<=7)).map(m=>distance(me,m)),Infinity),
+  rift:state.rift?.open?distance(me,state.rift):Infinity,camp:Math.min(...data.fires.map(f=>distance(me,f)))}),
+  x:(motion.pos.x-motion.pos.y)*48,y:(motion.pos.x+motion.pos.y)*24});
  $('place').classList.toggle('safe',safe);
  drawSheets();
  if(dialog.open&&mode==='shop'&&service){
@@ -666,26 +764,20 @@ function remind(){
 on('backupCopy',async()=>{await copyCode();toast(solo?'已複製備份碼，請貼到安全的地方':'已複製存檔碼，請貼到安全的地方')});
 on('backupLater',()=>{remindLater=true;$('backup').hidden=true});
 let mapSpot='',mapAt=0;
-function mapDraw(){
- if(!me)return;
- const c=$('mini').getContext('2d');c.clearRect(0,0,224,224);
- const dot=(a,color,r)=>{c.fillStyle=color;c.beginPath();c.arc(112+(a.x-me.x-a.y+me.y)*6,112+(a.x-me.x+a.y-me.y)*3,r,0,7);c.fill()};
- for(let y=Math.max(0,me.y-26);y<=Math.min(data.map.length-1,me.y+26);y++)
-  for(let x=Math.max(0,me.x-26);x<=Math.min(data.map[y].length-1,me.x+26);x++){
-   const v=data.map[y][x];
-   c.fillStyle=v==='#'?'#080807':v==='s'?'#75714c':'#35432e';
-   c.fillRect(112+(x-me.x-y+me.y)*6-6,112+(x-me.x+y-me.y)*3-2,12,4);
-  }
- for(const a of state.monsters)dot(a,a.kind==='boss'||a.elite?'#ff3833':'#ffb475',a.kind==='boss'||a.elite?7:2);
- for(const a of npcs)dot(a,'#ff4636',5);
- for(const a of state.players)dot(a,a.id===me.id?'#ffffcb':'#6ee2f1',5);
-}
+function mapDraw(){if(me)atlas.small($('mini'),me,state,npcs)}
 function log(line){
  const journal=$('journal');
  const entry=document.createElement('div');entry.textContent=line;journal.append(entry);
  while(journal.children.length>32)journal.firstChild.remove();
  journal.scrollTop=journal.scrollHeight;
 }
+// The picture of the whole world, in a window.
+function worldMap(){
+ const c=el('canvas','');c.className='worldMap';c.setAttribute('aria-label','世界地圖');
+ atlas.large(c,me,state);
+}
+const stoneNear=()=>data.stones.find(s=>distance(me,s)<=2);
+const asService=s=>({...s,role:'teleport',title:'傳送石',name:'傳送石 · '+s.name});
 function visit(n){
  if(!n||!me)return;
  if(distance(me,n)>1){
@@ -720,8 +812,30 @@ function trade(){
   for(const k of finds)sale(k,data.items[k].worth,itemRow(k,itemTitle(k)+' ×'+me.items[k],gearNote(k)));
  }
  if(role==='teleport'){
-  el('p','每次傳送消耗 20 金幣。可徒步自由往返。');
-  data.destinations.forEach((d,index)=>btn(d.name+' ('+d.x+', '+d.y+')',()=>{send({type:'teleport',index});dialog.close()}));
+  // The porter of the village sends people to every map. A waystone leads home, and that is free.
+  const porter=service.id==='n_tp',go=data.maps.filter(m=>m.id!==data.id&&(porter||m.id==='home'));
+  if(porter)el('p','想去哪裡？路費一趟 '+data.rules.stone+' 金幣，回村免費。');
+  const left=[...new Set(state.drops.filter(d=>d.rare).map(d=>d.name))];
+  if(left.length&&go.length)el('p','地上還有：'+left.join('、')+'。離開這張地圖就會消失。').className='warn';
+  const lands=el('div','');lands.className='ports lands';
+  for(const m of go){
+   const b=btn(m.name,()=>{send({type:'travel',to:m.id});dialog.close()},lands),hard=m.level&&me.level<m.level[0];
+   el('small',m.level?'Lv. '+m.level.join('–')+(hard?'　還很危險':''):'免費',b);
+   el('small',m.note,b);
+   b.classList.toggle('hard',!!hard);
+   b.disabled=!solo||m.id!=='home'&&me.gold<data.rules.stone;
+  }
+  if(!solo)el('p','其他地圖目前只在單機模式開放。');
+  el('h4','這張地圖');
+  el('p','每次 '+data.rules.stone+' 金幣。傳送石要先走到旁邊點亮，之後就能互相傳送。');
+  const list=el('div','');list.className='ports';
+  data.destinations.forEach((d,index)=>{
+   const lit=!d.stone||me.stones.includes(d.stone);
+   const b=btn(d.name+(lit?'':'　未點亮'),()=>{send({type:'teleport',index});dialog.close()},list);
+   el('small',d.level?'Lv. '+d.level:'安全區',b);
+   b.disabled=!lit||me.gold<data.rules.stone||distance(me,d)<=3;
+  });
+  worldMap();
  }
  if(role==='storage')for(const k of new Set([...Object.keys(me.items),...Object.keys(me.bank)])){
   const line=row(k,data.items[k].name+'　背包 '+(me.items[k]||0)+'／倉庫 '+(me.bank[k]||0));
@@ -829,13 +943,17 @@ function collection(){
 function conquest(){
  const c=state.castle;
  el('h4','黑鐵古堡　'+(c?'共同佔領中':'領主統治中'));
- el('p',c?'城主　'+c.names.join('、'):'海島村 → 東境林地 → 荒塚墓園 → 古堡王座');
+ el('p',c?'城主　'+c.names.join('、'):'在黑鐵古堡的王座廳打敗領主，就能佔城');
  el('small','目前位置 ('+me.x+', '+me.y+')　佔領 '+me.captures+' 次　城印 ×'+me.seals);
  if(c)el('small','',content).id='reign';
- el('h4','獵場與首領');
- for(const line of ['Lv. 1–4　東境林地 (30,17)、北野 (34,8)　骷髏、史萊姆與狼群','Lv. 5–7　東境深處 (48,24)、蛛巢 (56,8)　殭屍、弓箭手與幽林蛛',
-  'Lv. 8–14　墓園 (38,43)　守墓騎士與怨靈','Lv. 12–20　南方荒地 (27,50)　熔爪犬與岩傀儡','Lv. 15–30　古堡 (54,55)　挑戰黑鐵領主'])el('div',line);
- el('h4','首領與珍貴掉落');
+ el('h4','五張地圖');
+ for(const land of data.maps){
+  const here=land.id===data.id;
+  const row=el('div',(land.level?'Lv. '+land.level.join('–'):'Lv. 1–12')+'　'+land.name+(here?'　（你在這裡）':''));
+  row.classList.toggle('chosen',here);
+  el('small',here?data.places.filter(p=>p.level).map(p=>p.name+' '+p.level).join('、'):land.note);
+ }
+ el('h4','這張地圖的首領');
  for(const [k,x,y,e] of data.spawns)if(e||k==='boss'){
   const b=data.elites[e]||data.monsters[k],own=Object.keys(data.hoard[e||k]).filter(i=>data.items[i]);
   itemRow(own[0],b.name+'　('+x+', '+y+')　HP '+b.hp,own.map(i=>data.items[i].name).join('、'));
@@ -960,11 +1078,18 @@ function showSquad(){
 }
 function panel(which,firstTab='items'){
  resetInput();mode=which;content.scrollTop=0;content.replaceChildren();
- txt('heading',({shop:service?.title,stats:'法師屬性',bag:'隨身背包',pet:'召喚隊伍',save:'角色存檔與設定',academy:'元素專精',skills:'魔法書與技能列'})[which]);
+ txt('heading',({shop:service?.title,stats:'法師屬性',bag:'隨身背包',pet:'召喚隊伍',save:'角色存檔與設定',academy:'元素專精',atlas:'世界地圖',skills:'魔法書與技能列'})[which]);
  $('window').dataset.mode=which;
  if(which==='skills')showSkills();
  if(which==='academy')showAcademy(me.school||'ice');
  if(which==='shop')trade();
+ if(which==='atlas'){
+  worldMap();
+  const s=stoneNear();
+  if(s)btn('使用傳送石',()=>{service=asService(s);panel('shop')}).className='gold';
+  else el('p','藍色菱形是點亮的傳送石，灰色還沒點亮。紅點是首領。走到傳送石旁點它，就能傳送。');
+ }
+ fx.page();
  if(which==='bag'){tab=firstTab;scrollKey='';bag()}
  if(which==='pet'){
   showSquad();
@@ -990,9 +1115,10 @@ function panel(which,firstTab='items'){
    const modes=Object.keys(powerModes);
    setPower(modes[(modes.indexOf(power)+1)%modes.length]);panel('save');
   });
+  btn('背景音樂：'+(tunes?'開':'關'),()=>{tunes=!tunes;music();panel('save')});
   btn('說明文字：'+(quiet?'關':'開'),()=>{setQuiet(!quiet);panel('save')});
   btn(fx.reduced?'開啟震動':'減少動態',()=>{fx.reduced=!fx.reduced;storage.set('reduce',fx.reduced?'1':'0');panel('save')});
-  el('small','數字鍵或 F1–F12 使用技能列，[ ] 換頁，M 開魔法書。Q／R／F 喝紅藍綠水。C 召喚，V 召喚隊伍，E 拾取，Tab 鎖定，空白鍵敲杖，H 開關說明文字。');
+  el('small','數字鍵或 F1–F12 使用技能列，[ ] 換頁，M 開魔法書，N 開世界地圖。Q／R／F 喝紅藍綠水。C 召喚，V 召喚隊伍，E 拾取，Tab 鎖定，空白鍵敲杖，H 開關說明文字。');
   el('small','點法術後游標會變成準星，再點敵人、隊友或地面施放。右鍵或 Esc 取消，再按一次同一個法術會自動選目標。');
   el('small','手機點法術後再點目標，按住杖形按鈕近戰。點召喚怪物的頭像打開隊伍，點旁邊文字切換全隊命令。');
  }
@@ -1041,6 +1167,8 @@ $('world').onpointerup=e=>{
   return;
  }
  hunt.clear();
+ const s=data.stones.find(s=>distance(s,{x,y})<=1);
+ if(s)return visit(asService(s));
  if(!direction&&data.map[y]?.[x]&&data.map[y][x]!=='#')send({type:'move',x,y});
 };
 $('world').onpointercancel=e=>{if(tap?.id===e.pointerId)tap=pointer=null};
@@ -1083,7 +1211,7 @@ window.onkeydown=e=>{
  if(k==='c')activate('summon');if(k==='v')panel('pet');
  if(k==='e')send({type:'pick'});
  if(k==='g'){panel('bag');tab='castle';bag()}
- if(k==='b')panel('bag');if(k==='i')flip('sheet');if(k==='m')panel('skills');
+ if(k==='b')panel('bag');if(k==='i')flip('sheet');if(k==='m')panel('skills');if(k==='n')panel('atlas');
 };
 window.onkeyup=e=>{if(held.delete(e.key.toLowerCase()))keys();if(e.key===' ')repeatAttack=false};
 const stick=$('stick');
@@ -1139,7 +1267,12 @@ function frame(ms){
  }
  let localTime;
  if(live&&solo)try{
-  localTime=solo.advance(ms,()=>applyState(solo.snapshot(),'play',[]));
+  if(crossing)solo.last=ms;
+  else{
+   localTime=solo.advance(ms,()=>applyState(solo.snapshot(),'play',[]));
+   if(solo?.world.leaving)cross();
+  }
+  localTime??=solo.world.time+solo.elapsed;
   if(ms>=nextSave)saveSolo();
  }catch(err){
   // Keep the last good save instead of freezing or storing a broken world.

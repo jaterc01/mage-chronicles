@@ -11,6 +11,7 @@ const TEX_PAD = 8;
 const STEP = 4; // Coarse biome-evaluation stride (65x65 samples per 256x256 buffer)
 const GRID = BUF / STEP + 1;
 const GROUND_URL = new URL('./map-ground.webp', import.meta.url);
+const LANDS_URL = new URL('./map-lands.webp', import.meta.url); // mud, snow / poison water, frozen ground
 
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 const mix = (a, b, k) => a + (b - a) * k;
@@ -55,35 +56,34 @@ function segDist(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
 }
 
-// Main dirt road network in tile coordinates: village -> forest, graveyard, castle.
-const ROAD_SEGS = [
-  // East road from village plaza -> 東境林地 (32,16) -> curving toward castle north gate (48,40)
-  [16, 16, 25, 16, 1.32],
-  [25, 16, 33, 16, 1.15],
-  [33, 16, 41, 18, 1.02],
-  [41, 18, 46, 26, 0.96],
-  [46, 26, 48, 39, 1.05],
-  // Southeast branch -> 荒塚墓園 north entrance (36,37)-(36,38) -> interior -> castle west gates
-  [23, 22, 30, 31, 1.02],
-  [30, 31, 36, 37, 1.02],
-  [36, 37, 36, 46, 0.90],
-  [26, 42, 38, 42, 0.86],
-  [36, 46, 39, 50, 0.92],
-  [39, 50, 41, 52, 0.92],
-  // South village road -> southern forest & connecting east to graveyard west gate
-  [16, 16, 16, 26, 1.24],
-  [16, 26, 16, 38, 0.98],
-  [16, 38, 26, 42, 0.90],
-  // North and west trails fading out from village
-  [16, 16, 16, 6, 1.04],
-  [16, 16, 6, 16, 1.04],
-];
+// The open map, its paths and its ground plan. The page and the worker each keep a copy.
+// A plan has one letter per tile: ~ deep water nobody can enter, p paving, c castle hall, y graveyard.
+let rows = null, plan = null, land = 'home', ROAD_SEGS = [], segs = [];
+function learn(map, extra = {}) {
+  rows = map;
+  plan = extra.look?.length ? extra.look : null;
+  land = extra.id || 'home';
+  segs = ROAD_SEGS = extra.roads || [];
+}
+const wet = (x, y) => rows?.[y]?.[x] === 'w' ? 1 : 0;
+// How much of one letter of the plan is around a point, from 0 to 1.
+function planAt(ch, tx, ty) {
+  if (!plan) return 0;
+  const x = Math.floor(tx), y = Math.floor(ty), fx = tx - x, fy = ty - y;
+  const at = (a, b) => plan[b]?.[a] === ch ? 1 : 0;
+  return mix(mix(at(x, y), at(x + 1, y), fx), mix(at(x, y + 1), at(x + 1, y + 1), fx), fy);
+}
+// How deep in water a place is: 0 on land, 1 in the middle of a pool.
+function depthAt(tx, ty) {
+  const x = Math.floor(tx), y = Math.floor(ty), fx = tx - x, fy = ty - y;
+  return mix(mix(wet(x, y), wet(x + 1, y), fx), mix(wet(x, y + 1), wet(x + 1, y + 1), fx), fy);
+}
 
 function roadMetrics(tx, ty, wobble) {
   let bestSigned = 99;
   let bestCenter = 99;
-  for (let i = 0; i < ROAD_SEGS.length; i++) {
-    const s = ROAD_SEGS[i];
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
     const d = segDist(tx, ty, s[0], s[1], s[2], s[3]);
     const signed = d - s[4];
     if (signed < bestSigned) {
@@ -103,28 +103,29 @@ function sampleBiome(tx, ty) {
   const n2 = vnoise(tx + 37, ty - 19, 1.8);
   const wobble = (n1 - 0.5) * 0.78 + (n2 - 0.5) * 0.42;
 
-  const dVillage = Math.hypot(tx - 16, ty - 16);
-  const village = 1 - smoothstep(7.5, 13.5, dVillage + (n1 - 0.5) * 1.8);
-
-  const gx = Math.max(0, 29.5 - tx, tx - 41.5);
-  const gy = Math.max(0, 37.5 - ty, ty - 46.5);
-  const grave = 1 - smoothstep(0.2, 3.6, Math.hypot(gx, gy) + (n1 - 0.5) * 1.5);
-
-  const cx = Math.max(0, 39.2 - tx);
-  const cy = Math.max(0, 39.2 - ty);
-  const castle = 1 - smoothstep(0.0, 2.8, Math.hypot(cx, cy) + (n2 - 0.5) * 0.8);
+  const village = land === 'home' ? 1 - smoothstep(7.5, 13.5, Math.hypot(tx - 16, ty - 16) + (n1 - 0.5) * 1.8) : 0;
+  const frost = land === 'frost' ? 1 : 0, swamp = land === 'swamp' ? 1 : 0;
+  const hall = smoothstep(0.1, 0.6, planAt('c', tx, ty) + (n2 - 0.5) * 0.2);
+  const castle = land === 'castle' ? Math.max(hall, 0.34 + (n1 - 0.5) * 0.3) : hall;
+  const yard = smoothstep(0.1, 0.8, planAt('y', tx, ty) + (n1 - 0.5) * 0.3);
+  const grave = land === 'grave' ? Math.max(yard, 0.2 + n1 * 0.45) : land === 'castle' ? 0.5 : yard;
+  const lake = smoothstep(0.34, 0.6, planAt('~', tx, ty) + (n2 - 0.5) * 0.3);
+  const pave = smoothstep(0.3, 0.62, planAt('p', tx, ty) + (n2 - 0.5) * 0.36);
 
   const forest = clamp01((1 - village) * (1 - grave * 0.85) * smoothstep(0.24, 0.76, n1 * 0.62 + n2 * 0.38));
 
   const rm = roadMetrics(tx, ty, wobble);
-  const road = rm.road * (1 - castle * 0.65);
+  const road = rm.road * (1 - castle * 0.65) * (1 - lake);
   const rut = rm.rut * (1 - village * 0.7) * (1 - castle * 0.8);
 
   const canopy = smoothstep(0.35, 0.78, vnoise(tx + 11, ty + 29, 4.0)) * (1 - village * 0.75) * (1 - road * 0.75);
   const puddleNoise = vnoise(tx - 43, ty + 51, 3.4);
-  const puddle = smoothstep(0.79, 0.89, puddleNoise) * (1 - village) * (1 - road) * (1 - castle);
+  const puddle = smoothstep(0.79, 0.89, puddleNoise) * (1 - village) * (1 - road) * (1 - castle) * (1 - frost) * (1 - swamp);
+  const water = swamp > 0.02 ? smoothstep(0.36, 0.56, depthAt(tx, ty) + (n2 - 0.5) * 0.34) : 0;
+  // Bare ice and frozen soil show between the drifts.
+  const ice = frost > 0.02 ? smoothstep(0.60, 0.74, vnoise(tx + 5, ty - 61, 6.4) * 0.75 + n2 * 0.25) : 0;
 
-  return {village, grave, castle, forest, road, rut, canopy, puddle};
+  return {village, grave, castle, forest, road, rut, canopy, puddle, swamp, frost, water, ice, lake, pave};
 }
 
 // Fast procedural fallback atlas if map-ground.webp has not decoded yet or fails.
@@ -171,26 +172,41 @@ function buildFallbackAtlas() {
   return data;
 }
 
+// Plain colours until the second sheet arrives.
+function buildFallbackLands() {
+  const w = TEX_SIZE * 2, data = new Uint8ClampedArray(w * w * 4);
+  const plain = [[62, 56, 36], [150, 162, 182], [30, 62, 48], [74, 86, 104]];
+  for (let i = 0; i < w * w; i++) {
+    const c = plain[(i % w >= TEX_SIZE ? 1 : 0) + (i >= w * TEX_SIZE ? 2 : 0)];
+    data[i * 4] = c[0]; data[i * 4 + 1] = c[1]; data[i * 4 + 2] = c[2]; data[i * 4 + 3] = 255;
+  }
+  return data;
+}
+let landPixels = null, textures = false; // textures: the real ones were read, or cannot be
+const getLandPixels = () => landPixels ??= buildFallbackLands();
+
 let groundPixels = null;
 function getGroundPixels() {
   return groundPixels ??= buildFallbackAtlas();
 }
 
+async function readSheet(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw Error(url);
+  const bmp = await createImageBitmap(await res.blob());
+  const c = surface(TEX_SIZE * 2, TEX_SIZE * 2);
+  const ctx = c.getContext('2d', {willReadFrequently: true});
+  ctx.drawImage(bmp, 0, 0, TEX_SIZE * 2, TEX_SIZE * 2);
+  bmp.close?.();
+  return ctx.getImageData(0, 0, TEX_SIZE * 2, TEX_SIZE * 2).data;
+}
 async function loadGroundPixels() {
-  try {
-    if (typeof fetch !== 'function' || typeof createImageBitmap !== 'function') return false;
-    const res = await fetch(GROUND_URL);
-    if (!res.ok) return false;
-    const bmp = await createImageBitmap(await res.blob());
-    const c = surface(TEX_SIZE * 2, TEX_SIZE * 2);
-    const ctx = c.getContext('2d');
-    ctx.drawImage(bmp, 0, 0, TEX_SIZE * 2, TEX_SIZE * 2);
-    bmp.close?.();
-    groundPixels = ctx.getImageData(0, 0, TEX_SIZE * 2, TEX_SIZE * 2).data;
-    return true;
-  } catch {
-    return false;
-  }
+  if (typeof fetch !== 'function' || typeof createImageBitmap !== 'function') return false;
+  const [ground, lands] = await Promise.all([GROUND_URL, LANDS_URL].map(url => readSheet(url).catch(() => null)));
+  groundPixels = ground || groundPixels;
+  landPixels = lands || landPixels;
+  textures = true;
+  return !!(ground || lands);
 }
 
 function stone(c, x, y, w, h, angle, r) {
@@ -245,6 +261,12 @@ const gRoad = new Float32Array(GRID * GRID);
 const gRut = new Float32Array(GRID * GRID);
 const gCanopy = new Float32Array(GRID * GRID);
 const gPuddle = new Float32Array(GRID * GRID);
+const gSwamp = new Float32Array(GRID * GRID);
+const gFrost = new Float32Array(GRID * GRID);
+const gWater = new Float32Array(GRID * GRID);
+const gIce = new Float32Array(GRID * GRID);
+const gLake = new Float32Array(GRID * GRID);
+const gPave = new Float32Array(GRID * GRID);
 const uLUT = new Int32Array(BUF);
 const u2LUT = new Int32Array(BUF);
 const vLUT = new Int32Array(BUF);
@@ -294,9 +316,35 @@ function paintGroundDetails(c, left, top, i, j) {
     const wx = left + u, wy = top + v;
     const tx = (wx / 48 + wy / 24) * 0.5;
     const ty = (wy / 24 - wx / 48) * 0.5;
-    if (Math.hypot(tx - 16, ty - 16) < 7.2) continue;
+    if (land === 'home' && Math.hypot(tx - 16, ty - 16) < 7.2) continue;
     const b = sampleBiome(tx, ty);
-    if (b.castle > 0.62) continue;
+    if (b.castle > 0.62 || b.lake > 0.1 || b.pave > 0.4) continue;
+
+    if (b.frost > 0.4) {
+      // Drift edges, buried stones and single blades of dead grass.
+      if (q % 5 === 0) {
+        paintTuft(c, u, v, 'rgba(52,56,60,0.5)', 'rgba(146,140,120,0.62)', 0.7 + r() * 0.3);
+      } else if (q % 2) {
+        const rw = 5 + r() * 13;
+        c.fillStyle = 'rgba(70,92,124,0.16)';
+        c.beginPath(); c.ellipse(u + 1.5, v + 1.5, rw, rw * 0.2, -0.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(228,238,250,0.26)';
+        c.beginPath(); c.ellipse(u, v, rw, rw * 0.18, -0.2, 0, Math.PI * 2); c.fill();
+      }
+      continue;
+    }
+    if (b.swamp > 0.4) {
+      if (b.water > 0.45) {
+        c.fillStyle = q % 3 ? 'rgba(150,196,120,0.16)' : 'rgba(190,226,190,0.24)';
+        c.beginPath(); c.ellipse(u, v, 2 + r() * 6, 0.9, 0, 0, Math.PI * 2); c.fill();
+      } else if (q % 4 === 0) {
+        c.fillStyle = 'rgba(18,18,10,0.45)';
+        c.fillRect(u, v, 6 + r() * 8, 1.4);
+      } else {
+        paintTuft(c, u, v, 'rgba(18,24,12,0.66)', b.water > 0.05 ? 'rgba(112,128,60,0.7)' : 'rgba(84,96,48,0.62)', 0.9 + r() * 0.5);
+      }
+      continue;
+    }
 
     if (b.puddle > 0.25) {
       c.fillStyle = 'rgba(176,208,224,0.30)';
@@ -372,7 +420,17 @@ function paintGroundDetails(c, left, top, i, j) {
   }
 }
 
+// Colour of the water nobody can enter.
+const LAKES = {home: [34, 78, 92], grave: [28, 44, 52], castle: [22, 34, 48], swamp: [22, 48, 36], frost: [120, 164, 188]};
+
 function patch(i, j, square) {
+  // Only the paths that can reach this patch are measured for each of its points.
+  const mx = ((i + 0.5) / 48 + (j + 0.5) / 24) * SIDE / 2, my = ((j + 0.5) / 24 - (i + 0.5) / 48) * SIDE / 2;
+  segs = ROAD_SEGS.filter(s => segDist(mx, my, s[0], s[1], s[2], s[3]) - s[4] < 8);
+  try { return paintPatch(i, j, square); } finally { segs = ROAD_SEGS; }
+}
+
+function paintPatch(i, j, square) {
   const canvas = surface(BUF, BUF);
   const c = canvas.getContext('2d');
   const left = i * SIDE - 1, top = j * SIDE - 1;
@@ -380,6 +438,10 @@ function patch(i, j, square) {
   const d = image.data;
   const tex = getGroundPixels();
   const atlasW = TEX_SIZE * 2;
+
+  const wild = getLandPixels();
+  let far = false; // swamp or snow
+  let laid = false; // lakes or paving
 
   // 1. Evaluate biome & road weights on coarse 65x65 grid
   for (let gy = 0; gy < GRID; gy++) {
@@ -399,6 +461,14 @@ function patch(i, j, square) {
       gRut[idx] = b.rut;
       gCanopy[idx] = b.canopy;
       gPuddle[idx] = b.puddle;
+      gSwamp[idx] = b.swamp;
+      gFrost[idx] = b.frost;
+      gWater[idx] = b.water;
+      gIce[idx] = b.ice;
+      gLake[idx] = b.lake;
+      gPave[idx] = b.pave;
+      far ||= b.swamp + b.frost > 0.005;
+      laid ||= b.lake + b.pave > 0.005;
     }
   }
 
@@ -504,6 +574,77 @@ function patch(i, j, square) {
           g *= shade * (1 + village * 0.02 - grave * 0.07);
           b *= shade * (1 - village * 0.04 + grave * 0.08 + castle * 0.08);
 
+          if (far) {
+            const swamp = gSwamp[i00] * w00 + gSwamp[i10] * w10 + gSwamp[i01] * w01 + gSwamp[i11] * w11;
+            const frost = gFrost[i00] * w00 + gFrost[i10] * w10 + gFrost[i01] * w01 + gFrost[i11] * w11;
+            if (swamp > 0.005) {
+              const water = gWater[i00] * w00 + gWater[i10] * w10 + gWater[i01] * w01 + gWater[i11] * w11;
+              const road = clamp01((roadRaw - 0.5) * 2.1 + 0.5) * 0.8, dim = 1 - canopy * 0.26;
+              let sr = mix(wild[mIdx] * 1.12, tex[dIdx] * 0.56, road) * dim;
+              let sg = mix(wild[mIdx + 1] * 1.12, tex[dIdx + 1] * 0.58, road) * dim;
+              let sb = mix(wild[mIdx + 2] * 1.12, tex[dIdx + 2] * 0.56, road) * dim;
+              if (water > 0.01) {
+                // A dark wet rim, then a pale line of scum, then the pool.
+                const rim = 1 - 0.42 * Math.max(0, 1 - Math.abs(water - 0.22) * 5);
+                const scum = Math.max(0, 1 - Math.abs(water - 0.52) * 9) * 0.5;
+                const deep = smoothstep(0.38, 0.62, water), shade = 0.82 + 0.4 * (1 - water);
+                sr = mix(sr * rim, wild[(tvGRow + tu) * 4] * shade, deep) + scum * 46;
+                sg = mix(sg * rim, wild[(tvGRow + tu) * 4 + 1] * shade, deep) + scum * 62;
+                sb = mix(sb * rim, wild[(tvGRow + tu) * 4 + 2] * shade, deep) + scum * 26;
+              }
+              r += (sr - r) * swamp;
+              g += (sg - g) * swamp;
+              b += (sb - b) * swamp;
+            }
+            if (frost > 0.005) {
+              const ice = gIce[i00] * w00 + gIce[i10] * w10 + gIce[i01] * w01 + gIce[i11] * w11;
+              const road = clamp01((roadRaw - 0.5) * 2.1 + 0.5) * 0.62;
+              const bare = clamp01(ice + (wild[dIdx + 1] - 156) * 0.012 * ice), dim = 0.93 - canopy * 0.12;
+              let fr = mix(wild[dIdx] * dim, wild[gIdx] * 1.18, bare);
+              let fg = mix(wild[dIdx + 1] * dim, wild[gIdx + 1] * 1.2, bare);
+              let fb = mix(wild[dIdx + 2] * dim, wild[gIdx + 2] * 1.24, bare);
+              if (road > 0.01) {
+                fr = mix(fr, tex[dIdx] * 0.86, road);
+                fg = mix(fg, tex[dIdx + 1] * 0.92, road);
+                fb = mix(fb, tex[dIdx + 2] * 1.08, road);
+              }
+              r += (fr - r) * frost;
+              g += (fg - g) * frost;
+              b += (fb - b) * frost;
+            }
+          }
+
+          if (laid) {
+            const pave = gPave[i00] * w00 + gPave[i10] * w10 + gPave[i01] * w01 + gPave[i11] * w11;
+            const lake = gLake[i00] * w00 + gLake[i10] * w10 + gLake[i01] * w01 + gLake[i11] * w11;
+            if (pave > 0.01) {
+              // Worn slabs, two to a tile, with grass or snow in the joints.
+              const px = left + u, py = top + v, a = px / 96 + py / 48 + 0.5, e = py / 48 - px / 96 + 0.5;
+              const row = Math.floor(e * 2), fa = a * 2 + (row & 1) * 0.5, slab = Math.floor(fa);
+              const ja = fa - slab, je = e * 2 - row, joint = Math.min(ja, 1 - ja, je, 1 - je);
+              const tone = 0.86 + hash(slab, row) * 0.3, lit = joint < 0.05 ? 0.42 : joint < 0.1 && ja + je < 0.6 ? 1.16 : 1;
+              const show = clamp01(pave * 1.5 - 0.25 + (tex[mIdx + 1] - 84) * 0.012) * (joint < 0.05 ? 0.7 : 0.94);
+              const s = tone * lit * (land === 'frost' ? 1.45 : 1.12);
+              r += (tex[gIdx] * s * 1.05 - r) * show;
+              g += (tex[gIdx + 1] * s - g) * show;
+              b += (tex[gIdx + 2] * s * 0.96 - b) * show;
+            }
+            if (lake > 0.01) {
+              const [lr, lg, lb] = LAKES[land], ripple = (tex[fIdx + 1] - 62) * 0.16 + (tex[gIdx] - 70) * 0.12;
+              const rim = Math.max(0, 1 - Math.abs(lake - 0.2) * 5), foam = Math.max(0, 1 - Math.abs(lake - 0.5) * 8);
+              const deep = smoothstep(0.34, 0.6, lake), dim = 1 - rim * 0.45, dark = 1.25 - lake * 0.4;
+              if (land === 'frost') {
+                // Clear ice with pale cracks.
+                const crack = Math.max(0, 1 - Math.abs(vnoise((left + u) * 0.02, (top + v) * 0.04, 1.7) - 0.5) * 34);
+                r = mix(r * dim, lr + ripple + crack * 46, deep); g = mix(g * dim, lg + ripple + crack * 44, deep); b = mix(b * dim, lb + ripple + crack * 34, deep);
+              } else {
+                r = mix(r * dim, lr * dark + ripple, deep) + foam * 26;
+                g = mix(g * dim, lg * dark + ripple, deep) + foam * 32;
+                b = mix(b * dim, lb * dark + ripple, deep) + foam * 30;
+              }
+            }
+          }
+
           const k = rowK + du * 4;
           d[k] = r;
           d[k + 1] = g;
@@ -517,92 +658,98 @@ function patch(i, j, square) {
   c.putImageData(image, 0, 0);
   paintGroundDetails(c, left, top, i, j);
 
-  if (left < 360 && left + BUF > -360 && top < 960 && top + BUF > 580) {
+  if (land === 'home' && left < 360 && left + BUF > -360 && top < 960 && top + BUF > 580) {
     c.drawImage(square, -355 - left, 588 - top);
   }
   return canvas;
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  const square = plaza();
-  loadGroundPixels().then(loaded => {
-    if (loaded) self.postMessage({ready: true});
-  });
-  self.onmessage = ({data: [i, j]}) => {
-    const image = patch(i, j, square).transferToImageBitmap();
-    self.postMessage(image, [image]);
+  let square;
+  // Painting starts with the real textures at hand, so nothing is painted twice.
+  const ready = loadGroundPixels();
+  self.onmessage = async ({data}) => {
+    await ready;
+    if (data.map) return learn(data.map, data.extra);
+    try {
+      const image = patch(data.i, data.j, square ??= plaza()).transferToImageBitmap();
+      self.postMessage({id: data.id, image}, [image]);
+    } catch { self.postMessage({id: data.id}); }
   };
 }
 
-export function createLand() {
-  const cache = new Map();
-  let square, waiting = 0;
-  const draw = (i, j) => patch(i, j, square ??= plaza());
+// A few painters stay for the whole session. Their textures are ready when the next map opens.
+let painters = null, jobs = 0;
+const hired = () => painters ??= (() => {
+  if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function' || !OffscreenCanvas.prototype.transferToImageBitmap) return [];
+  try {
+    return Array.from({length: Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1))},
+      () => new Worker(import.meta.url, {type: 'module'}));
+  } catch { return []; }
+})();
+
+export function createLand(map, extra = {}) {
+  extra = {id: extra.id, look: extra.look, roads: extra.roads};
+  learn(map, extra);
+  const cache = new Map(), rough = new Set();
+  let square, waiting = 0, textured = textures;
+  const draw = (i, j) => {
+    if (!textured) rough.add(i + ':' + j);
+    return patch(i, j, square ??= plaza());
+  };
   const defer = window.requestIdleCallback?.bind(window) ?? (fn => setTimeout(fn, 24));
-  let worker, active, bounds, queue = [], wanted = new Set(), gen = 0;
+  const active = new Map(); // patch -> the painter at work on it
+  let bounds, queue = [], wanted = new Set(), crew = [...hired()], idle = false;
 
-  function refreshAll() {
-    gen++;
-    for (const [, image] of cache) image.close?.();
-    cache.clear();
-    queue = [];
-    bounds = null;
-  }
-
-  function fallback() {
-    worker?.terminate();
-    worker = null;
-    if (active) queue.unshift(active);
-    active = null;
-  }
-
-  if (typeof Worker === 'function' && typeof OffscreenCanvas === 'function' && OffscreenCanvas.prototype.transferToImageBitmap) {
-    try {
-      worker = new Worker(import.meta.url, {type: 'module'});
-      worker.onerror = worker.onmessageerror = fallback;
-      worker.onmessage = ({data}) => {
-        if (data && data.ready) {
-          refreshAll();
-          prefetch();
-          return;
-        }
-        if (active && active.gen === gen && wanted.has(active.key) && !cache.has(active.key)) {
-          cache.set(active.key, data);
-        } else {
-          data.close?.();
-        }
-        active = null;
-        prefetch();
-      };
-    } catch {
-      fallback();
-    }
-  }
-
-  loadGroundPixels().then(loaded => {
-    if (loaded) {
-      refreshAll();
+  const dismiss = worker => {
+    worker.terminate();
+    crew = crew.filter(w => w !== worker);
+    painters = painters.filter(w => w !== worker);
+    for (const [key, job] of active) if (job.worker === worker) { active.delete(key); queue.unshift(job); }
+    prefetch();
+  };
+  for (const worker of crew) {
+    worker.postMessage({map, extra});
+    worker.onerror = worker.onmessageerror = () => dismiss(worker);
+    worker.onmessage = ({data}) => {
+      if (!data.image) return dismiss(worker);
+      const job = [...active.values()].find(job => job.id === data.id);
+      if (job) active.delete(job.key);
+      if (job && wanted.has(job.key) && !cache.has(job.key)) cache.set(job.key, data.image);
+      else data.image.close?.();
       prefetch();
-    }
+    };
+  }
+
+  // The page itself paints only when no painter can. Patches made before the textures came are redone.
+  if (!textured) loadGroundPixels().then(() => {
+    textured = true;
+    for (const key of rough) { cache.get(key)?.close?.(); cache.delete(key); }
+    if (rough.size) bounds = null;
+    rough.clear();
   });
 
   function prefetch() {
-    if (active || document.hidden) return;
+    if (document.hidden) return;
     while (queue.length) {
+      const worker = crew.find(w => ![...active.values()].some(job => job.worker === w));
+      if (crew.length ? !worker : idle) return;
       const job = queue.shift();
-      if (cache.has(job.key)) continue;
-      job.gen = gen;
-      active = job;
-      if (worker) worker.postMessage([job.i, job.j]);
-      else defer(() => {
-        if (job.gen === gen && wanted.has(job.key) && !cache.has(job.key)) cache.set(job.key, draw(job.i, job.j));
-        active = null;
-      }, {timeout: 150});
-      break;
+      if (cache.has(job.key) || active.has(job.key)) continue;
+      if (worker) {
+        active.set(job.key, Object.assign(job, {worker, id: ++jobs}));
+        worker.postMessage({id: job.id, i: job.i, j: job.j});
+      } else {
+        idle = true;
+        defer(() => {
+          idle = false;
+          if (wanted.has(job.key) && !cache.has(job.key)) cache.set(job.key, draw(job.i, job.j));
+        }, {timeout: 150});
+      }
     }
   }
 
-  return function paint(c, x, y, w, h) {
+  function paint(c, x, y, w, h) {
     const left = Math.floor(x / SIDE), right = Math.floor((x + w) / SIDE);
     const top = Math.floor(y / SIDE), bottom = Math.floor((y + h) / SIDE);
     if (!bounds || left !== bounds.left || right !== bounds.right || top !== bounds.top || bottom !== bounds.bottom) {
@@ -614,7 +761,7 @@ export function createLand() {
         for (let i = left - 1; i <= right + 1; i++) {
           const key = i + ':' + j;
           wanted.add(key);
-          if (cache.has(key) || key === active?.key) continue;
+          if (cache.has(key) || active.has(key)) continue;
           const u = i < left ? -1 : i > right ? 1 : 0;
           const v = j < top ? -1 : j > bottom ? 1 : 0;
           queue.push({i, j, key, priority: u || v ? u * dx + v * dy : 9});
@@ -635,7 +782,7 @@ export function createLand() {
       }
     }
     if (!gaps.length) waiting = 0;
-    terrain.missing = worker && gaps.length > 2 && performance.now() - (waiting ||= performance.now()) < 4000 ? gaps.length : 0;
+    terrain.missing = crew.length && gaps.length > 2 && performance.now() - (waiting ||= performance.now()) < 4000 ? gaps.length : 0;
     if (!terrain.missing) {
       for (const [i, j] of gaps) cache.set(i + ':' + j, draw(i, j));
     }
@@ -646,30 +793,151 @@ export function createLand() {
         if (image) c.drawImage(image, 1, 1, SIDE, SIDE, i * SIDE, j * SIDE, SIDE + 0.5, SIDE + 0.5);
       }
     }
-  };
-}
-
-// Keep key spawn & teleport hubs clear of tall trees so gameplay stays readable.
-const CLEAR_HUBS = [
-  [16, 16, 6.2], // village plaza
-  [32, 16, 2.2], // 東境林地 teleport
-  [36, 37, 2.2], // 荒塚墓園 teleport
-  [48, 40, 2.6], // castle north gate
-  [40, 50, 2.2], [40, 52, 2.2], // castle west gates
-  [28, 16, 1.4], [30, 20, 1.4], [36, 16, 1.4], [44, 16, 1.4],
-  [48, 24, 1.4], [52, 30, 1.4], [24, 32, 1.4], [16, 36, 1.4],
-  [16, 44, 1.4], [10, 48, 1.4], [20, 52, 1.4], [32, 52, 1.4],
-];
-
-function nearClearHub(x, y) {
-  for (let i = 0; i < CLEAR_HUBS.length; i++) {
-    const h = CLEAR_HUBS[i];
-    if (Math.hypot(x - h[0], y - h[1]) < h[2]) return true;
   }
-  return false;
+  // Another map is about to open. Nothing of this one may stay behind. The painters stay.
+  paint.dispose = () => {
+    crew = []; active.clear(); queue = []; wanted.clear();
+    for (const [, image] of cache) image.close?.();
+    cache.clear();
+  };
+  return paint;
 }
 
-export function landscape(map, iso) {
+// Entrances and waystones stay clear of tall trees so gameplay stays readable.
+let hubs = [];
+const nearClearHub = (x, y) => hubs.some(h => Math.hypot(x - h[0], y - h[1]) < h[2]);
+
+// Rock and trees close the new lands off. A slow noise makes them come in ridges and groves.
+function wilds(add, map, isBlocked, x, y, open) {
+  const frost = land === 'frost', blocked = map[y][x] === '#';
+  const n = hash(x + 311, y + 97), n2 = hash(y + 13, x + 29), n3 = hash(x + 71, y + 43);
+  let near = 9;
+  for (let d = 1; d < 4 && near > 8; d++) {
+    for (let b = -d; b <= d && near > 8; b++) for (let a = -d; a <= d; a++) {
+      const c = map[y + b]?.[x + a];
+      if (c && c !== '#') { near = d; break; }
+    }
+  }
+  if (blocked) {
+    // Out of reach nothing needs to be solid, only full.
+    if (near > 8 && n > 0.42) return;
+    // Nothing tall stands in front of a fire or a waystone.
+    if (open.some(p => x - p.x >= -1 && x - p.x <= 3 && y - p.y >= -1 && y - p.y <= 3)) {
+      if (n < 0.5) add(frost ? 'snowbush' : 'reeds', x, y);
+      return;
+    }
+    const edge = Math.min(x, y, map[0].length - 1 - x, map.length - 1 - y) < 3;
+    const ridge = vnoise(x, y, 5.5) > (edge ? 0.34 : 0.56);
+    if (ridge) add(frost ? 'snowcliff' : 'cliff', x, y);
+    else if (frost) add(n2 < 0.68 ? 'snowpine' : n2 < 0.82 ? 'frozentree' : 'snowrock', x, y);
+    else add(n2 < 0.74 ? 'mangrove' : n2 < 0.9 ? 'swampstump' : 'willow', x, y);
+    return;
+  }
+  if (map[y][x] === 's' || nearClearHub(x, y)) return;
+  if (map[y][x] === 'w') {
+    if (n < 0.1) add('lilypad', x, y);
+    return;
+  }
+  if (roadMetrics(x, y, 0).signed < 0.4) return;
+  // Only low things stand where one can walk, so that nothing hides a warning on the ground.
+  if (frost) {
+    if (n < 0.035) add('snowbush', x, y);
+    else if (n < 0.052) add('icespike', x, y);
+    else if (n < 0.066) add('snowrock', x, y);
+    return;
+  }
+  const shore = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => map[y + b]?.[x + a] === 'w');
+  if (shore && n < 0.2) add('reeds', x, y);
+  else if (n > 0.955 - (vnoise(x, y, 4) > 0.6 ? 0.06 : 0)) add('glowshroom', x, y);
+  else if (n3 < 0.03) add('swampstump', x, y);
+  else if (n3 > 0.96) add('fern', x, y);
+}
+
+const near4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+// Dead wood, stones and forgotten graves around the fenced yards.
+function deadwood(add, map, isBlocked, x, y) {
+  const n = hash(x + 53, y + 17), n2 = hash(y + 13, x + 29), n3 = hash(x + 71, y + 43);
+  if (map[y][x] === '#') {
+    const ridge = vnoise(x + 9, y + 4, 5) > 0.62;
+    if (ridge) add(n2 < 0.8 ? 'rock' : 'ruin', x, y);
+    else add(n2 < 0.44 ? 'deadtree' : n2 < 0.72 ? 'fir' : n2 < 0.86 ? 'pine' : n2 < 0.94 ? 'tomb' : 'log', x, y);
+    return;
+  }
+  if (map[y][x] === 's' || nearClearHub(x, y) || roadMetrics(x, y, 0).signed < 0.5) return;
+  if (n < 0.018) add('tomb', x, y);
+  else if (n < 0.03) add('candles', x, y);
+  else if (n < 0.036) add('open_grave', x, y);
+  else if (n < 0.075) add(n3 < 0.5 ? 'pebbles' : 'fern', x, y);
+  else if (n < 0.1) add(n3 < 0.6 ? 'bush' : 'mushroom', x, y);
+}
+
+// The grounds outside the castle walls: rubble, bare trees and what a long siege left.
+function bailey(add, map, isBlocked, x, y) {
+  const n = hash(x + 91, y + 7), n2 = hash(y + 13, x + 29), n3 = hash(x + 71, y + 43);
+  if (map[y][x] === '#') {
+    const ridge = vnoise(x + 31, y + 8, 5.5) > 0.5;
+    if (ridge) add(n2 < 0.86 ? 'rock' : 'ruin', x, y);
+    else add(n2 < 0.5 ? 'fir' : n2 < 0.8 ? 'pine' : 'deadtree', x, y);
+    return;
+  }
+  if (map[y][x] === 's' || nearClearHub(x, y) || roadMetrics(x, y, 0).signed < 0.5) return;
+  if (n < 0.03) add('pebbles', x, y);
+  else if (n < 0.045) add('ruin', x, y);
+  else if (n < 0.07) add(n3 < 0.5 ? 'bush' : 'fern', x, y);
+  else if (n < 0.078) add('log', x, y);
+}
+
+// Fences and tombs of a graveyard. The blocked tiles say where they stand.
+function yard(add, isBlocked, x, y) {
+  if (!isBlocked(x, y)) {
+    if (hash(x, y) > 0.965 && roadMetrics(x, y, 0).signed > 0.4) add('candles', x, y);
+    return;
+  }
+  const hasL = isBlocked(x - 1, y), hasR = isBlocked(x + 1, y);
+  const hasU = isBlocked(x, y - 1), hasD = isBlocked(x, y + 1);
+  if ((hasL || hasR) && (hasU || hasD)) add('fence_post', x, y);
+  else if (hasL || hasR) add(hasL && hasR ? 'fence_x' : 'fence_post', x, y);
+  else if (hasU || hasD) add(hasU && hasD ? 'fence_y' : 'fence_post', x, y);
+  else add('tomb', x, y);
+}
+
+// Species mix for lush forest clumps
+const forestTrees = ['tree', 'pine', 'tree', 'pine', 'fir', 'birch', 'autumn', 'sapling', 'willow'];
+function forest(add, map, isBlocked, x, y) {
+  const n = hash(x, y), n2 = hash(y + 13, x + 29), n3 = hash(x + 71, y + 43);
+  if (map[y][x] === '#') {
+    // Solid groves, boulders and ruins
+    const cluster = ((x >> 2) * 31 + (y >> 2) * 17) & 7;
+    if (cluster === 1 && n2 < 0.55) add('rock', x, y);
+    else if (cluster === 4 && n2 < 0.45) add('ruin', x, y);
+    else if (cluster === 6 && n2 < 0.35) add('log', x, y);
+    else add(forestTrees[Math.floor(n2 * forestTrees.length)], x, y);
+    return;
+  }
+  const rm = roadMetrics(x, y, 0);
+  // Keep roads, entrances and monster hubs clear
+  if (rm.signed < 0.55 || nearClearHub(x, y)) return;
+  // Clumped groves, thinner near paths and denser in the deep woods
+  const grove = vnoise(x, y, 3.6), nearPath = rm.signed < 1.65;
+  const trees = nearPath ? 0.045 : grove > 0.52 ? 0.21 : 0.065;
+  if (n < trees) add(nearPath && n3 < 0.45 ? 'sapling' : forestTrees[Math.floor(n2 * forestTrees.length)], x, y);
+  else if (n < trees + (grove > 0.46 ? 0.085 : 0.035)) {
+    if (n3 < 0.34) add('bush', x, y);
+    else if (n3 < 0.62) add('fern', x, y);
+    else if (n3 < 0.80) add('mushroom', x, y);
+    else if (n3 < 0.92) add('pebbles', x, y);
+    else if (!nearPath) add('log', x, y);
+  }
+}
+
+const FILL = {home: forest, grave: deadwood, castle: bailey, swamp: wilds, frost: wilds};
+
+// Everything that stands on the map. The places come first, hand-placed in the map file,
+// and the wild growth fills what is left.
+export function landscape(map, iso, {id = 'home', look = [], stones = [], fires = [], tents = [], decor = [], spawn, destinations = [], clear = []} = {}) {
+  const open = [...stones, ...fires], fill = FILL[id];
+  hubs = [...clear, ...[spawn, ...stones, ...destinations].filter(Boolean).map(p => [p.x, p.y, 2.2])];
   const result = [];
   const H = map.length;
   const W = map[0]?.length || 0;
@@ -684,133 +952,26 @@ export function landscape(map, iso) {
     result.push({...p, kind, seed, depth: p.y});
   }
 
-  // Curated 海島村 village layout + rich woodland framing around the village edge
-  for (const [kind, x, y] of [
-    ['house', 10, 15], ['house', 15, 10], ['house', 11, 20], ['house', 20, 11],
-    ['house', 22, 15], ['house', 16, 23], ['stall', 12, 15], ['well', 13, 12],
-    ['stall', 18, 13], ['crate', 19, 14], ['crate', 14, 12], ['crate', 19, 17],
-    ['tree', 11, 14], ['birch', 13, 20], ['autumn', 19, 10], ['tree', 10, 19],
-    ['pine', 17, 11], ['willow', 18, 22], ['tree', 21, 14], ['tree', 10, 12],
-    ['crate', 14, 20], ['ruin', 9, 16], ['sapling', 16, 21], ['ruin', 22, 17],
-    ['tree', 13, 9], ['well', 23, 23],
-    // Village edge woodland framing (matching & enriching original village edge canopy)
-    ['tree', 21, 22], ['pine', 24, 21], ['tree', 25, 23], ['birch', 25, 19],
-    ['autumn', 24, 12], ['pine', 25, 14], ['sapling', 20, 24], ['tree', 26, 21],
-    ['bush', 12, 11], ['bush', 21, 19], ['bush', 12, 22], ['bush', 22, 24],
-    ['bush', 24, 20], ['fern', 22, 21],
-    // Single intentional roadside supply stack right outside village east gate
-    ['crate', 25, 17],
-  ]) add(kind, x, y);
-
-  // Curated interior graveyard monuments on the 6 blocked interior '#' tiles (keep!)
-  const graveInterior = new Map([
-    ['34,41', ['mausoleum', 0]],
-    ['36,41', ['tomb', 0]],
-    ['38,41', ['tomb', 1]],
-    ['34,44', ['tomb', 2]],
-    ['36,44', ['deadtree', 0]],
-    ['38,44', ['mausoleum', 1]],
-  ]);
-
-  // Curated open graves & candle clusters on off-path walkable graveyard tiles (keep!)
-  for (const [kind, x, y, sd] of [
-    ['open_grave', 32, 40, 0],
-    ['open_grave', 37, 43, 1],
-    ['open_grave', 33, 45, 0],
-    ['candles', 35, 41, 1],
-    ['candles', 37, 44, 2],
-    ['candles', 31, 41, 3],
-    ['candles', 35, 39, 4],
-  ]) {
-    if (!isBlocked(x, y)) add(kind, x, y, sd);
-  }
-
-  // Species mix for 東境林地 lush forest clumps
-  const forestTrees = ['tree', 'pine', 'tree', 'pine', 'fir', 'birch', 'autumn', 'sapling', 'willow'];
+  for (const s of stones) add('waystone', s.x, s.y, 0);
+  for (const f of fires) add('campfire', f.x, f.y, 0);
+  for (const s of tents) add('tent', s.x, s.y, 0);
+  for (const [kind, x, y, seed] of decor) if (kind) add(kind, x, y, seed); else placed.add(x + ',' + y);
 
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      if ((x >= 8 && x <= 24 && y >= 8 && y <= 24) || (x >= 40 && y >= 40)) continue;
-      const blocked = map[y][x] === '#';
-      const border = x === 0 || y === 0 || x === W - 1 || y === H - 1;
-      const grave = x >= 29 && x <= 43 && y >= 37 && y <= 47;
-      const n = hash(x, y);
-      const n2 = hash(y + 13, x + 29);
-      const n3 = hash(x + 71, y + 43);
-
-      if (blocked) {
-        if (border) {
-          const kinds = ['tree', 'pine', 'fir', 'birch', 'autumn', 'willow', 'rock'];
-          add(kinds[Math.floor(n2 * kinds.length)], x, y);
-        } else if (grave) {
-          const special = graveInterior.get(`${x},${y}`);
-          if (special) {
-            add(special[0], x, y, special[1]);
-          } else {
-            const hasL = isBlocked(x - 1, y), hasR = isBlocked(x + 1, y);
-            const hasU = isBlocked(x, y - 1), hasD = isBlocked(x, y + 1);
-            const horiz = hasL || hasR;
-            const vert = hasU || hasD;
-
-            if ((x === 35 && y === 38) || (x === 30 && y === 41) || (x === 35 && y === 46)) {
-              add('grave_lantern', x, y);
-            } else if ((x === 30 && y === 38) || (x === 42 && y === 38) || (x === 30 && y === 46)) {
-              add(x === 30 && y === 38 ? 'fence_post' : 'deadtree', x, y);
-            } else if (horiz && vert) {
-              add('fence_post', x, y);
-            } else if (horiz) {
-              if (!hasL || !hasR) add('fence_post', x, y);
-              else if (x === 39 && y === 38) add('tomb', x, y, 3);
-              else add('fence_x', x, y);
-            } else if (vert) {
-              if (!hasU || !hasD) add('fence_post', x, y);
-              else add('fence_y', x, y);
-            } else {
-              add('tomb', x, y);
-            }
-          }
-        } else {
-          // Forest blocked '#' clusters -> unmistakable solid groves, boulders & ruins
-          const cluster = ((x >> 2) * 31 + (y >> 2) * 17) & 7;
-          if (cluster === 1 && n2 < 0.55) add('rock', x, y);
-          else if (cluster === 4 && n2 < 0.45) add('ruin', x, y);
-          else if (cluster === 6 && n2 < 0.35) add('log', x, y);
-          else add(forestTrees[Math.floor(n2 * forestTrees.length)], x, y);
-        }
-      } else {
-        const rm = roadMetrics(x, y, 0);
-        // Keep roads, village/graveyard/castle entrances, and monster hubs clear
-        if (rm.signed < 0.55 || nearClearHub(x, y)) continue;
-        if (x >= 38 && y >= 38) continue;
-
-        if (grave) {
-          if (n > 0.968 && y !== 38 && y !== 46 && x !== 30) {
-            add('candles', x, y);
-          }
-        } else {
-          // Lush clumped woodland groves in 東境林地 (thinner near paths, denser in deep woods)
-          const grove = vnoise(x, y, 3.6);
-          const nearPath = rm.signed < 1.65;
-          const treeThresh = nearPath ? 0.045 : grove > 0.52 ? 0.21 : 0.065;
-
-          if (n < treeThresh) {
-            // Pick diverse woodland species & sizes (pines, oaks, birches, autumn elms, saplings, willows)
-            const kind = nearPath && n3 < 0.45
-              ? 'sapling'
-              : forestTrees[Math.floor(n2 * forestTrees.length)];
-            add(kind, x, y);
-          } else if (n < treeThresh + (grove > 0.46 ? 0.085 : 0.035)) {
-            // Forest undergrowth around tree clumps (bushes, ferns, mushrooms, fallen logs, pebbles)
-            if (n3 < 0.34) add('bush', x, y);
-            else if (n3 < 0.62) add('fern', x, y);
-            else if (n3 < 0.80) add('mushroom', x, y);
-            else if (n3 < 0.92) add('pebbles', x, y);
-            else if (!nearPath) add('log', x, y);
-          }
-        }
+      const ground = look[y]?.[x];
+      if (ground === 'c' || id === 'home' && x >= 8 && x <= 24 && y >= 8 && y <= 24) continue;
+      if (ground === '~') {
+        // Open water carries leaves, and reeds stand where it is shallow.
+        const n = hash(x + 5, y + 61);
+        if (id !== 'frost' && near4.some(([a, b]) => look[y + b]?.[x + a] !== '~')) { if (n < 0.24) add('reeds', x, y); }
+        else if ((id === 'home' || id === 'swamp') && n < 0.06) add('lilypad', x, y);
+        continue;
       }
+      if (ground === 'y') yard(add, isBlocked, x, y);
+      else if (ground === 'p' && !isBlocked(x, y)) { if (hash(x + 3, y + 9) < 0.03) add('pebbles', x, y); }
+      else fill(add, map, isBlocked, x, y, open);
     }
   }
-
   return result;
 }
