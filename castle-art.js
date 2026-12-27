@@ -94,6 +94,33 @@ const FLOOR_PICK = [
   5, 0, 2, 1, 0, 6, 5, 2,
 ];
 
+// What lies on the photographed slabs: a drain, or a thin line of old bronze.
+export function inlay(n) {
+  const idx = FLOOR_PICK[((n % 32) + 32) % 32];
+  if (![1, 6, 7].includes(idx)) return null;
+  const known = inlayCache.find(item => item.idx === idx);
+  if (known) return known.canvas;
+  const canvas = makeCanvas(98, 50);
+  paintInlayCanvas(canvas, idx);
+  inlayCache.push({canvas, idx});
+  return canvas;
+}
+function paintInlayCanvas(canvas, idx) {
+  const c = canvas.getContext('2d');
+  c.clearRect(0, 0, 98, 50);
+  const ring = s => { c.beginPath(); c.moveTo(49, 25 - 24 * s); c.lineTo(49 + 48 * s, 25); c.lineTo(49, 25 + 24 * s); c.lineTo(49 - 48 * s, 25); c.closePath(); };
+  if (idx === 6) {
+    if (!atlas) return;
+    c.save(); ring(0.56); c.clip();
+    c.drawImage(atlas, idx * 98, 0, 98, 50, 0, 0, 98, 50);
+    c.restore();
+    return;
+  }
+  for (const [s, color, w] of [[0.84, 'rgba(8,9,12,0.42)', 3], [0.84, 'rgba(164,134,84,0.42)', 1.3]]) {
+    ring(s); c.strokeStyle = color; c.lineWidth = w; c.stroke();
+  }
+}
+
 function paintFloorCanvas(canvas, n) {
   const c = canvas.getContext('2d');
   c.clearRect(0, 0, 98, 50);
@@ -294,7 +321,9 @@ function paintThroneWallCanvas(canvas, kind) {
   paintWallCanvas(canvas, idx);
 }
 
+const inlayCache = [];
 function redrawCached() {
+  for (const item of inlayCache) paintInlayCanvas(item.canvas, item.idx);
   for (const item of floorCache) paintFloorCanvas(item.canvas, item.n);
   for (const item of wallCache) paintWallCanvas(item.canvas, item.n);
   for (const [, item] of throneFloorCache) paintThroneFloorCanvas(item.canvas, item.kind);

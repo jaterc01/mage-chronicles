@@ -10,9 +10,9 @@ import {terrain} from './land.js';
 import {preloadMonsters} from './monster-atlas.js';
 import {portraitOf,preloadMage} from './mage-atlas.js';
 import {FAR,SAFE,castBlock,castHold,distance,hasty,sight} from './intent.js';
-import {Hunt} from './hunt.js';
+import {Hunt,nearestOf} from './hunt.js';
 import {Bar,PAGES,knows,levelOf,spellbook} from './skillbar.js';
-import {absent} from './squad.js';
+import {absent,carryOf,ladenAt,spare} from './squad.js';
 import {Strip,carriers,company,orders,squadKey} from './company.js';
 import {hue,kin} from './spells.js';
 import {createAtlas,pathway} from './atlas.js';
@@ -66,7 +66,7 @@ const storage={
 {let worn=Object.fromEntries(data.starterWorn.map(k=>[data.items[k].slot,k]));try{worn=JSON.parse(storage.get('solo')).state.players[0][1].gear}catch{}preloadMage(worn)}
 let state={preview:true,time:0,players:[{kind:'mage',x:data.spawn.x,y:data.spawn.y,hp:90,maxHp:90,id:'demo',name:'',dx:1,dy:0}],pets:[],monsters:[],events:[],drops:[]};
 let me=null,target=null,key=storage.get('code')||token(),session=token();
-const load=()=>Math.round(me.weight/data.rules.carry*100),laden=()=>me.weight*2>=data.rules.carry;
+const load=()=>Math.round(me.weight/carryOf(data,me)*100),laden=()=>me.weight>=ladenAt(data,me);
 const outbox=new Outbox();
 let timer,working=false,live=false,lastEvent=0,toastTimer,repeatAttack=false,save=false,exit=false;
 let stickPointer=null;
@@ -202,10 +202,10 @@ $('spells').addEventListener('wheel',e=>{if(e.deltaY)flipBar(Math.sign(e.deltaY)
 const selfHeal=slot('combat','heal',()=>activate('heal',me.id));
 selfHeal.classList.add('self');selfHeal.title='Self · 自我治癒';
 const pick=slot('combat','pick',()=>{if(performance.now()>=pickReady)send({type:'pick'})},'E');
-slot('combat','lock',()=>lock(),'⇥');
+slot('combat','lock',()=>pickOut(),'⇥');
 const attack=slot('combat','attack',null,'␣');
-attack.onpointerdown=e=>{attack.setPointerCapture(e.pointerId);repeatAttack=true;activate('attack');lastAttack=performance.now()};
-attack.onlostpointercapture=()=>repeatAttack=false;
+attack.onpointerdown=e=>{attack.setPointerCapture(e.pointerId);repeatAttack='touch';smite();lastAttack=performance.now()};
+attack.onpointerup=attack.onpointercancel=attack.onlostpointercapture=()=>{if(repeatAttack==='touch')repeatAttack=false};
 const summon=slot('petbar','summon',()=>activate('summon'),'C');
 const petMenu=document.createElement('button');
 petMenu.title='切換全隊命令';
@@ -475,6 +475,23 @@ function lock(range=9,quiet=false){
  target=list[(list.findIndex(m=>m.id===target)+1)%list.length]?.id;
  if(!target&&!quiet)toast('附近沒有可鎖定的敵人');update();
 }
+// The one that was locked by hand stays the target of the staff.
+let picked='';
+function pickOut(){lock();picked=target}
+// The staff finds the nearest enemy by itself. One press locks it, walks up to it and strikes
+// until it falls. Held down, it goes on to the next one.
+function smite(held=false){
+ if(!me||held&&hunt.on)return;
+ if(aim)stopAim();
+ const foe=target===picked&&mob(target)||nearestFoe(9)||nearestFoe(9,true);
+ if(!foe){if(!held)toast('附近沒有敵人');return}
+ target=foe.id;
+ if(direction){
+  // The player is steering: strike only what is in reach.
+  if(blocked('attack',foe,serverTime())===null){holdUntil=performance.now()+castHold(data.skills.attack,hasty(me,state.time));castOn('attack',foe.id)}
+ }else if(hunt.id!==foe.id||hunt.skill!=='attack'||!hunt.repeat)chase(foe.id,'attack',true);
+ update();
+}
 // Someone by id, or a place on the ground.
 const who=on=>on&&typeof on==='object'?on:mob(on)||ally(on);
 // A spell from the bar or the book. It asks for a target first: the pointer turns into a
@@ -485,7 +502,8 @@ function press(k,clicked=false){
  if(!s){if(!me.items[k])return toast('沒有'+data.items[k].name);return activate(k)}
  if(me.level<levelOf(s))return toast('Lv.'+s.level+' 才能施放'+s.name);
  if(!knows(me,s,k))return toast('還沒學會'+s.name+'，法術書由 '+carriers(data,'tome.'+k).join('、')+' 掉落');
- if(s.aim==='self'||k==='attack')return activate(k);
+ if(k==='attack')return smite();
+ if(s.aim==='self')return activate(k);
  if(aim?.k===k){
   // The same button again: the obvious target.
   const near=mob(target)||nearestFoe(s.range+(s.area||0));
@@ -504,8 +522,7 @@ function press(k,clicked=false){
   {enemy:'點選要攻擊的敵人',ally:'點選自己、召喚怪物或隊友',ground:'點選施放地點'}[s.aim],
   s.aim==='ally'?'再按一次：對自己':'再按一次：'+(mob(target)?'目前目標':'最近的敵人'));
 }
-const nearestFoe=range=>state.monsters.filter(m=>m.kind!=='slime'&&!m.hidden&&distance(me,m)<=range&&sight(data.map,me,m))
- .sort((a,b)=>distance(me,a)-distance(me,b))[0];
+const nearestFoe=(range,slimes=false)=>nearestOf(me,state.monsters.filter(m=>(slimes||m.kind!=='slime')&&!m.hidden&&distance(me,m)<=range&&sight(data.map,me,m)),target);
 const isFoe=a=>!!a.maxHp&&!a.hidden&&!a.owner&&a.kind!=='mage'&&a.kind!=='npc',isAlly=a=>a.kind==='mage'||!!a.owner;
 const cursors={};
 function sightCursor(kind,color){
@@ -585,7 +602,7 @@ function activate(k,on=target,repeat=false){
  else if(skill.aim==='ally')on=ally(on)?.id||me.id;
  else if(skill.aim!=='ground'&&!mob(on)){
   lock(repeat?skill.range:9,repeat);on=target;
-  if(!on||k==='attack')return;
+  if(!on)return;
  }
  const reason=blocked(k,who(on),serverTime());
  if(reason!==null){
@@ -697,12 +714,13 @@ function update(before,events){
   else if(bagKey!==inventoryKey())trade();
  }
  const focus=mob(target)||ally(target);
- $('enemy').hidden=!focus||!!aim;
+ $('enemy').hidden=!focus||!!aim;$('enemy').classList.toggle('friend',!!focus&&!mob(target));
  if(focus){
   const hit=feedback?.target===target&&feedback.until>t?feedback.text:'';
   const chasing=hunt.id===target?blocked(hunt.skill,focus,t)===FAR?'追擊中':'攻擊中':'';
   const detail=[hit||chasing,combatLabel(data,me,focus,state)].filter(Boolean).join(' · ');
-  txt('enemy',focus.name+'　'+focus.hp+' / '+focus.maxHp+(detail&&!quiet?'\n'+detail:''));
+  const note=mob(target)&&!quiet?(data.elites[focus.elite]||data.monsters[focus.kind])?.note:'';
+  txt('enemy',(mob(target)?'':'我方　')+focus.name+'　'+focus.hp+' / '+focus.maxHp+(detail&&!quiet?'\n'+detail:'')+(note?'\n'+note:''));
  }
  $('level').dataset.school=me.level>=30&&me.core&&state.schools?.includes(me.school)?me.school:'';
  if(dialog.open&&mode==='skills'&&bookKey!==bookState())showSkills();
@@ -805,6 +823,12 @@ function trade(){
    const line=itemRow(k,item.name+' ×'+(me.items[k]||0),gearNote(k));
    btn('買 '+price,()=>send({type:'buy',item:k}),line).disabled=me.gold<price;
    sale(k,price,line);
+  }
+  const extra=spare(data,me),worth=extra.reduce((n,[,many,price])=>n+many*price,0);
+  if(extra.length){
+   const all=btn('一次賣掉多餘物品　+'+worth+' 金幣',()=>{if(confirm('要賣掉這些嗎？\n'+extra.map(([k,n])=>data.items[k].name+' ×'+n).join('、')))send({type:'sellspare'})});
+   all.className='wide';content.insertBefore(all,nav.nextSibling);
+   const note=el('small','重複的普通裝備各留一件，已學會的法術書和契約全賣。稀有裝備與藥水不會動。');content.insertBefore(note,all.nextSibling);
   }
   // Finds that no shop stocks still have a price.
   const finds=Object.keys(me.items).filter(k=>!data.shop[k]&&data.items[k].worth&&!!data.items[k].slot===shoppingGear);
@@ -1016,7 +1040,7 @@ function bag(){
  for(const [key,label] of Object.entries({items:'背包',equipment:'裝備',forge:'強化',collection:'娃娃變身',castle:'攻城'})){
    btn(label,()=>{tab=key;gearFocus='';bag();content.scrollTop=0},nav).classList.toggle('chosen',key===tab);
  }
- el('small','金幣 '+me.gold+'　負重 '+me.weight+' / '+data.rules.carry+'　'+load()+'%　城印 '+me.seals);
+ el('small','金幣 '+me.gold+'　負重 '+me.weight+' / '+carryOf(data,me)+'　'+load()+'%　城印 '+me.seals);
  if(tab==='equipment')return dress();
  if(tab==='forge')return forge();
  if(tab==='collection')return collection();
@@ -1123,7 +1147,7 @@ function panel(which,firstTab='items'){
   btn('背景音樂：'+(tunes?'開':'關'),()=>{tunes=!tunes;music();panel('save')});
   btn('說明文字：'+(quiet?'關':'開'),()=>{setQuiet(!quiet);panel('save')});
   btn(fx.reduced?'開啟震動':'減少動態',()=>{fx.reduced=!fx.reduced;storage.set('reduce',fx.reduced?'1':'0');panel('save')});
-  el('small','數字鍵或 F1–F12 使用技能列，[ ] 換頁，M 開魔法書，N 開世界地圖。Q／R／F 喝紅藍綠水。C 召喚，V 召喚隊伍，E 拾取，Tab 鎖定，空白鍵敲杖，H 開關說明文字。');
+  el('small','數字鍵或 F1–F12 使用技能列，[ ] 換頁，M 開魔法書，N 開世界地圖。Q／R／F 喝紅藍綠水。C 召喚，V 召喚隊伍，E 拾取，Tab 換目標，空白鍵敲杖，H 開關說明文字。');
   el('small','點法術後游標會變成準星，再點敵人、隊友或地面施放。右鍵或 Esc 取消，再按一次同一個法術會自動選目標。');
   el('small','手機點法術後再點目標，按住杖形按鈕近戰。點召喚怪物的頭像打開隊伍，點旁邊文字切換全隊命令。');
  }
@@ -1209,16 +1233,16 @@ window.onkeydown=e=>{
  if(digits.includes(k))return useSlot(digits.indexOf(k));
  if(potionKeys[k])return activate(potionKeys[k]);
  if(k==='['||k===']')return flipBar(k===']'?1:-1);
- if(k===' ')repeatAttack=true;
+ if(k===' '){repeatAttack='key';smite();lastAttack=performance.now()}
  if(k==='escape'){if(aim)return stopAim();target=null;hunt.clear();update()}
- if(k==='tab')lock();
+ if(k==='tab')pickOut();
  if(k==='h'){setQuiet(!quiet);toast(quiet?'說明文字已關閉，按 H 打開':'說明文字已打開')}
  if(k==='c')activate('summon');if(k==='v')panel('pet');
  if(k==='e')send({type:'pick'});
  if(k==='g'){panel('bag');tab='castle';bag()}
  if(k==='b')panel('bag');if(k==='i')flip('sheet');if(k==='m')panel('skills');if(k==='n')panel('atlas');
 };
-window.onkeyup=e=>{if(held.delete(e.key.toLowerCase()))keys();if(e.key===' ')repeatAttack=false};
+window.onkeyup=e=>{if(held.delete(e.key.toLowerCase()))keys();if(e.key===' '&&repeatAttack==='key')repeatAttack=false};
 const stick=$('stick');
 function drag(e){
  if(e.pointerId!==stickPointer||!stick.hasPointerCapture(e.pointerId))return;
@@ -1268,7 +1292,7 @@ function frame(ms){
   if(direction&&ms>holdUntil&&ms-lastStep>220){send({type:'step',dx:direction[0],dy:direction[1]});lastStep=ms}
   if(queued)flush(ms);
   if(hunt.on&&!queued)pursue(ms);
-  if(repeatAttack&&ms-lastAttack>450){activate('attack',target,true);lastAttack=ms}
+  if(repeatAttack&&ms-lastAttack>450){smite(true);lastAttack=ms}
  }
  let localTime;
  if(live&&solo)try{

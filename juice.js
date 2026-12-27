@@ -23,7 +23,7 @@ function floor(x,y,map) {
   return land==='frost' ? 'snow' : 'grass'
 }
 // These come from the rules, not from a blow. They have a sound and their own picture in omens.js.
-const signs = new Set(['omen','burst','ambush','shield','block','roar','fade','rift','riftopen','riftclose','stone'])
+const signs = new Set(['crack','howl','drift','omen','burst','ambush','shield','block','roar','fade','rift','riftopen','riftclose','stone'])
 
 function label(e) {
   const v=e.value
@@ -79,7 +79,7 @@ export function createFX() {
           continue
         }
         if (signs.has(type)) {
-          const by=type==='omen'||type==='ambush'||type==='roar'?spots.get(e.source):null
+          const by=type==='omen'||type==='ambush'||type==='roar'||type==='howl'||type==='drift'?spots.get(e.source):null
           audio.sample({type,look:e.look},0,1,by||{x:(e.x-e.y)*48,y:(e.x+e.y)*24})
           if (['stone','riftopen','riftclose'].includes(type)) audio.score?.rest(2.6)
           if (type==='burst'||type==='roar'||type==='riftopen') {

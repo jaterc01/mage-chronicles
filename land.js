@@ -11,7 +11,16 @@ const TEX_PAD = 8;
 const STEP = 4; // Coarse biome-evaluation stride (65x65 samples per 256x256 buffer)
 const GRID = BUF / STEP + 1;
 const GROUND_URL = new URL('./map-ground.webp', import.meta.url);
-const HOME_URL = new URL('./map-home.webp', import.meta.url); // the home island, from photographs: same four quadrants, cobbles last
+// From photographs, one sheet to a map: open ground, path, a second ground in patches, and what was laid on top.
+// home: grass, earth, woodland, cobbles. grave: dead grass, gravel, leaves, slate. castle: dirt, gravel, slate, cobbles.
+// swamp: mud, trodden mud, roots, moss. frost: snow, trodden snow, frozen soil, slate.
+const REAL_URLS = {
+  home: new URL('./map-home.webp', import.meta.url),
+  grave: new URL('./map-grave-ground.webp', import.meta.url),
+  castle: new URL('./map-castle-ground.webp', import.meta.url),
+  swamp: new URL('./map-swamp-ground.webp', import.meta.url),
+  frost: new URL('./map-frost-ground.webp', import.meta.url),
+};
 const LANDS_URL = new URL('./map-lands.webp', import.meta.url); // mud, snow / poison water, frozen ground
 
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -64,6 +73,9 @@ function learn(map, extra = {}) {
   rows = map;
   plan = extra.look?.length ? extra.look : null;
   land = extra.id || 'home';
+  // One map's ground is 4 MB in memory, so only the open map keeps its own.
+  // A sheet that could not be read is asked for again on the next visit.
+  for (const id of Object.keys(sheets)) if (id !== land && id !== 'old') { delete real[id]; delete sheets[id]; delete textures[id]; }
   segs = ROAD_SEGS = extra.roads || [];
 }
 const wet = (x, y) => rows?.[y]?.[x] === 'w' ? 1 : 0;
@@ -183,12 +195,13 @@ function buildFallbackLands() {
   }
   return data;
 }
-let landPixels = null, homePixels = null;
+const real = {}; // map -> its photographed ground
+let landPixels = null;
 const getLandPixels = () => landPixels ??= buildFallbackLands();
 
 let groundPixels = null;
 function getGroundPixels() {
-  return (land === 'home' && homePixels) || (groundPixels ??= buildFallbackAtlas());
+  return real[land] || (groundPixels ??= buildFallbackAtlas());
 }
 
 async function readSheet(url) {
@@ -201,20 +214,28 @@ async function readSheet(url) {
   bmp.close?.();
   return ctx.getImageData(0, 0, TEX_SIZE * 2, TEX_SIZE * 2).data;
 }
-// The home island needs only its own sheet. The other maps' sheets follow it quietly, ready for the first journey.
+// Every map needs only its own sheet. The painted ones ('old') stand in for a sheet that cannot be read.
 const sheets = {}, textures = {}; // textures: which sheets were read, or cannot be
-const sheetFor = id => id === 'home' ? 'home' : 'lands';
-function loadGroundPixels(id) {
-  const name = sheetFor(id);
+function loadGroundPixels(name) {
   return sheets[name] ??= (async () => {
     if (typeof fetch !== 'function' || typeof createImageBitmap !== 'function') return;
-    if (name === 'home') {
-      homePixels = await readSheet(HOME_URL).catch(() => null);
-      if (!homePixels) await loadGroundPixels('lands');
+    if (REAL_URLS[name]) {
+      const pixels = await readSheet(REAL_URLS[name]).catch(() => null);
+      if (name !== land) return void delete sheets[name];
+      if (pixels) {
+        real[name] = pixels;
+        // The usual brightness of each quarter: whatever lies higher than that shows first where two grounds meet.
+        pixels.usual = [0, 1, 2, 3].map(q => {
+          let sum = 0;
+          for (let i = 0; i < 1024; i++) sum += pixels[(((q >> 1) * TEX_SIZE + 8 + (i >> 5) * 15) * TEX_SIZE * 2 + (q & 1) * TEX_SIZE + 8 + (i & 31) * 15) * 4 + 1];
+          return sum / 1024;
+        });
+      } else await loadGroundPixels('old');
     } else {
       const [ground, lands] = await Promise.all([GROUND_URL, LANDS_URL].map(url => readSheet(url).catch(() => null)));
       groundPixels = ground || groundPixels;
       landPixels = lands || landPixels;
+      if (!ground || !lands) delete sheets.old;
     }
     textures[name] = true;
   })();
@@ -278,6 +299,7 @@ const gWater = new Float32Array(GRID * GRID);
 const gIce = new Float32Array(GRID * GRID);
 const gLake = new Float32Array(GRID * GRID);
 const gPave = new Float32Array(GRID * GRID);
+const gSwap = new Float32Array(GRID * GRID); // which of two readings of the open ground shows, so that no tile repeats in sight
 const gSquare = new Float32Array(GRID * GRID); // distance to the middle of the village square, in tiles
 const uLUT = new Int32Array(BUF);
 const u2LUT = new Int32Array(BUF);
@@ -442,6 +464,117 @@ function patch(i, j, square) {
   try { return paintPatch(i, j, square); } finally { segs = ROAD_SEGS; }
 }
 
+// The ground of the four far maps from their photographs. The coarse grids hold how much of everything lies where.
+function blendLand(d, tex, left, top, laid) {
+  const W = TEX_SIZE * 2, [m0, m1, m2, m3] = tex.usual;
+  const swamp = land === 'swamp', frost = land === 'frost', grave = land === 'grave', castle = land === 'castle';
+  const [lr, lg, lb] = LAKES[land], shadeBy = swamp ? 0.24 : frost ? 0.1 : 0.18;
+  for (let v = 0; v < BUF; v++) {
+    const by = Math.min(GRID - 2, v >> 2), fy = (v - by * STEP) / STEP, iy = 1 - fy, r0 = by * GRID;
+    const rowA = vLUT[v] * W, rowB = v2LUT[v] * W, low = TEX_SIZE * W;
+    for (let u = 0; u < BUF; u++) {
+      const bx = u >> 2, fx = (u & 3) / STEP, ix = 1 - fx, a = r0 + bx, b0 = a + 1, e = a + GRID, f0 = e + 1;
+      const wa = ix * iy, wb = fx * iy, we = ix * fy, wf = fx * fy;
+      const at = g => g[a] * wa + g[b0] * wb + g[e] * we + g[f0] * wf;
+      const pa = (rowA + uLUT[u]) * 4, pb = (rowB + u2LUT[u]) * 4;
+
+      // Open ground, read at two places.
+      const s = clamp01((at(gSwap) - 0.5) * 6 + 0.5 + (tex[pb + 1] - tex[pa + 1]) * 0.012);
+      let r = tex[pa] + (tex[pb] - tex[pa]) * s, g = tex[pa + 1] + (tex[pb + 1] - tex[pa + 1]) * s, b = tex[pa + 2] + (tex[pb + 2] - tex[pa + 2]) * s;
+      const low0 = (m0 - g) * 0.013;
+
+      const second = at(gForest);
+      if (second > 0.01) {
+        const p = pb + low * 4;
+        const k = castle ? clamp01((second - 0.5) * 3 + 0.5) : clamp01((second - 0.5) * 2 + 0.5 + low0 + (tex[p + 1] - m2) * 0.008);
+        const q = castle ? pa + low * 4 : p; // slabs keep to one reading, or they would be cut
+        r += (tex[q] - r) * k; g += (tex[q + 1] - g) * k; b += (tex[q + 2] - b) * k;
+      }
+
+      const way = at(gRoad);
+      if (way > 0.02) {
+        const p = pa + TEX_SIZE * 4, rut = 1 - at(gRut) * 0.17;
+        const k = clamp01((way - 0.5) * 2.2 + 0.5 + low0 + (tex[p + 1] - m1) * 0.006);
+        r += (tex[p] * rut - r) * k; g += (tex[p + 1] * rut - g) * k; b += (tex[p + 2] * rut - b) * k;
+      }
+
+      const shade = 1 - at(gCanopy) * shadeBy;
+      if (grave) {
+        // The yards lie cold and dark.
+        const cold = at(gGrave);
+        r *= shade * (1 - cold * 0.24); g *= shade * (1 - cold * 0.16); b *= shade * (1 + cold * 0.04);
+      } else { r *= shade; g *= shade; b *= shade; }
+
+      const puddle = at(gPuddle);
+      if (puddle > 0.01) {
+        const k = clamp01(puddle * 1.3 - 0.2 + low0) * 0.72;
+        r += (34 - r) * k; g += (46 - g) * k; b += (54 - b) * k;
+      }
+
+      if (swamp) {
+        const water = at(gWater);
+        if (water > 0.01) {
+          // Soaked mud, a line of scum, then the pool with moss drifting on it.
+          const p = pb + (low + TEX_SIZE) * 4, edge = water + low0 * 0.35;
+          const soak = 1 - 0.46 * smoothstep(0.02, 0.3, edge), deep = smoothstep(0.38, 0.6, edge);
+          const drift = Math.max(smoothstep(0.62, 0.86, at(gSwap) + (tex[p + 1] - m3) * 0.006), Math.max(0, 1 - Math.abs(edge - 0.54) * 7) * 0.8) * 0.75;
+          const calm = 1.12 - water * 0.3 + (tex[pa + 1] - m0) * 0.002;
+          r = mix(r * soak, mix(24 * calm, tex[p] * 0.95, drift), deep);
+          g = mix(g * soak, mix(52 * calm, tex[p + 1] * 1.02, drift), deep);
+          b = mix(b * soak, mix(42 * calm, tex[p + 2] * 1.05, drift), deep);
+        }
+      }
+
+      if (laid) {
+        const pave = at(gPave);
+        if (pave > 0.01) {
+          const p = pa + (low + TEX_SIZE) * 4;
+          if (swamp) {
+            // Sunken slabs under moss, two to a tile.
+            const px = left + u, py = top + v, aa = px / 96 + py / 48 + 0.5, ee = py / 48 - px / 96 + 0.5;
+            const row = Math.floor(ee * 2), fa = aa * 2 + (row & 1) * 0.5, slab = Math.floor(fa);
+            const ja = fa - slab, je = ee * 2 - row, joint = Math.min(ja, 1 - ja, je, 1 - je);
+            const tone = 0.84 + hash(slab, row) * 0.32, lit = joint < 0.05 ? 0.5 : joint < 0.1 && ja + je < 0.6 ? 1.14 : 1;
+            const moss = clamp01(0.06 + (tex[p + 1] - m3) * 0.016 + (joint < 0.12 ? 0.3 : 0) + (at(gSwap) - 0.42) * 1.5);
+            const grain = 1 + (tex[pa + 1] - m0) * 0.006, k = clamp01(pave * 1.5 - 0.25 + low0) * (joint < 0.05 ? 0.75 : 0.96);
+            r += (mix(94 * grain, tex[p], moss) * tone * lit - r) * k;
+            g += (mix(96 * grain, tex[p + 1], moss) * tone * lit - g) * k;
+            b += (mix(82 * grain, tex[p + 2], moss) * tone * lit - b) * k;
+          } else {
+            // Earth and grass creep in from the sides and lie in the hollows.
+            const k = clamp01(pave * 1.9 - 0.35 - smoothstep(0.52, 0.8, at(gSwap)) * (castle ? 0.9 : 1.35) + (tex[p + 1] - m3) * 0.01 + low0 * 0.8);
+            r += (tex[p] - r) * k; g += (tex[p + 1] - g) * k; b += (tex[p + 2] - b) * k;
+          }
+        }
+        const lake = at(gLake);
+        if (lake > 0.01) {
+          const deep = smoothstep(0.34, 0.6, lake + low0 * 0.2), ripple = (tex[pb + 1] - m0) * 0.12;
+          const rim = Math.max(0, 1 - Math.abs(lake - 0.2) * 5), foam = Math.max(0, 1 - Math.abs(lake - 0.5) * 8), dim = 1 - rim * 0.45;
+          if (frost) {
+            // Clear ice with pale cracks, and snow blown over it.
+            const wx = left + u, wy = (top + v) * 2;
+            const big = Math.max(0, 1 - Math.abs(vnoise(wx * 0.017, wy * 0.017, 1.7) - 0.5) * 60);
+            const fine = Math.max(0, 1 - Math.abs(vnoise(wx * 0.052 + 9, wy * 0.052, 1.7) - 0.5) * 26) * 0.35;
+            const crack = Math.max(big, fine), blown = smoothstep(0.56, 0.86, at(gSwap) + (tex[pa + 1] - m0) * 0.012) * 0.62;
+            const depth = (vnoise(wx, wy, 70) - 0.5) * 34 + ripple;
+            r = mix(r * dim, mix(lr * 0.86 + depth + crack * 46, tex[pa], blown), deep);
+            g = mix(g * dim, mix(lg * 0.9 + depth + crack * 40, tex[pa + 1], blown), deep);
+            b = mix(b * dim, mix(lb * 0.95 + depth * 0.8 + crack * 30, tex[pa + 2], blown), deep);
+          } else {
+            const dark = 1.25 - lake * 0.4;
+            r = mix(r * dim, lr * dark + ripple, deep) + foam * 22;
+            g = mix(g * dim, lg * dark + ripple, deep) + foam * 27;
+            b = mix(b * dim, lb * dark + ripple, deep) + foam * 25;
+          }
+        }
+      }
+
+      const o = (v * BUF + u) * 4;
+      d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+    }
+  }
+}
+
 function paintPatch(i, j, square) {
   const canvas = surface(BUF, BUF);
   const c = canvas.getContext('2d');
@@ -454,7 +587,7 @@ function paintPatch(i, j, square) {
   const wild = getLandPixels();
   let far = false; // swamp or snow
   let laid = false; // lakes or paving
-  const real = tex === homePixels;
+  const photo = tex === real[land], home = photo && land === 'home', wide = photo && !home;
   let cobbled = false;
 
   // 1. Evaluate biome & road weights on coarse 65x65 grid
@@ -483,7 +616,12 @@ function paintPatch(i, j, square) {
       gPave[idx] = b.pave;
       far ||= b.swamp + b.frost > 0.005;
       laid ||= b.lake + b.pave > 0.005;
-      if (real) {
+      if (wide) {
+        gSwap[idx] = vnoise(tx - 90, ty + 33, 2.9);
+        if (land === 'castle') gForest[idx] = smoothstep(0.15, 0.4, planAt('c', tx, ty));
+        else if (land === 'frost') gForest[idx] = b.ice;
+      }
+      if (home) {
         gSquare[idx] = Math.hypot(tx - 16, ty - 16);
         cobbled ||= gSquare[idx] < 6.4;
       }
@@ -494,6 +632,13 @@ function paintPatch(i, j, square) {
   fillWrapLUT(u2LUT, left + 227);
   fillWrapLUT(vLUT, top);
   fillWrapLUT(v2LUT, top + 163);
+
+  if (wide) {
+    blendLand(d, tex, left, top, laid);
+    c.putImageData(image, 0, 0);
+    paintGroundDetails(c, left, top, i, j);
+    return canvas;
+  }
 
   // 2. Blend crisp 512x512 seamless ground textures + sharp creeping road edges + ruts + area mood
   for (let by = 0; by < GRID - 1; by++) {
@@ -635,7 +780,7 @@ function paintPatch(i, j, square) {
           if (laid) {
             const pave = gPave[i00] * w00 + gPave[i10] * w10 + gPave[i01] * w01 + gPave[i11] * w11;
             const lake = gLake[i00] * w00 + gLake[i10] * w10 + gLake[i01] * w01 + gLake[i11] * w11;
-            if (pave > 0.01 && real) {
+            if (pave > 0.01 && home) {
               const show = clamp01(pave * 1.5 - 0.25 + (tex[gIdx] - 102) * 0.012);
               r += (tex[gIdx] - r) * show;
               g += (tex[gIdx + 1] - g) * show;
@@ -653,7 +798,7 @@ function paintPatch(i, j, square) {
               b += (tex[gIdx + 2] * s * 0.96 - b) * show;
             }
             if (lake > 0.01) {
-              const [lr, lg, lb] = LAKES[land], ripple = (tex[fIdx + 1] - 62) * 0.16 + (real ? 0 : (tex[gIdx] - 70) * 0.12);
+              const [lr, lg, lb] = LAKES[land], ripple = (tex[fIdx + 1] - 62) * 0.16 + (home ? 0 : (tex[gIdx] - 70) * 0.12);
               const rim = Math.max(0, 1 - Math.abs(lake - 0.2) * 5), foam = Math.max(0, 1 - Math.abs(lake - 0.5) * 8);
               const deep = smoothstep(0.34, 0.6, lake), dim = 1 - rim * 0.45, dark = 1.25 - lake * 0.4;
               if (land === 'frost') {
@@ -694,7 +839,7 @@ function paintPatch(i, j, square) {
   c.putImageData(image, 0, 0);
   paintGroundDetails(c, left, top, i, j);
 
-  if (land === 'home' && !real && left < 360 && left + BUF > -360 && top < 960 && top + BUF > 580) {
+  if (land === 'home' && !home && left < 360 && left + BUF > -360 && top < 960 && top + BUF > 580) {
     c.drawImage(square, -355 - left, 588 - top);
   }
   return canvas;
@@ -709,12 +854,11 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     if (data.map) {
       learn(data.map, data.extra);
       await loadGroundPixels(land);
-      if (land === 'home') setTimeout(() => loadGroundPixels('lands'), 4000);
       return;
     }
     try {
       const image = patch(data.i, data.j, square ??= plaza()).transferToImageBitmap();
-      self.postMessage({id: data.id, image}, [image]);
+      self.postMessage({id: data.id, image, photo: !!real[land]}, [image]);
     } catch { self.postMessage({id: data.id}); }
   };
 }
@@ -729,14 +873,28 @@ const hired = () => painters ??= (() => {
   } catch { return []; }
 })();
 
+// The other maps' sheets follow quietly, ready for the first journey.
+let sent = false;
+function fetchAhead(id) {
+  if (sent || typeof fetch !== 'function') return;
+  sent = true;
+  setTimeout(async () => {
+    for (const other of Object.keys(REAL_URLS)) if (other !== id) await fetch(REAL_URLS[other], {priority: 'low'}).then(r => r.blob()).catch(() => 0);
+  }, 6000);
+}
+
 export function createLand(map, extra = {}) {
   extra = {id: extra.id, look: extra.look, roads: extra.roads};
   learn(map, extra);
-  const cache = new Map(), rough = new Set();
-  let square, waiting = 0, textured = textures[sheetFor(extra.id || 'home')];
+  const cache = new Map(), rough = new Set(), painted = new Set(); // painted: patches in the cache that are not from photographs
+  const keep = (key, image, photo) => { cache.set(key, image); if (photo) painted.delete(key); else painted.add(key); };
+  let square, waiting = 0, textured = textures[land];
+  const id = land;
+  fetchAhead(id);
   const draw = (i, j) => {
-    if (!textured) rough.add(i + ':' + j);
-    return patch(i, j, square ??= plaza());
+    const key = i + ':' + j;
+    if (!textured) rough.add(key);
+    keep(key, patch(i, j, square ??= plaza()), !!real[land]);
   };
   const defer = window.requestIdleCallback?.bind(window) ?? (fn => setTimeout(fn, 24));
   const active = new Map(); // patch -> the painter at work on it
@@ -756,16 +914,17 @@ export function createLand(map, extra = {}) {
       if (!data.image) return dismiss(worker);
       const job = [...active.values()].find(job => job.id === data.id);
       if (job) active.delete(job.key);
-      if (job && wanted.has(job.key) && !cache.has(job.key)) cache.set(job.key, data.image);
+      if (job && wanted.has(job.key) && !cache.has(job.key)) keep(job.key, data.image, data.photo);
       else data.image.close?.();
       prefetch();
     };
   }
 
   // The page itself paints only when no painter can. Patches made before the textures came are redone.
-  if (!textured) loadGroundPixels(extra.id || 'home').then(() => {
+  if (!textured) loadGroundPixels(id).then(() => {
+    if (land !== id) return;
     textured = true;
-    for (const key of rough) { cache.get(key)?.close?.(); cache.delete(key); }
+    for (const key of rough) { cache.get(key)?.close?.(); cache.delete(key); painted.delete(key); }
     if (rough.size) bounds = null;
     rough.clear();
   });
@@ -784,7 +943,7 @@ export function createLand(map, extra = {}) {
         idle = true;
         defer(() => {
           idle = false;
-          if (wanted.has(job.key) && !cache.has(job.key)) cache.set(job.key, draw(job.i, job.j));
+          if (wanted.has(job.key) && !cache.has(job.key)) draw(job.i, job.j);
         }, {timeout: 150});
       }
     }
@@ -813,6 +972,7 @@ export function createLand(map, extra = {}) {
         if (!wanted.has(key)) {
           image.close?.();
           cache.delete(key);
+          painted.delete(key);
         }
       }
     }
@@ -825,7 +985,7 @@ export function createLand(map, extra = {}) {
     if (!gaps.length) waiting = 0;
     terrain.missing = crew.length && gaps.length > 2 && performance.now() - (waiting ||= performance.now()) < 4000 ? gaps.length : 0;
     if (!terrain.missing) {
-      for (const [i, j] of gaps) cache.set(i + ':' + j, draw(i, j));
+      for (const [i, j] of gaps) draw(i, j);
     }
     prefetch();
     for (let j = top; j <= bottom; j++) {
@@ -835,6 +995,8 @@ export function createLand(map, extra = {}) {
       }
     }
   }
+  // Castle floors lie in the photograph. As soon as one patch in sight is painted, the floor tiles are needed.
+  Object.defineProperty(paint, 'photo', {get: () => cache.size > 0 && !painted.size});
   // Another map is about to open. Nothing of this one may stay behind. The painters stay.
   paint.dispose = () => {
     crew = []; active.clear(); queue = []; wanted.clear();

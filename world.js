@@ -207,26 +207,26 @@ const data={
   ["spider", 24, 68]
  ],
  "monsters": {
-  "skeleton": {"name": "骷髏", "hp": 50, "mp": 8, "mr": 8, "step": 350, "damage": 10, "cd": 1200, "turn": 0.7, "xp": 30, "respawn": 30000},
-  "archer": {"name": "骷髏弓箭手", "hp": 42, "mp": 8, "mr": 6, "step": 400, "damage": 9, "cd": 1600, "turn": 0.65, "xp": 40, "respawn": 30000},
-  "zombie": {"name": "殭屍", "hp": 108, "mp": 16, "mr": 12, "step": 600, "damage": 21, "cd": 1800, "turn": 0.55, "xp": 60, "respawn": 30000},
-  "ghoul": {"name": "食屍鬼", "hp": 86, "mp": 12, "mr": 14, "step": 400, "damage": 15, "cd": 1400, "turn": 0.5, "xp": 70, "respawn": 30000},
-  "slime": {"name": "史萊姆", "hp": 30, "mp": 0, "mr": 0, "step": 650, "damage": 6, "cd": 1800, "turn": 0, "xp": 10, "respawn": 20000},
-  "boss": {"name": "黑鐵領主", "hp": 2700, "mp": 120, "mr": 30, "step": 700, "damage": 34, "slam": 64, "cd": 2200, "turn": 0.2, "xp": 800, "range": 2, "roam": 3, "boss": true, "respawn": 300000},
-  "wolf": {"name": "灰背狼", "hp": 46, "mp": 0, "mr": 4, "step": 270, "damage": 9, "cd": 1000, "turn": 0, "xp": 34, "respawn": 30000, "alive": true},
-  "spider": {"name": "幽林蛛", "hp": 74, "mp": 6, "mr": 8, "step": 420, "damage": 11, "cd": 1300, "turn": 0, "xp": 52, "poison": 0.35, "respawn": 30000, "alive": true},
-  "hound": {"name": "熔爪犬", "hp": 98, "mp": 10, "mr": 12, "step": 290, "damage": 17, "cd": 1100, "turn": 0, "xp": 80, "respawn": 30000, "alive": true},
-  "wraith": {"name": "怨靈", "hp": 80, "mp": 30, "mr": 40, "step": 480, "damage": 15, "cd": 1700, "turn": 0.5, "xp": 84, "range": 4, "bolt": "wraith", "respawn": 35000},
-  "golem": {"name": "岩傀儡", "hp": 240, "mp": 0, "mr": 20, "step": 720, "damage": 30, "cd": 2200, "turn": 0, "xp": 150, "windup": true, "respawn": 45000, "alive": true},
-  "drake": {"name": "飛龍", "hp": 900, "mp": 60, "mr": 25, "step": 420, "damage": 30, "cd": 2000, "turn": 0, "xp": 640, "range": 4, "bolt": "drake", "respawn": 180000, "alive": true},
-  "gator": {"name": "沼顎獸", "hp": 330, "mp": 10, "mr": 16, "step": 300, "damage": 38, "cd": 1300, "turn": 0, "xp": 230, "respawn": 40000, "alive": true, "lurk": true, "roam": 3},
-  "sporeling": {"name": "孢菇怪", "hp": 250, "mp": 20, "mr": 14, "step": 460, "damage": 28, "cd": 1500, "turn": 0, "xp": 170, "poison": 0.35, "respawn": 40000, "alive": true, "split": ["sporelet", 2]},
-  "sporelet": {"name": "小孢菇", "hp": 80, "mp": 6, "mr": 8, "step": 300, "damage": 16, "cd": 1200, "turn": 0, "xp": 35, "respawn": 40000, "alive": true, "look": "sporelet"},
-  "marshwisp": {"name": "幽光", "hp": 200, "mp": 60, "mr": 45, "step": 420, "damage": 32, "cd": 1800, "turn": 0, "xp": 210, "range": 5, "bolt": "marshwisp", "respawn": 45000, "alive": true, "veil": {"cd": 9000, "amount": 110, "range": 5}},
-  "treant": {"name": "腐根樹人", "hp": 3600, "mp": 80, "mr": 24, "step": 760, "damage": 62, "cd": 2200, "turn": 0, "xp": 2400, "range": 2, "respawn": 240000, "alive": true},
-  "mite": {"name": "霜殼蟲", "hp": 220, "mp": 6, "mr": 18, "step": 260, "damage": 38, "cd": 1100, "turn": 0, "xp": 130, "respawn": 40000, "alive": true, "burst": {"range": 1, "delay": 1000, "damage": 70, "look": "shard"}},
-  "yeti": {"name": "霜鬃巨猿", "hp": 680, "mp": 0, "mr": 20, "step": 460, "damage": 66, "cd": 1900, "turn": 0, "xp": 400, "respawn": 55000, "alive": true, "windup": true, "arts": [{"look": "quake", "shape": "self", "r": 2, "delay": 1100, "damage": 105, "cd": 8000, "range": 2}]},
-  "witch": {"name": "霜語巫祝", "hp": 360, "mp": 80, "mr": 45, "step": 440, "damage": 0, "cd": 2600, "turn": 0, "xp": 320, "range": 6, "respawn": 55000, "alive": true, "arts": [{"look": "frost", "shape": "target", "r": 1, "delay": 1100, "damage": 88, "cd": 2600, "range": 6}]}
+  "skeleton": {"name": "骷髏", "hp": 50, "mp": 8, "mr": 8, "step": 500, "damage": 8, "cd": 1200, "turn": 0.7, "xp": 30, "respawn": 30000, "note": "骨頭又乾又脆，光箭的傷害多兩成", "weak": {"light": 1.2}, "arts": [{"name": "躍步劈砍", "look": "blade", "shape": "dash", "n": 3, "blunt": true, "delay": 950, "damage": 13, "cd": 9000, "range": 3}]},
+  "archer": {"name": "骷髏弓箭手", "hp": 42, "mp": 8, "mr": 6, "step": 560, "damage": 8, "cd": 1600, "turn": 0.65, "xp": 40, "respawn": 30000, "note": "你靠近時會後退一步", "keep": {"near": 2, "cd": 5000, "steps": 1}, "arts": [{"name": "穿骨箭", "look": "blade", "shape": "lane", "n": 7, "blunt": true, "delay": 1050, "damage": 12, "cd": 9000, "range": 6}]},
+  "zombie": {"name": "殭屍", "hp": 108, "mp": 16, "mr": 12, "step": 800, "damage": 18, "cd": 1800, "turn": 0.55, "xp": 60, "respawn": 30000, "note": "倒下後會再爬起來，用火系法術或超渡收尾就不會", "rise": {"hp": 0.35, "delay": 2400}, "arts": [{"name": "腐液噴吐", "look": "spore", "shape": "target", "r": 1, "poison": true, "delay": 1250, "damage": 15, "cd": 11000, "range": 3}]},
+  "ghoul": {"name": "食屍鬼", "hp": 86, "mp": 12, "mr": 14, "step": 540, "damage": 12, "cd": 1400, "turn": 0.5, "xp": 70, "respawn": 30000, "note": "咬中會回復生命", "leech": 0.6, "arts": [{"name": "貪食撲擊", "look": "blood", "shape": "dash", "n": 3, "leech": 1.5, "blunt": true, "delay": 950, "damage": 18, "cd": 9500, "range": 3}]},
+  "slime": {"name": "史萊姆", "hp": 30, "mp": 0, "mr": 0, "step": 850, "damage": 6, "cd": 1800, "turn": 0, "xp": 10, "respawn": 20000, "note": "不惹牠就不會打你", "arts": [{"name": "彈跳壓頂", "look": "goo", "shape": "dash", "n": 2, "blunt": true, "delay": 1000, "damage": 7, "cd": 8000, "range": 2}]},
+  "boss": {"name": "黑鐵領主", "hp": 2700, "mp": 120, "mr": 30, "step": 820, "damage": 29, "slam": 64, "cd": 2200, "turn": 0.2, "xp": 800, "range": 2, "roam": 3, "boss": true, "respawn": 300000, "note": "生命剩六成五和三成時會蓄力震地", "arts": [{"name": "鐵騎貫陣", "look": "blade", "shape": "dash", "n": 6, "blunt": true, "delay": 1150, "damage": 46, "cd": 10000, "range": 7}, {"name": "黑旗陣", "look": "quake", "shape": "rain", "n": 5, "r": 1, "blunt": true, "delay": 1500, "damage": 42, "cd": 15000, "range": 8}]},
+  "wolf": {"name": "灰背狼", "hp": 46, "mp": 0, "mr": 4, "step": 430, "damage": 7, "cd": 1000, "turn": 0, "xp": 34, "respawn": 30000, "alive": true, "note": "受傷會嚎叫，叫來附近兩隻狼", "pack": {"range": 5, "most": 2}, "arts": [{"name": "撲咬", "look": "blade", "shape": "dash", "n": 4, "blunt": true, "delay": 850, "damage": 12, "cd": 8500, "range": 4}]},
+  "spider": {"name": "幽林蛛", "hp": 74, "mp": 6, "mr": 8, "step": 560, "damage": 9, "cd": 1300, "turn": 0, "xp": 52, "poison": 0.35, "respawn": 30000, "alive": true, "note": "毒牙有機會讓你中毒", "arts": [{"name": "撒毒網", "look": "web", "shape": "target", "r": 1, "leave": {"r": 1, "last": 3600, "damage": 5, "look": "web"}, "delay": 1150, "damage": 9, "cd": 10500, "range": 5}]},
+  "hound": {"name": "熔爪犬", "hp": 98, "mp": 10, "mr": 12, "step": 440, "damage": 14, "cd": 1100, "turn": 0, "xp": 80, "respawn": 30000, "alive": true, "note": "倒下時會在原地留下火焰", "cinder": {"r": 1, "last": 2800, "damage": 8, "look": "fire"}, "arts": [{"name": "烈焰衝刺", "look": "fire", "shape": "dash", "n": 5, "leave": {"last": 2600, "damage": 7, "look": "fire"}, "delay": 900, "damage": 20, "cd": 9500, "range": 5}]},
+  "wraith": {"name": "怨靈", "hp": 80, "mp": 30, "mr": 40, "step": 620, "damage": 13, "cd": 1700, "turn": 0.5, "xp": 84, "range": 4, "bolt": "wraith", "respawn": 35000, "note": "敲杖和爪牙只有一半傷害，幽火會燒掉魔力", "ghost": 0.5, "sap": 3, "arts": [{"name": "噬魂低語", "look": "soul", "shape": "target", "r": 1, "mana": 14, "delay": 1250, "damage": 16, "cd": 10000, "range": 5}]},
+  "golem": {"name": "岩傀儡", "hp": 240, "mp": 0, "mr": 20, "step": 920, "damage": 26, "cd": 2200, "turn": 0, "xp": 150, "windup": true, "respawn": 45000, "alive": true, "note": "岩殼讓前四擊傷害減半，用快速的光箭敲碎", "shell": {"hits": 4, "cut": 0.5}, "arts": [{"name": "裂地重踏", "look": "quake", "shape": "self", "r": 2, "blunt": true, "delay": 1500, "damage": 38, "cd": 10000, "range": 2}]},
+  "drake": {"name": "飛龍", "hp": 900, "mp": 60, "mr": 25, "step": 540, "damage": 26, "cd": 2000, "turn": 0, "xp": 640, "range": 4, "bolt": "drake", "respawn": 180000, "alive": true, "note": "龍息有時會讓地面起火", "ember": {"chance": 0.35, "last": 2600, "damage": 12, "look": "fire"}, "arts": [{"name": "俯衝掠擊", "look": "fire", "shape": "dash", "n": 6, "delay": 1050, "damage": 38, "cd": 9500, "range": 6}]},
+  "gator": {"name": "沼顎獸", "hp": 330, "mp": 10, "mr": 16, "step": 460, "damage": 32, "cd": 1300, "turn": 0, "xp": 230, "respawn": 40000, "alive": true, "lurk": true, "roam": 3, "note": "躲在水裡，第一口最痛", "arts": [{"name": "死亡翻滾", "look": "water", "shape": "self", "r": 1, "blunt": true, "delay": 1150, "damage": 46, "cd": 9500, "range": 1}]},
+  "sporeling": {"name": "孢菇怪", "hp": 250, "mp": 20, "mr": 14, "step": 620, "damage": 19, "cd": 1500, "turn": 0, "xp": 170, "poison": 0.35, "respawn": 40000, "alive": true, "split": ["sporelet", 2], "note": "打倒後會分裂成兩隻，用火系法術收尾只剩一隻", "arts": [{"name": "孢子瀰漫", "look": "spore", "shape": "self", "r": 1, "poison": true, "leave": {"r": 1, "last": 3400, "damage": 9, "look": "spore"}, "delay": 1350, "damage": 24, "cd": 11500, "range": 2}]},
+  "sporelet": {"name": "小孢菇", "hp": 80, "mp": 6, "mr": 8, "step": 460, "damage": 14, "cd": 1200, "turn": 0, "xp": 35, "respawn": 40000, "alive": true, "look": "sporelet", "note": "倒下時會爆開，打倒後退一步", "burst": {"r": 1, "delay": 1000, "damage": 16, "look": "spore"}, "arts": [{"name": "彈菇跳", "look": "goo", "shape": "dash", "n": 3, "blunt": true, "delay": 900, "damage": 16, "cd": 8500, "range": 3}]},
+  "marshwisp": {"name": "幽光", "hp": 200, "mp": 60, "mr": 45, "step": 560, "damage": 19, "cd": 1800, "turn": 0, "xp": 210, "range": 5, "bolt": "marshwisp", "respawn": 45000, "alive": true, "veil": {"cd": 9000, "amount": 110, "range": 5}, "note": "會替同伴加護盾，靠近時會飄走", "keep": {"near": 2, "cd": 12000, "steps": 2}, "arts": [{"name": "引魂燈", "look": "soul", "shape": "rain", "n": 4, "r": 1, "mana": 10, "delay": 1350, "damage": 28, "cd": 11000, "range": 6}]},
+  "treant": {"name": "腐根樹人", "hp": 3600, "mp": 80, "mr": 24, "step": 920, "damage": 53, "cd": 2200, "turn": 0, "xp": 2400, "range": 2, "respawn": 240000, "alive": true, "note": "老樹皮讓前六擊傷害減少", "shell": {"hits": 6, "cut": 0.6}, "arts": [{"name": "盤根突起", "look": "root", "shape": "line", "n": 3, "r": 1, "delay": 1250, "damage": 62, "cd": 8000, "range": 7}]},
+  "mite": {"name": "霜殼蟲", "hp": 220, "mp": 6, "mr": 18, "step": 440, "damage": 32, "cd": 1100, "turn": 0, "xp": 130, "respawn": 40000, "alive": true, "burst": {"r": 1, "delay": 1000, "damage": 70, "look": "shard"}, "note": "倒下後冰殼會爆開，打倒後退一步", "arts": [{"name": "鑽冰突刺", "look": "shard", "shape": "dash", "n": 3, "delay": 900, "damage": 38, "cd": 9500, "range": 3}]},
+  "yeti": {"name": "霜鬃巨猿", "hp": 680, "mp": 0, "mr": 20, "step": 600, "damage": 56, "cd": 1900, "turn": 0, "xp": 400, "respawn": 55000, "alive": true, "windup": true, "arts": [{"look": "quake", "shape": "self", "r": 2, "delay": 1500, "damage": 105, "cd": 8000, "range": 2, "name": "震雪重捶"}, {"name": "擲冰岩", "look": "icefall", "shape": "target", "r": 1, "delay": 1300, "damage": 62, "cd": 12000, "range": 6}], "note": "生命剩三成五時會發狂，動作變快", "enrage": {"at": 0.35, "step": 0.85, "cd": 0.8}},
+  "witch": {"name": "霜語巫祝", "hp": 360, "mp": 80, "mr": 45, "step": 600, "damage": 0, "cd": 2600, "turn": 0, "xp": 320, "range": 6, "respawn": 55000, "alive": true, "arts": [{"look": "frost", "shape": "target", "r": 1, "delay": 1100, "damage": 88, "cd": 2600, "range": 6, "name": "霜語"}, {"name": "冰棘長槍", "look": "frost", "shape": "lane", "n": 7, "delay": 1150, "damage": 84, "cd": 9500, "range": 6}], "note": "靠近時會飄走，不會近身攻擊", "keep": {"near": 2, "cd": 8000, "steps": 3}}
  },
  "skills": {
   "light": {"name": "光箭", "aim": "enemy", "desc": "便宜又快的主力攻擊，專精連擊都靠它。", "mp": 3, "range": 6, "cast": 200, "cd": 400},
@@ -431,7 +431,7 @@ const data={
  },
  "rules": {
   "pickup": 4,
-  "carry": 70,
+  "carry": 240, "carryLv": 6, "laden": 0.8,
   "reviveHp": 0.5,
   "reviveMp": 0.3,
   "resetAfter": 10000,
@@ -441,7 +441,7 @@ const data={
   "ward": 5000,
   "omen": 30000,
   "roam": 10,
-  "stroll": 2,
+  "stroll": 1.7,
   "aegis": 30000,
   "cha": 8,
   "chaLevels": 3,
@@ -453,17 +453,17 @@ const data={
   "rift": {"level": 5, "every": 150000, "wait": 180000, "last": 60000, "wave": 2500, "most": 8, "goals": [8, 14, 22]}
  },
  "elites": {
-  "warden": {"name": "守墓騎士", "title": "墓園首領", "hp": 340, "damage": 23, "xp": 330, "respawn": 75000, "turn": 0, "roam": 3, "step": 500},
-  "alpha": {"name": "霜牙狼王", "title": "狼群首領", "look": "alpha", "hp": 300, "damage": 20, "xp": 240, "respawn": 90000, "turn": 0, "roam": 6, "step": 300},
-  "matron": {"name": "織骨蛛后", "title": "蛛巢首領", "look": "matron", "hp": 460, "damage": 22, "xp": 390, "respawn": 110000, "turn": 0, "roam": 4, "step": 460, "poison": 0.5},
-  "ash": {"name": "灰燼飛龍", "title": "荒原霸主", "hp": 900, "damage": 30, "xp": 640, "respawn": 180000, "turn": 0, "roam": 5, "step": 420},
-  "rootking": {"name": "腐根樹王", "title": "沼澤之主", "look": "rootking", "hp": 3200, "damage": 62, "xp": 2400, "respawn": 240000, "turn": 0, "roam": 3, "step": 700, "range": 2, "arts": [{"look": "root", "shape": "line", "n": 4, "r": 1, "delay": 1200, "damage": 95, "cd": 6500, "range": 8}, {"look": "spore", "shape": "self", "r": 3, "delay": 1800, "damage": 130, "cd": 15000, "range": 4}], "call": {"at": 0.5, "kind": "sporelet", "n": 4}},
-  "wyrm": {"name": "霜脊巨龍", "title": "霜原霸主", "look": "wyrm", "hp": 5000, "damage": 70, "xp": 4200, "respawn": 300000, "turn": 0, "roam": 4, "step": 420, "range": 4, "bolt": "wyrm", "arts": [{"look": "frost", "shape": "line", "n": 5, "r": 1, "delay": 1200, "damage": 115, "cd": 7000, "range": 9}, {"look": "icefall", "shape": "rain", "n": 6, "r": 1, "delay": 1500, "damage": 120, "cd": 13000, "range": 9}], "call": {"at": 0.5, "kind": "mite", "n": 3}},
-  "sexton": {"name": "敲鐘人", "title": "禮拜堂怨主", "look": "sexton", "hp": 620, "damage": 24, "xp": 560, "respawn": 120000, "turn": 0, "roam": 4, "step": 460, "call": {"at": 0.5, "kind": "skeleton", "n": 3}},
-  "marshal": {"name": "黑鐵統領", "title": "兵營指揮", "look": "marshal", "hp": 1900, "damage": 42, "xp": 1050, "respawn": 180000, "turn": 0, "roam": 4, "step": 480, "windup": true, "arts": [{"look": "quake", "shape": "self", "r": 2, "delay": 1500, "damage": 85, "cd": 9000, "range": 3}], "call": {"at": 0.5, "kind": "archer", "n": 2}},
-  "jailer": {"name": "鐵鎖獄卒", "title": "地牢看守", "look": "jailer", "hp": 1900, "damage": 46, "xp": 1300, "respawn": 200000, "turn": 0, "roam": 3, "step": 660, "arts": [{"look": "quake", "shape": "target", "r": 1, "delay": 1300, "damage": 95, "cd": 7000, "range": 5}]},
-  "brood": {"name": "沼顎巨母", "title": "骸骨窪地之主", "look": "brood", "hp": 2300, "damage": 56, "xp": 1150, "respawn": 180000, "turn": 0, "roam": 4, "step": 300, "call": {"at": 0.5, "kind": "gator", "n": 2}},
-  "oracle": {"name": "霜語大祭司", "title": "祭壇之主", "look": "oracle", "hp": 2300, "damage": 0, "xp": 2500, "respawn": 240000, "turn": 0, "roam": 3, "step": 460, "arts": [{"look": "frost", "shape": "target", "r": 1, "delay": 1100, "damage": 82, "cd": 3200, "range": 6}, {"look": "icefall", "shape": "rain", "n": 4, "r": 1, "delay": 1500, "damage": 88, "cd": 12000, "range": 8}], "call": {"at": 0.5, "kind": "mite", "n": 2}}
+  "warden": {"name": "守墓騎士", "title": "墓園首領", "hp": 340, "damage": 23, "xp": 330, "respawn": 75000, "turn": 0, "roam": 3, "step": 620, "note": "守墓重鎧讓前六擊傷害減半", "leech": 0, "shell": {"hits": 6, "cut": 0.5}, "arts": [{"name": "墓碑落", "look": "quake", "shape": "rain", "n": 4, "r": 1, "blunt": true, "delay": 1450, "damage": 30, "cd": 9500, "range": 6}]},
+  "alpha": {"name": "霜牙狼王", "title": "狼群首領", "look": "alpha", "hp": 300, "damage": 20, "xp": 240, "respawn": 90000, "turn": 0, "roam": 6, "step": 430, "note": "會嚎叫喚狼，生命過低時發狂", "pack": {"range": 8, "most": 3}, "enrage": {"at": 0.4, "step": 0.9, "cd": 0.75}, "arts": [{"name": "霜牙連撲", "look": "shard", "shape": "dash", "n": 5, "delay": 900, "damage": 27, "cd": 7000, "range": 5}]},
+  "matron": {"name": "織骨蛛后", "title": "蛛巢首領", "look": "matron", "hp": 460, "damage": 22, "xp": 390, "respawn": 110000, "turn": 0, "roam": 4, "step": 580, "poison": 0.5, "note": "生命剩一半時會叫出兩隻幽林蛛", "arts": [{"name": "天羅毒網", "look": "web", "shape": "rain", "n": 4, "r": 1, "leave": {"r": 1, "last": 3600, "damage": 7, "look": "web"}, "delay": 1350, "damage": 15, "cd": 11000, "range": 6}], "call": {"at": 0.5, "kind": "spider", "n": 2}},
+  "ash": {"name": "灰燼飛龍", "title": "荒原霸主", "hp": 900, "damage": 30, "xp": 640, "respawn": 180000, "turn": 0, "roam": 5, "step": 540, "note": "飛過的地方會燒起來", "arts": [{"name": "焚原俯衝", "look": "fire", "shape": "dash", "n": 7, "leave": {"last": 3200, "damage": 12, "look": "fire"}, "delay": 1100, "damage": 44, "cd": 9000, "range": 7}, {"name": "餘燼雨", "look": "fire", "shape": "rain", "n": 5, "r": 1, "delay": 1500, "damage": 36, "cd": 15000, "range": 8}]},
+  "rootking": {"name": "腐根樹王", "title": "沼澤之主", "look": "rootking", "hp": 3200, "damage": 62, "xp": 2400, "respawn": 240000, "turn": 0, "roam": 3, "step": 860, "range": 2, "arts": [{"look": "root", "shape": "line", "n": 4, "r": 1, "delay": 1200, "damage": 95, "cd": 6500, "range": 8, "name": "王庭裂根"}, {"look": "spore", "shape": "self", "r": 3, "delay": 1800, "damage": 130, "cd": 15000, "range": 4, "name": "王冠孢雨"}], "call": {"at": 0.5, "kind": "sporelet", "n": 4}, "note": "老樹皮讓前八擊傷害減少，別在牠身邊站太久", "shell": {"hits": 8, "cut": 0.6}},
+  "wyrm": {"name": "霜脊巨龍", "ember": null, "title": "霜原霸主", "look": "wyrm", "hp": 5000, "damage": 70, "xp": 4200, "respawn": 300000, "turn": 0, "roam": 4, "step": 540, "range": 4, "bolt": "wyrm", "arts": [{"look": "frost", "shape": "line", "n": 5, "r": 1, "delay": 1200, "damage": 115, "cd": 7000, "range": 9, "name": "霜脊吐息"}, {"look": "icefall", "shape": "rain", "n": 6, "r": 1, "delay": 1500, "damage": 120, "cd": 13000, "range": 9, "name": "墜冰"}], "call": {"at": 0.5, "kind": "mite", "n": 3}, "note": "霜鱗讓前八擊傷害減半，吐息會走直線", "shell": {"hits": 8, "cut": 0.5}},
+  "sexton": {"name": "敲鐘人", "title": "禮拜堂怨主", "look": "sexton", "hp": 620, "damage": 24, "xp": 560, "respawn": 120000, "turn": 0, "roam": 4, "step": 600, "call": {"at": 0.5, "kind": "skeleton", "n": 3}, "note": "靈體不怕敲杖，敲鐘會喚起附近倒下的亡者", "arts": [{"name": "喪鐘", "look": "soul", "shape": "self", "r": 3, "mana": 22, "delay": 1900, "damage": 42, "cd": 13000, "range": 4}, {"name": "喚亡鐘聲", "look": "soul", "shape": "raise", "n": 2, "delay": 900, "damage": 0, "cd": 16000, "range": 8}]},
+  "marshal": {"name": "黑鐵統領", "title": "兵營指揮", "look": "marshal", "hp": 1900, "damage": 42, "xp": 1050, "respawn": 180000, "turn": 0, "roam": 4, "step": 600, "windup": true, "arts": [{"look": "quake", "shape": "self", "r": 2, "delay": 1500, "damage": 85, "cd": 9000, "range": 3, "name": "重甲震地"}, {"name": "破陣衝鋒", "look": "blade", "shape": "dash", "n": 6, "blunt": true, "delay": 1000, "damage": 60, "cd": 9500, "range": 6}], "call": {"at": 0.5, "kind": "archer", "n": 2}, "note": "生命剩一半時會叫弓箭手支援", "leech": 0},
+  "jailer": {"name": "鐵鎖獄卒", "title": "地牢看守", "look": "jailer", "hp": 1900, "damage": 46, "xp": 1300, "respawn": 200000, "turn": 0, "roam": 3, "step": 800, "arts": [{"look": "quake", "shape": "target", "r": 1, "delay": 1300, "damage": 95, "cd": 7000, "range": 5, "name": "鎖鏈重擊"}, {"name": "鎖鏈長鞭", "look": "blade", "shape": "lane", "n": 7, "blunt": true, "delay": 1150, "damage": 78, "cd": 10000, "range": 6}], "note": "岩鐵鎧讓前六擊傷害減半", "shell": {"hits": 6, "cut": 0.5}},
+  "brood": {"name": "沼顎巨母", "title": "骸骨窪地之主", "look": "brood", "hp": 2300, "damage": 56, "xp": 1150, "respawn": 180000, "turn": 0, "roam": 4, "step": 460, "call": {"at": 0.5, "kind": "gator", "n": 2}, "note": "生命剩三成時會發狂", "enrage": {"at": 0.3, "step": 0.9, "cd": 0.8}, "arts": [{"name": "巨顎橫掃", "look": "water", "shape": "self", "r": 2, "blunt": true, "delay": 1500, "damage": 78, "cd": 9000, "range": 3}]},
+  "oracle": {"name": "霜語大祭司", "title": "祭壇之主", "look": "oracle", "hp": 2300, "damage": 0, "xp": 2500, "respawn": 240000, "turn": 0, "roam": 3, "step": 620, "arts": [{"look": "frost", "shape": "target", "r": 1, "delay": 1100, "damage": 82, "cd": 3200, "range": 6, "name": "祭壇霜語"}, {"look": "icefall", "shape": "rain", "n": 4, "r": 1, "delay": 1500, "damage": 88, "cd": 12000, "range": 8, "name": "天霜墜落"}], "call": {"at": 0.5, "kind": "mite", "n": 2}, "note": "靠近時會飄走，生命剩一半會喚蟲", "keep": {"near": 2, "cd": 9000, "steps": 3}}
  },
  "breeds": {
   "guard": {"name": "骷髏守衛", "level": 1, "mp": 18, "hp": 165, "hpLv": 3, "hit": 9, "hitLv": 0.334, "cd": 1200, "step": 250, "role": "前排", "desc": "耐打，替你擋在前面。"},
@@ -877,7 +877,7 @@ import {schoolList,normalizeSchool,schoolBlock,selectSchool,schoolStrike,chill} 
 
 import {legalStep,routeStep,steerStep,stepTime} from './grid.js';
 import {LANDS,landOf,setLand,stormy,STORM,inside} from './lands.js';
-import {charisma,charm,squadSlots,squadOf,absent,ready} from './squad.js';
+import {charisma,charm,squadSlots,squadOf,absent,ready,carryOf,ladenAt,spare} from './squad.js';
 
 const { items, skills, monsters, breeds, shop={}, maps } = data;
 // The one map that is open, and what follows from its tiles. useMap() fills these.
@@ -959,8 +959,6 @@ function visible(a,b) {
   return true;
 }
 
-// Half of what a mage can carry stops mana recovery outside the village.
-const carry=data.rules.carry,laden=carry/2;
 function weight(p) {
   return Object.entries(p.items).reduce((sum,[k,count]) => sum + count*(items[k]?.weight??0),0)-4;
 }
@@ -990,6 +988,8 @@ export class World {
     this.paths=new Map();
     this.zones=[];
     this.fields=[];
+    // Burning ground, bodies that will get up again, and those a bell can call back.
+    this.hazards=[];this.rising=[];this.graves=[];
     this.rift=null;
     this.riftAt=60000;
     // When each fallen leader comes back, by map. Leaving a map does not bring them back.
@@ -1111,7 +1111,7 @@ export class World {
         const slot=items[k].slot;
         if(p.items[k]||p.bank[k]||slot!=='weapon'&&p.gear[slot])continue;
         // A free item must never turn off an existing character's mana tick.
-        if(p.weight+items[k].weight>=laden||!this.giveItem(p,k)){p.bank[k]=1;continue}
+        if(p.weight+items[k].weight>=ladenAt(data,p)||!this.giveItem(p,k)){p.bank[k]=1;continue}
         if(fresh&&data.starterWorn.includes(k))p.gear[slot]=k;
       }
       p.outfitted=true;
@@ -1194,8 +1194,8 @@ export class World {
       iceRefund:this.iceRefund,
       castle:this.castle,
       storm:stormy(this.time)?(Math.floor(this.time/STORM)+1)*STORM:0,
-      zones:this.zones.map(({by,struck,...z})=>z),
-      fields:this.fields.map(({x,y,r,from,until})=>({x,y,r,from,until})),
+      zones:this.zones.map(({by,struck,with:_,common,...z})=>z),
+      fields:[...this.fields.map(({x,y,r,from,until})=>({x,y,r,from,until})),...this.hazards.map(({x,y,r,from,until,look})=>({x,y,r,from,until,look,foe:true}))],
       rift:this.rift&&{...this.rift},
       players:[...this.players.values()].map(p=>({
         id:p.id,name:p.name,kind:p.kind,x:p.x,y:p.y,dx:p.dx,dy:p.dy,
@@ -1217,7 +1217,7 @@ export class World {
         cd:Object.fromEntries(Object.entries(p.cd||{}).flatMap(([k,t])=>t>this.time?[[k,t]]:[])),
         casting:p.casting?{skill:p.casting.skill,target:p.casting.target,end:p.casting.end}:null
       })),
-      monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,look:statsOf(m).look,title:statsOf(m).title,rootUntil:m.rootUntil,casting:m.casting,stagger:m.stagger,slam:m.slam,pace:m.pace,hidden:m.hidden,shield:m.shield,
+      monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,aggro:!!m.aggro,art:m.artUntil>this.time?m.artName:undefined,leapt:m.leapt,shell:m.shell??statsOf(m)?.shell?.hits,mad:this.mad(m)||undefined,look:statsOf(m).look,title:statsOf(m).title,rootUntil:m.rootUntil,casting:m.casting,stagger:m.stagger,slam:m.slam,pace:m.pace,hidden:m.hidden,shield:m.shield,
         slowUntil:Math.max(m.slowUntil||0,m.frostUntil||0),frozenUntil:m.frozenUntil,immuneUntil:m.immuneUntil})),
       pets:[...this.pets.values()].map(g=>({id:g.id,kind:g.kind,breed:g.breed||'guard',look:breedOf(g).look,warp:g.warp||0,pace:g.pace,owner:g.owner,name:g.name,x:g.x,y:g.y,dx:g.dx,dy:g.dy,hp:g.hp,maxHp:g.maxHp,aegisUntil:g.aegisUntil||0,mode:g.mode,rallyUntil:this.players.get(g.owner)?.rallyUntil||0,stagger:g.stagger})),
       drops:this.drops.map(d=>({id:d.id,x:d.x,y:d.y,item:d.item,count:d.count,name:d.name,rare:d.rare,expires:Math.max(0,d.expires-this.time)})),
@@ -1342,6 +1342,7 @@ export class World {
       case 'pick': this.pick(p); break;
       case 'buy': this.buy(p,c.item); break;
       case 'sell': this.sell(p,c.item); break;
+      case 'sellspare': this.sellSpare(p); break;
       case 'deposit': this.deposit(p,c.item); break;
       case 'withdraw': this.withdraw(p,c.item); break;
       case 'enhance': this.enhance(p,c.item,c.scroll); break;
@@ -1387,7 +1388,7 @@ export class World {
   spend(p,n){ if(p.gold<n) return false; p.gold-=n; return true; }
   giveItem(p,item,count=1){
     if(!Object.hasOwn(items,item)) return false;
-    if(p.weight+(items[item].weight||0)*count>carry||(!p.items[item]&&Object.keys(p.items).length>=32)) return false;
+    if(p.weight+(items[item].weight||0)*count>carryOf(data,p)) return false;
     p.items[item]=(p.items[item]||0)+count; p.weight=weight(p); return true;
   }
   takeItem(p,item,count=1){
@@ -1411,6 +1412,15 @@ export class World {
     p.gold+=Math.max(1,Math.floor(price/2));
     this.event('sell',p,p,price,{item});
     this.msg(p,`售出 ${items[item].name}`);
+  }
+  sellSpare(p){
+    if(!this.npcAt(p,'shop')) return this.msg(p,'請靠近雜貨商');
+    let count=0,gold=0;
+    for(const [k,n,price] of spare(data,p))if(this.takeItem(p,k,n)){count+=n;gold+=n*price}
+    if(!count) return this.msg(p,'沒有多餘的物品');
+    p.gold+=gold;
+    this.event('sell',p,p,gold,{});
+    this.msg(p,`售出 ${count} 件多餘物品，得到 ${gold} 金幣`);
   }
   deposit(p,item){
     const npc=this.npcAt(p,'storage'); if(!npc) return this.msg(p,'請靠近倉庫管理員');
@@ -1704,7 +1714,22 @@ export class World {
       }
     }
     m.foughtAt=this.time;m.hidden=false;
-    const def = (monsters[m.kind]?.mr||0)/10;
+    const s=statsOf(m);
+    // Spirits hardly feel staffs and claws. Spells burn them as usual.
+    if(s.ghost&&type==='attack')damage*=s.ghost;
+    damage*=s.weak?.[type]??1;
+    // Bone shields, stone and bark take the edge off the first few hits, then they are gone.
+    if(s.shell&&(m.shell??=s.shell.hits)>0){
+      damage*=s.shell.cut;
+      if(!--m.shell)this.event('crack',a,m);
+    }
+    if(s.pack&&!m.howled){
+      m.howled=true;
+      const kin=[...this.monsters.values()].filter(o=>o!==m&&o.kind===m.kind&&!o.aggro&&dist(o,m)<=s.pack.range).sort((x,y)=>dist(x,m)-dist(y,m)).slice(0,s.pack.most);
+      for(const o of kin){o.aggro=by;o.howled=true}
+      if(kin.length)this.event('howl',m);
+    }
+    const def = (s.mr||0)/10;
     let force=Math.floor(damage - def*0.2 + (type==='attack'?0:1));
     if(m.shield>0){
       const held=Math.min(m.shield,Math.max(0,force));
@@ -1733,13 +1758,17 @@ export class World {
     const stats=statsOf(m)||{},called=this.called(m);
     this.zones=this.zones.filter(z=>z.owner!==m.id);
     if(stats.burst)this.zone(m,m,stats.burst);
-    if(stats.split)for(let i=0;i<stats.split[1];i++)this.call(m,stats.split[0],{aggro:by&&this.players.has(a.owner??a.id)?a.owner??a.id:null,...m.rift&&{rift:true,small:true}});
+    if(stats.cinder)this.scorch(m,m,stats.cinder);
+    // Rotten bodies get up once more, unless fire or a holy word has ended them.
+    if(stats.rise&&!m.risen&&!m.rift&&!['fire','turn'].includes(by))this.rising.push({kind:m.kind,...point(m),at:this.time+stats.rise.delay,from:m.id,power:stats.rise.hp,aggro:a.owner??a.id});
+    else if(!called&&!m.elite&&m.kind!=='boss'&&!stats.alive){this.graves.push({kind:m.kind,...point(m),at:this.time});if(this.graves.length>12)this.graves.shift()}
+    if(stats.split)for(let i=0;i<(by==='fire'?1:stats.split[1]);i++)this.call(m,stats.split[0],{aggro:by&&this.players.has(a.owner??a.id)?a.owner??a.id:null,...m.rift&&{rift:true,small:true}});
     if(m.rift&&!m.small&&this.rift)this.rift.kills++;
     if(!called)this.respawn.set(idx,this.time+(stats.respawn??30000)/(m.kind==='boss'?1:1+rules.crowdSpawn*Math.max(0,this.players.size-1)));
     if(!called&&alone(spawns[idx]||[]))(this.fallen[place]??={})[idx]=this.respawn.get(idx);
     const involved=[...this.players.values()].filter(p=>credit.has(p.id));
     for(const p of involved){
-      const share = Math.max(1, Math.floor((stats.xp||0)*(m.rift?.6:1)*(m.kind==='boss'?1:(1+rules.partyBonus*(involved.length-1))/Math.max(1,involved.length))));
+      const share = Math.max(1, Math.floor((stats.xp||0)*(m.rift?.6:m.risen||m.caller?.3:1)*(m.kind==='boss'?1:(1+rules.partyBonus*(involved.length-1))/Math.max(1,involved.length))));
       const reign=this.castle?.owners?.includes(p.id);
       p.xp+=reign?Math.floor(share*1.25):share;
       p.kills++;p.lawful=Math.min(32767,(p.lawful||0)+(m.kind==='boss'?30:1));
@@ -1760,64 +1789,138 @@ export class World {
 
   called(m){ return m.id[0]==='x'; }
   // Brings a monster into the world that has no den of its own.
-  call(at,kind,extra={},far=1){
+  call(at,kind,extra={},far=1,here=null){
     const taken=this.actors();
     const spots=[];
     for(let y=-far-1;y<=far+1;y++)for(let x=-far-1;x<=far+1;x++){
       const t=near(at,[x,y]);
       if(Math.max(Math.abs(x),Math.abs(y))>=far&&tile(t)==='.'&&visible(at,t)&&taken.every(a=>dist(a,t)>0))spots.push(t);
     }
-    const spot=choice(spots,this.random);
+    const spot=here?point(here):choice(spots,this.random);
     if(!spot)return;
     const s=monsters[kind],id='x'+ ++this.serial,hp=Math.round(s.hp*(extra.power||1));
     const m={id,kind,name:s.name,...spot,hp,maxHp:hp,mp:s.mp??0,dx:-1,dy:0,next:this.time+700,slowUntil:0,home:point(at),rest:0,...extra};
     this.monsters.set(id,m);this.credits.set(id,new Set());
-    this.event('rise',m);
+    this.event('rise',m,m,0,extra.from?{from:extra.from}:{});
     return m;
   }
 
   // Ground that is about to be struck. Everyone can see it and step out.
-  zone(m,at,{r=1,range,delay,damage,look,struck}){
-    this.zones.push({id:++this.serial,...point(at),r:range??r,from:this.time,at:this.time+delay,damage,look,struck,owner:m.id,by:{id:m.id,kind:m.kind,...point(m)}});
+  // r is the size of the mark. The range of a skill, how far it can be cast, is something else.
+  zone(m,at,{r=1,delay,damage,look,struck,poison,mana,leech,leave,blunt,shape}){
+    this.zones.push({id:++this.serial,...point(at),r,from:this.time,at:this.time+delay,damage,look,struck,owner:m.id,by:{id:m.id,kind:m.kind,zone:true,...point(m)},
+      with:{poison,mana,leech,leave,blunt,dash:shape==='dash'}});
+  }
+  // Fire, webs and spores that stay on the ground for a while and hurt whoever stands in them.
+  scorch(m,at,{r=0,last,damage,look}){
+    this.hazards.push({...point(at),r,look,damage,from:this.time,until:this.time+last,next:this.time+700,by:{id:m.id,kind:m.kind,zone:true,...point(m)}});
+    if(this.hazards.length>24)this.hazards.shift();
+  }
+  smoulder(){
+    if(!this.hazards.length)return;
+    this.hazards=this.hazards.filter(h=>h.until>this.time);
+    const burnt=new Set();
+    for(const h of this.hazards)if(h.next<=this.time){
+      h.next+=1000;
+      for(const t of [...this.players.values(),...this.pets.values()])
+        if(!safe(t)&&inside(h,t)&&!burnt.has(t.id)&&!(t.scorched>this.time-900)){burnt.add(t.id);t.scorched=this.time;this.hurt(h.by,t,h.damage,true)}
+    }
+  }
+  wake(){
+    if(!this.rising.length)return;
+    const due=this.rising.filter(r=>r.at<=this.time);
+    if(!due.length)return;
+    this.rising=this.rising.filter(r=>r.at>this.time);
+    for(const r of due){
+      const spot=this.actors().some(a=>dist(a,r)===0)?null:r;
+      this.call(r,r.kind,{power:r.power,risen:true,aggro:r.aggro,from:r.from},1,spot);
+    }
   }
   strikeZones(){
     const due=this.zones.filter(z=>z.at<=this.time);
     if(!due.length)return;
     this.zones=this.zones.filter(z=>z.at>this.time);
     for(const z of due){
+      // Rooted or frozen in time, it never leaps, and nothing happens on its way.
+      if(z.with?.dash&&this.stuck(this.monsters.get(z.owner)))continue;
       this.event('burst',z.by,z,0,{look:z.look,area:z.r});
       for(const t of [...this.players.values(),...this.pets.values()])
         if(!safe(t)&&inside(z,t)&&visible(z,t)&&!z.struck?.has(t.id)){
           // The marks of one skill overlap. Together they strike a body once.
-          z.struck?.add(t.id);this.hurt(z.by,t,z.damage,true);
+          z.struck?.add(t.id);
+          const w=z.with||{},owner=this.monsters.get(z.owner);
+          if(w.mana&&t.kind==='mage'&&!(t.wardUntil>this.time))t.mp=Math.max(0,t.mp-w.mana);
+          if(w.poison&&t.kind==='mage'&&!(t.wardUntil>this.time))this.poison(t);
+          this.hurt(z.by,t,z.damage,!w.blunt);
+          if(w.leech&&owner)this.feed(owner,z.damage*w.leech);
         }
+      if(z.with?.leave&&tile(z)==='.')this.scorch(z.by,z,z.with.leave);
     }
+  }
+  feed(m,amount){
+    const gain=Math.min(Math.round(amount),m.maxHp-m.hp);
+    if(gain>0){m.hp+=gain;this.event('feed',m,m,gain)}
+  }
+  // The tiles from a monster through its target, as far as the way is open.
+  lane(m,target,n){
+    const far=Math.max(1,dist(m,target)),list=[];
+    for(let i=1;i<=n;i++){
+      const t={x:m.x+Math.round((target.x-m.x)*i/far),y:m.y+Math.round((target.y-m.y)*i/far)};
+      if(!cell(t)||safe(t)||!visible(m,t))break;
+      list.push(t);
+    }
+    return list;
+  }
+  stuck(m){ return !!m&&(m.rootUntil>this.time||m.kind!=='boss'&&m.frozenUntil>this.time||!!m.slam); }
+  // It lands at the end of the marked lane, or on the last free tile before it.
+  land(m){
+    const {path,at}=m.leap;delete m.leap;
+    if(this.time-at>300||this.stuck(m))return;
+    const taken=this.actors().filter(a=>a!==m),spot=path.filter(t=>tile(t)==='.'&&!taken.some(a=>dist(a,t)===0)).pop();
+    if(!spot)return;
+    m.dx=Math.sign(spot.x-m.x)||m.dx;m.dy=Math.sign(spot.y-m.y);
+    Object.assign(m,spot,{leapt:this.time,pace:0});
   }
   // Skills with a warning. Returns true when one has started.
   art(m,s,target){
     if(s.call&&m.hp<=m.maxHp*s.call.at&&!m.calledUp){
       m.calledUp=true;this.event('roar',m);
-      for(let i=0;i<s.call.n;i++)this.call(m,s.call.kind,{aggro:target.id},2);
+      for(let i=0;i<s.call.n;i++)this.call(m,s.call.kind,{aggro:target.id,caller:m.id},2);
     }
+    const great=m.elite||m.kind==='boss';
+    // A crowd takes turns: never more than two marks of common monsters around one target.
+    if(!great&&s.arts&&new Set(this.zones.filter(z=>z.common&&dist(z,target)<=6).map(z=>z.owner)).size>=2)return false;
     for(const [i,a] of (s.arts||[]).entries()){
-      const ready=(m.artAt||=[])[i]??=this.time+(i?a.cd*.5:600);
+      const ready=(m.artAt||=[])[i]??=this.time+(great||!s.damage?i?a.cd*.5:600:a.cd*(.15+.4*this.random()));
       if(ready>this.time||dist(m,target)>a.range||!visible(m,target))continue;
       m.artAt[i]=this.time+a.cd;
       m.dx=Math.sign(target.x-m.x)||m.dx;m.dy=Math.sign(target.y-m.y);
-      const ok=t=>cell(t)&&!safe(t),struck=new Set();
-      if(a.shape==='self')this.zone(m,m,a);
+      const ok=t=>cell(t)&&!safe(t),struck=new Set(),before=this.zones.length;
+      if(a.shape==='raise'){
+        const up=this.graves.filter(g=>dist(g,m)<=a.range&&this.time-g.at<30000).slice(-a.n);
+        if(!up.length){m.artAt[i]=this.time+1500;continue}
+        this.graves=this.graves.filter(g=>!up.includes(g));
+        for(const g of up)this.call(g,g.kind,{power:.5,risen:true,aggro:target.id});
+      }else if(a.shape==='dash'||a.shape==='lane'){
+        const path=this.lane(m,target,a.n);
+        if(!path.length){m.artAt[i]=this.time+1000;continue}
+        for(const t of path)this.zone(m,t,{...a,r:a.r??0,struck});
+        if(a.shape==='dash')m.leap={path,at:this.time+a.delay};
+      }else if(a.shape==='self')this.zone(m,m,a);
       else if(a.shape==='target')this.zone(m,target,a);
       else if(a.shape==='line')for(let n=1;n<=a.n;n++){
         const t={x:m.x+Math.round((target.x-m.x)*n*2/Math.max(1,dist(m,target))),y:m.y+Math.round((target.y-m.y)*n*2/Math.max(1,dist(m,target)))};
-        if(!ok(t))break;
+        if(!ok(t)||!visible(m,t))break;
         this.zone(m,t,{...a,struck,delay:a.delay+n*130});
       }else for(let n=0;n<a.n;n++){
         const t=n?near(target,[Math.floor(this.random()*9)-4,Math.floor(this.random()*9)-4]):target;
         if(ok(t))this.zone(m,t,{...a,struck,delay:a.delay+n*160});
       }
-      this.event('omen',m,target,0,{look:a.look});
-      m.casting=null;m.artUntil=this.time+a.delay;
-      m.next=this.time+(a.shape==='self'?a.delay+250:700);
+      if(!great)for(const z of this.zones.slice(before))z.common=true;
+      this.event('omen',m,target,0,{look:a.look,name:a.name});
+      m.casting=null;m.artName=a.name;m.artUntil=this.time+(a.delay||900);
+      // After a leap it needs a moment. That is the time to strike back.
+      m.next=this.time+(a.shape==='dash'?a.delay+800:a.shape==='self'?a.delay+350:700);
       return true;
     }
     return false;
@@ -1944,8 +2047,7 @@ export class World {
       if(auto&&d.expires-this.time>DROP_LIFE-(d.rare?2200:900)) return true;
       if(d.item==='gold') p.gold+=d.count;
       else{
-        if(p.weight+(items[d.item]?.weight||0)*d.count>carry||
-          (!p.items[d.item]&&Object.keys(p.items).length>=32)){
+        if(p.weight+(items[d.item]?.weight||0)*d.count>carryOf(data,p)){
           full=true; return true;
         }
         p.items[d.item]=(p.items[d.item]??0)+d.count;
@@ -2057,7 +2159,7 @@ export class World {
     a.hp=Math.max(0,a.hp-final);
     if(m!==a)a.hurtAt=this.time;
     if(m!==a&&a.hp>0)this.stagger(a);
-    this.event('hurt',m,a,final,{arrow:m.kind==='archer',bolt:statsOf(m)?.bolt});
+    this.event('hurt',m,a,final,{arrow:m.kind==='archer'&&!m.zone,bolt:m.zone?undefined:statsOf(m)?.bolt});
     if(a.hp>0) return;
     if(a.kind==='pet') { this.event('fall',m,a,0,{breed:a.breed||'guard',look:breedOf(a).look}); this.dismiss(a); return; }
     // player death
@@ -2072,7 +2174,7 @@ export class World {
 
   // Marked ground under someone. They need a moment to notice it.
   threat(g){
-    return this.zones.some(z=>inside(z,g)&&(g.late||this.time-z.from>=250))||
+    return this.zones.some(z=>inside(z,g)&&(g.late||this.time-z.from>=250))||this.hazards.some(h=>inside(h,g))||
       [...this.monsters.values()].some(m=>m.slam&&dist(m,g)<=3&&(g.late||m.slam-this.time<=1550));
   }
   refuge(g){
@@ -2142,6 +2244,19 @@ export class World {
     return m.frostUntil>this.time?1/.55:1.5;
   }
 
+  mad(m){ const e=statsOf(m)?.enrage;return !!e&&m.hp<=m.maxHp*e.at; }
+  // One step away from someone who has come too close. Spirits drift three.
+  retreat(m,from,n){
+    let at=point(m),moved=false;
+    for(let i=0;i<n;i++){
+      const taken=this.actors(),to=dirs.map(d=>({d,t:near(at,d)})).filter(({d,t})=>legalStep(at.x,at.y,...d,wild)&&dist(t,from)>dist(at,from)&&taken.every(a=>dist(a,t)>0)&&!outskirts(t))
+        .sort((a,b)=>Math.hypot(b.t.x-from.x,b.t.y-from.y)-Math.hypot(a.t.x-from.x,a.t.y-from.y))[0];
+      if(!to)break;
+      at=to.t;moved=true;
+    }
+    return moved&&at;
+  }
+
   // Nobody around: stroll to a spot in plain sight, stand a while, pick another.
   // Straight lines only, so three dozen of them cost next to nothing.
   roam(m,s,home,speed){
@@ -2183,6 +2298,7 @@ export class World {
       m.next=this.time+600;
       return;
     }
+    if(m.leap){if(m.leap.at<=this.time)this.land(m);else return}
     if(m.next>this.time) return;
     // Far from everyone nothing happens that anybody could see.
     if(!m.aggro&&!m.post&&m.hp===m.maxHp&&![...this.players.values()].some(p=>dist(p,m)<=28)){m.next=this.time+900+this.random()*200;return}
@@ -2193,9 +2309,11 @@ export class World {
       m.casting=null;
       if(t&&dist(m,t)<= (m.castingRange||range)+ (m.kind==='boss'?1:0) && visible(m,t)){
         if(s.poison&&t.kind==='mage'&&this.random()<s.poison)this.poison(t);
-        this.hurt(m,t,s.damage,!!s.bolt);
+        if(s.sap&&t.kind==='mage')t.mp=Math.max(0,t.mp-s.sap);
+        this.hurt(m,t,s.damage*(m.pounce?1.6:1),!!s.bolt);m.pounce=false;
+        if(s.ember&&this.random()<s.ember.chance&&tile(t)==='.')this.scorch(m,t,s.ember);
       }else if(t&&s.poison)m.next=this.time;
-      m.next=this.time+(s.cd||1200)-(range===5?450:500);
+      m.next=this.time+(s.cd||1200)*(this.mad(m)?s.enrage.cd:1)-(range===5?450:500);
       return;
     }
     m.next=this.time+250;
@@ -2205,17 +2323,19 @@ export class World {
     // The heavy ones of a squad draw the enemy to themselves.
     const draw=a=>dist(m,a)-(a.kind==='pet'&&breedOf(a).taunt||0);
     const target=targets.sort((a,b)=>draw(a)-draw(b))[0]??actors.find(a=>a.id===m.aggro&&dist(m,a)<=leash);
-    const speed=(s.step||500)*this.slowFactor(m);
+    const speed=(s.step||500)*this.slowFactor(m)*(this.mad(m)?s.enrage.step:1);
     // The leash is tied to the place where it noticed someone, wherever it had strolled to.
     if(!target||m.post&&dist(m,m.post)>leash) {
       m.aggro=null;
       if((m.kind==='boss'||m.elite)&&m.hp<m.maxHp&&this.time-(m.foughtAt||0)>=rules.resetAfter){
         for(const p of this.players.values())if(p.combo?.target===m.id)delete p.combo;
-        m.hp=m.maxHp=s.hp;delete m.phase;this.credits.set(m.id,new Set());
+        m.hp=m.maxHp=s.hp;delete m.phase;delete m.shell;delete m.calledUp;this.credits.set(m.id,new Set());
       }
       if(m.hidden)return;
       if(m.post&&dist(m,m.post)>1&&this.move(m,this.route(m,m.post,true),speed))return;
-      m.post=null;delete m.calledUp;
+      m.post=null;delete m.howled;
+      // Whoever it had called goes with it. It calls again only after a full rest.
+      if(m.calledUp){for(const [id,o] of this.monsters)if(o.caller===m.id){this.monsters.delete(id);this.credits.delete(id)}}
       if(s.lurk){
         if(dist(m,home)>1&&this.move(m,this.route(m,home,true),speed))return;
         if(m.hp===m.maxHp||this.time-(m.foughtAt||0)>rules.resetAfter){m.hp=m.maxHp;m.hidden=true}
@@ -2237,6 +2357,15 @@ export class World {
         return this.event('shield',m,friend);
       }
     }
+    if(s.keep&&dist(m,target)<=s.keep.near&&!(m.keptAt>this.time)&&!(m.rootUntil>this.time)){
+      m.keptAt=this.time+s.keep.cd;
+      const to=this.retreat(m,target,s.keep.steps);
+      if(to){
+        if(s.keep.steps<2)return this.move(m,to,speed);
+        Object.assign(m,to,{leapt:this.time,pace:0,next:this.time+500});
+        return this.event('drift',m);
+      }
+    }
     if((s.arts||s.call)&&this.art(m,s,target))return;
     if(dist(m,target)>range||!visible(m,target)){
       this.move(m,this.route(m,target),speed);
@@ -2255,7 +2384,8 @@ export class World {
       this.poison(target);
     }
     this.hurt(m,target,s.damage*(m.pounce?1.6:1));m.pounce=false;
-    m.next=this.time+(s.cd||1200);
+    if(s.leech)this.feed(m,s.damage*s.leech);
+    m.next=this.time+(s.cd||1200)*(this.mad(m)?s.enrage.cd:1);
   }
 
   poison(p){ p.poisonUntil=this.time+8000;p.poisonTick=this.time+2000;p.poisonHit=landOf(p.x,p.y)==='swamp'?rules.water:2; }
@@ -2285,7 +2415,7 @@ export class World {
       if(boss&&this.monsters.has('m'+i))this.tell('黑鐵領主已經甦醒');
     }
     for(const p of this.players.values()){
-      if(this.time%5000===0&&(p.weight<laden||safe(p))){
+      if(this.time%5000===0&&(p.weight<ladenAt(data,p)||safe(p))){
         const cold=landOf(p.x,p.y)==='frost'&&stormy(this.time)&&!safe(p)&&!wears(p,'warm'),warm=this.warm(p);
         const gain=cold&&!warm?0:(5+stat(p,'regen')+(p.blueUntil>=this.time?5:0)+Math.floor(p.level/5))*(warm?2:1);
         p.mp=Math.min(p.maxMp,p.mp+gain);
@@ -2319,6 +2449,8 @@ export class World {
     if(this.time%STORM===80000)for(const p of this.players.values())if(landOf(p.x,p.y)==='frost')this.msg(p,'暴風雪來了，靠近篝火才能回魔');
     this.strikeZones();
     this.burn();
+    this.smoulder();
+    this.wake();
     this.tend();
     for(const g of [...this.pets.values()]) this.guard(g);
     for(const m of [...this.monsters.values()]) if(this.monsters.has(m.id)) this.enemy(m);
@@ -2373,6 +2505,8 @@ export class World {
         delete m.frozenUntil;delete m.immuneUntil;
       }
       if(!w.schools.length)delete m.frostUntil;
+      // The marks on the ground are not saved, so no leap may follow from them.
+      delete m.leap;delete m.artUntil;delete m.artName;
       const idx=Number(String(id).slice(1));
       const def=spawns[idx];
       if(!def || !monsters[m.kind]){ w.monsters.delete(id); continue; }

@@ -43,6 +43,7 @@ export function company({me,pets,data,el,btn,icon,act}){
  el('span','可同時召喚 '+me.slots+' 種'+(next?'，魅力 '+next+' 再加一種':'，已達上限'),head);
  el('small','每升 3 級魅力 +1，部分裝備也會加魅力'+(bonus?'。裝備魅力 +'+bonus+'：召喚怪物生命與傷害 +'+Math.round(bonus*data.rules.charm*100)+'%':'')+'。',head);
  const call=el('div','');call.className='orders';
+ el('small','綠圈和 ◆ 是你的召喚怪物，紅圈是敵人。',head);
  const b=btn(missing.length?'召喚 '+missing.length+' 隻 · '+cost(data,missing)+' MP':'隊伍已到齊',()=>act.call(),call);
  b.disabled=!missing.length;b.classList.add('main');
  for(const [m,label] of Object.entries(orders)){

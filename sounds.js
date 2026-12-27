@@ -360,12 +360,22 @@ export function cues(event) {
     case 'burst':
       if (look === 'quake') return [cue('land.boom', 1, 0, [0.9, 1])];
       if (look === 'root') return [cue('land.root', 0.95, 0, [0.92, 1.05]), cue('land.boom', 0.35, 0, [1.2, 1.3])];
-      if (look === 'spore') return [cue('land.spore', 0.9, 0, [0.92, 1.05])];
+      if (look === 'spore' || look === 'web' || look === 'goo') return [cue('land.spore', look === 'goo' ? 0.5 : 0.9, 0, look === 'spore' ? [0.92, 1.05] : [1.2, 1.32])];
+      if (look === 'blade' || look === 'blood') return [cue('land.block', 0.55, 0, [1.25, 1.4])];
+      if (look === 'fire') return [cue('land.boom', 0.42, 0, [1.35, 1.5])];
+      if (look === 'soul') return [cue('land.whisper', 0.6, 0, [0.86, 0.96])];
+      if (look === 'water') return [cue('land.splash', 0.95, 0, [0.88, 1])];
       return [cue('land.frostburst', look === 'shard' ? 0.7 : 0.95, 0, look === 'icefall' ? [0.86, 0.94] : [0.98, 1.1])];
     case 'ambush':
       return [cue('land.ambush', 0.9, 0, [0.96, 1.04]), cue('land.splash', 0.8, 0, [0.9, 1.05]), cue('land.growl', 0.7, 70, [0.86, 0.94])];
     case 'shield':
       return [cue('land.shield', 0.7, 0, [0.97, 1.05])];
+    case 'crack':
+      return [cue('land.block', 0.85, 0, [0.72, 0.8])];
+    case 'howl':
+      return [cue('land.growl', 0.7, 0, [1.35, 1.5])];
+    case 'drift':
+      return [cue('land.whisper', 0.35, 0, [1.2, 1.35])];
     case 'block':
       return [cue('land.block', 0.7, 0, [0.95, 1.08])];
     case 'roar':

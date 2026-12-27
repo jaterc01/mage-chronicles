@@ -424,3 +424,5 @@ label{display:none}.gold{padding:8px 0;margin-top:9px}
 
 #content .warn{color:#ffc46b;margin:0 0 8px}
 .ports.lands{grid-template-columns:repeat(auto-fit,minmax(122px,1fr))}
+#hud #enemy.friend{color:#a8ffce;border-color:#3f9c6c}
+#content button.wide{display:block;width:100%;margin:8px 0 2px}

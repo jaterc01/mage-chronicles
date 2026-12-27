@@ -42,14 +42,14 @@ export function createAtlas(data){
       c.drawImage(ground(),w/2-mx,h/2-my);
       const put=(a,draw)=>{const [x,y]=at(a.x,a.y),u=x-mx+w/2,v=y-my+h/2;if(u>-9&&v>-9&&u<w+9&&v<h+9)draw(u,v)};
       for(const s of data.stones)put(s,(x,y)=>stone(c,x,y,5,me.stones?.includes(s.id)));
-      for(const a of state.monsters)if(!a.hidden)put(a,(x,y)=>dot(c,x,y,a.kind==='boss'||a.elite?7:2,a.kind==='boss'||a.elite?'#ff3833':'#ffb475'));
-      for(const a of npcs)put(a,(x,y)=>dot(c,x,y,5,'#ff4636'));
+      for(const a of state.monsters)if(!a.hidden)put(a,(x,y)=>dot(c,x,y,a.kind==='boss'||a.elite?7:2.4,a.kind==='boss'||a.elite?'#ff3833':'#ff6a55'));
+      for(const a of npcs)put(a,(x,y)=>dot(c,x,y,4,'#ffd76a'));
       if(state.rift){
         // An open tear outside the picture still shows at the rim.
         const [x,y]=at(state.rift.x,state.rift.y),u=Math.max(9,Math.min(w-9,x-mx+w/2)),v=Math.max(9,Math.min(h-9,y-my+h/2));
         dot(c,u,v,6,'#c48bff','#2a0b4e');
       }
-      for(const a of state.pets)if(a.owner===me.id)put(a,(x,y)=>dot(c,x,y,3,'#7ff0c0'));
+      for(const a of state.pets)if(a.owner===me.id)put(a,(x,y)=>dot(c,x,y,3.4,'#5dffa0','#04140c'));
       for(const a of state.players)put(a,(x,y)=>dot(c,x,y,5,a.id===me.id?'#ffffcb':'#6ee2f1'));
     },
     // The whole world with names, bosses, stones and rifts.

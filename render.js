@@ -8,7 +8,7 @@ import {createLand,landscape} from './land.js';
 import {drawScenery} from './scenery.js';
 import {createLight,createWeather,daylight} from './light.js';
 import {createOmens,flame} from './omens.js';
-import {floor,wall,gate,torch,throneFloor,throneWall} from './castle-art.js';
+import {floor,inlay,wall,gate,torch,throneFloor,throneWall} from './castle-art.js';
 const tau=Math.PI*2;
 const iso=(x,y)=>({x:48*(x-y),y:24*(x+y)});
 const seed=(x,y)=>((x*1376312589 ^ y*12335253)>>>0);
@@ -131,7 +131,22 @@ function veil(c,ms){
   oval(c,0,-38,34,48,null,'#8dffe0',2);oval(c,Math.sin(ms*.002)*8,-38,24,46,null,'#8dffe066',1.2);
   c.restore();
 }
-function mark(c,a,self,locked,t){
+// Whose side someone is on: a ring under the feet, in the same colours as name and health.
+export const SIDE={pet:'#5dffa0',mate:'#6ecbff',foe:'#ff4d3f'};
+export const sideOf=(a,me)=>a.kind==='npc'||a.id===me?.id?null:a.kind==='mage'?'mate':a.owner?a.owner===me?.id?'pet':'mate':'foe';
+function footing(c,a,side,hot,ms){
+  const r=Math.max(22,(bodies[a.look||a.kind]?.[0]||24)*.86)*(a.elite?1.15:1),col=SIDE[side];
+  if(side==='foe'){
+    // One that has lost its temper glows. One with a shell still on it has a second, grey ring.
+    if(a.mad)oval(c,0,0,r+7,(r+7)*.48,'#ff2a1830','#ff7a48',2+Math.sin(ms*.012));
+    if(a.shell>0)oval(c,0,0,r+4,(r+4)*.48,null,'#d9d2c4c0',2);
+    oval(c,0,0,r,r*.48,col+(hot?'30':'18'),col+(hot?'e0':'98'),hot?2:1.5);return;
+  }
+  glow(c,0,-34,r*2,[col+'3a',col+'00']);
+  oval(c,0,0,r+3,(r+3)*.48,null,'#04140ccc',4);
+  oval(c,0,0,r+3,(r+3)*.48,col+'3c',col,2.4);
+}
+function mark(c,a,self,locked,t,side){
   // Keep the health bar clear of tall headwear.
   const tall=a.kind==='mage'?4+({hat:18,crown:9}[a.gear?.hat]||0):0;
   const y=3-(bodies[a.look||a.kind]?.[1]||92)-tall;
@@ -139,16 +154,17 @@ function mark(c,a,self,locked,t){
   c.strokeStyle='#120f0b';c.lineWidth=3;
   function line(text,top,color){c.strokeText(text,0,top);c.fillStyle=color;c.fillText(text,0,top)}
   if(a.title)line('【'+a.title+'】',y-17,a.elite?'#ffad69':'#ffeaad');
-  line(a.name,y,locked?'#ffd36f':self?'#fffbe6':a.kind==='pet'?'#b5f0dc':'#fff5d5');
+  if(a.art)line(a.art+'！',y-(a.title?35:18),'#ff8a5c');
+  line(side==='pet'?'◆ '+a.name:a.name,y,locked?'#ffd36f':self?'#fffbe6':side==='pet'?'#8dffbe':side==='mate'?'#a9deff':side==='foe'?'#ffc4b8':'#fff5d5');
   if(a.kind==='npc')return;
-  if(locked||self||a.hp<a.maxHp||a.kind==='boss'){
+  if(locked||self||side==='pet'||a.hp<a.maxHp||a.kind==='boss'){
    c.fillStyle='#130e0a';c.fillRect(-28,y+3,56,5);
-   c.fillStyle=self?'#51c49c':'#cc4941';c.fillRect(-27,y+4,54*Math.max(0,a.hp/a.maxHp),3);
+   c.fillStyle=self?'#51c49c':SIDE[side]||'#cc4941';c.fillRect(-27,y+4,54*Math.max(0,a.hp/a.maxHp),3);
   }
 }
 export function createRenderer(canvas,map,npcs=[],dens=[],extra={}) {
   const c=canvas.getContext('2d',{alpha:false});
-  const floors=Array.from({length:32},(_,i)=>floor(i));
+  const floors=Array.from({length:32},(_,i)=>floor(i)),inlays=floors.map((_,i)=>inlay(i));
   const walls=Array.from({length:10},(_,i)=>wall(i));
   const land=createLand(map,extra), props=landscape(map,iso,extra).sort((a,b)=>a.y-b.y);
   const light2=createLight(),weather=createWeather(),omens=createOmens();
@@ -165,7 +181,8 @@ export function createRenderer(canvas,map,npcs=[],dens=[],extra={}) {
     if(plan!=='c')return;
     if(ch!=='#'){
       const shadow=directions.map(([dx,dy])=>!open(x+dx,y+dy));
-      tiles.push({...p,art:throneFloor(x,y)||floors[n%floors.length],shadow});
+      const special=throneFloor(x,y);
+      tiles.push({...p,art:special||floors[n%floors.length],laid:special||inlays[n%inlays.length],shadow});
       return;
     }
     if(!directions.some(([dx,dy])=>open(x+dx,y+dy)))return;
@@ -268,11 +285,11 @@ export function createRenderer(canvas,map,npcs=[],dens=[],extra={}) {
       const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);
       // Advance the gait only by the distance the feet actually travel.
       const stagger=ms>=e.hurtAt&&ms<e.hurtAt+100;
-      const snap=d>190;
+      const snap=d>190&&!(a.leapt>state.time-450);
       const movingSpeed=a.kind==='zombie'||a.kind==='boss'?.115:.195;
       // A monster takes exactly as long as the world gives it for a step, so it never walks in jerks.
       const stride=a.pace&&Math.hypot(48*(a.dx-a.dy),24*(a.dx+a.dy));
-      const speed=stride?Math.max(stride/a.pace*1.03,(d-stride)/310):Math.max(movingSpeed,d/310);
+      const speed=stride?Math.max(stride/a.pace*1.03,(d-stride)/310):Math.max(movingSpeed,d/(a.leapt>state.time-450?90:310));
       const move=local||snap||d<.1?1:stagger?0:Math.min(1,dt*speed/d);
       const dist=d*move;
       e.moving=!snap&&dist>.05;
@@ -308,7 +325,7 @@ export function createRenderer(canvas,map,npcs=[],dens=[],extra={}) {
           if(e)striker.swingAngle=Math.atan2(e.y-striker.y,e.x-striker.x);
         }
       }
-      if(event.type==='rise'){const e=tracked.get(event.source);if(e)e.rise=ms}
+      if(event.type==='rise'){const e=tracked.get(event.source);if(e)e.rise=ms;if(event.from)corpses.remove(event.from)}
       if(event.type==='kill'){
         const e=tracked.get(event.target);
         // The body falls when the blow lands, not when the world has decided it.
@@ -344,8 +361,8 @@ export function createRenderer(canvas,map,npcs=[],dens=[],extra={}) {
     land(c,-ox/k,-oy/k,w/k,h/k);
     for(const tile of tiles){
       if(!visible(tile))continue;
-      const {x,y,art,shadow}=tile;
-      c.drawImage(art,x-49,y-25);
+      const {x,y,shadow}=tile,art=land.photo?tile.laid:tile.art;
+      if(art)c.drawImage(art,x-49,y-25);
       for(let i=0;i<4;i++)if(shadow[i]){
         c.save();c.translate(x,y);c.scale(i===0||i===3?1:-1,i<=1?1:-1);
         path(c,[[0,24],[48,0],[21,-12],[-27,12]],'#04091459');
@@ -439,6 +456,8 @@ export function createRenderer(canvas,map,npcs=[],dens=[],extra={}) {
           c.beginPath();c.rect(-90,-190,180,200);c.clip();
           c.translate(0,(1-rising)*(1-rising)*70);c.globalAlpha=Math.min(1,.2+rising*1.6);
         }
+        const side=sideOf(a,me);
+        if(side)footing(c,a,side,a.aggro,ms);
         if(aim?.valid?.(a)){
           const on=a.id===aim.id;
           oval(c,0,0,on?34:27,on?17:13.5,aim.color+(on?'38':'14'),aim.color+(on?'':'90'),on?3:1.4);
@@ -512,7 +531,7 @@ export function createRenderer(canvas,map,npcs=[],dens=[],extra={}) {
     for(const e of hits){
       const size=Math.max(.86,k);
       c.save();c.translate(e.x*k+ox,e.y*k+oy-76*(k-size));c.scale(size,size);
-      mark(c,e.a,e.a.id===me?.id,e.a.id===targetId,ms);c.restore();
+      mark(c,e.a,e.a.id===me?.id,e.a.id===targetId,ms,sideOf(e.a,me));c.restore();
     }
   }
   return {draw,pick,project,dispose(){watcher?.disconnect();land.dispose()}};

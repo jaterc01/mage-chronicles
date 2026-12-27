@@ -22,6 +22,12 @@ export class Hunt{
  }
 }
 
+// The nearest of a list. Of two at the same distance the present target stays.
+export function nearestOf(me,list,now){
+ const far=m=>Math.max(Math.abs(m.x-me.x),Math.abs(m.y-me.y)),keep=m=>m.id===now?0:1;
+ return [...list].sort((a,b)=>far(a)-far(b)||keep(a)-keep(b)||Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
+}
+
 // Half the width and the height of bodies that are not shaped like a person.
 export const bodies={slime:[24,42],wolf:[36,60],hound:[36,60],alpha:[46,80],spider:[36,52],matron:[48,72],wraith:[26,104],golem:[36,130],rime:[36,130],drake:[52,104],boss:[46,128],
  gator:[62,58],sporeling:[34,86],sporelet:[24,54],marshwisp:[28,84],mite:[44,64],yeti:[54,132],witch:[32,118],treant:[58,168],rootking:[74,214],wyrm:[78,156],

@@ -105,13 +105,15 @@ export class Corpses{
     // Screen y is half of ground y.
     const rigKey=rigAlias[key]||key;
     const doll=new Ragdoll({kind:key,x,y:y*2,angle,from,by,seed,rig:art?.rig?.[rigKey],wall:this.wall});
-    const body={doll,kind:key,angle:angle??Math.PI/2,by,at:ms,last:ms,shape:seed%7,image:null,noise:0,dust:0};
+    const body={id,doll,kind:key,angle:angle??Math.PI/2,by,at:ms,last:ms,shape:seed%7,image:null,noise:0,dust:0};
     this.list.push(body);
     if(by==='ice')this.scatter('ice',x,y,8,ms,from);
     if(by==='fire')this.scatter('smoke',x,y,5,ms,from);
     if(KINDS[key].matter==='bone'&&by!=='ice')this.scatter('chip',x,y,by==='turn'?2:5,ms,from);
     return body;
   }
+  // It has got up again, so there is no body any more.
+  remove(id){this.list=this.list.filter(b=>b.id!==id)}
   // Small loose pieces that only fly and drop.
   scatter(type,x,y,n,ms,from){
     for(let i=0;i<n;i++){
