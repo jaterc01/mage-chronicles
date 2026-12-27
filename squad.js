@@ -27,4 +27,10 @@ export function absent(data,p,pets){
   const here=new Set(pets.filter(g=>g.owner===p.id).map(g=>g.breed||'guard'));
   return squadOf(data,p).filter(k=>!here.has(k));
 }
+// The twelve who swore. Each keepsake makes the next of them give way. Without it that one is far stronger.
+export const swornOf=m=>m.kind==='boss'?'boss':m.elite||'';
+export const keepsakeFor=(data,k)=>{const all=Object.keys(data.saga.list);return all[all.indexOf(k)-1]||''};
+export const lacks=(data,p,k)=>{const need=Object.hasOwn(data.saga.list,k)?keepsakeFor(data,k):'';return need&&!p.saga?.includes(need)?need:''};
+// The last ones stay unknown until the one before them has fallen.
+export const revealed=(data,p,k)=>!data.saga.list[k].hidden||p.saga.includes(k)||!lacks(data,p,k);
 export const cost=(data,list)=>list.reduce((n,k)=>n+data.breeds[k].mp,0);

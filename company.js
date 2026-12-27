@@ -41,9 +41,9 @@ export function company({me,pets,data,el,btn,icon,act}){
  const head=el('div','');head.className='muster';
  el('b','魅力 '+me.cha,head);
  el('span','可同時召喚 '+me.slots+' 種'+(next?'，魅力 '+next+' 再加一種':'，已達上限'),head);
- el('small','每升 3 級魅力 +1，部分裝備也會加魅力'+(bonus?'。裝備魅力 +'+bonus+'：召喚怪物生命與傷害 +'+Math.round(bonus*data.rules.charm*100)+'%':'')+'。',head);
+ el('small','每升 3 級魅力 +1，部分裝備也會加魅力'+(bonus?'。裝備魅力 +'+bonus+'：召喚怪物生命與傷害 +'+Math.round(bonus*data.rules.charm*100)+'%':'')+'。',head).className='more';
  const call=el('div','');call.className='orders';
- el('small','綠圈和 ◆ 是你的召喚怪物，紅圈是敵人。',head);
+ el('small','綠圈和 ◆ 是你的召喚怪物，紅圈是敵人。',head).className='more';
  const b=btn(missing.length?'召喚 '+missing.length+' 隻 · '+cost(data,missing)+' MP':'隊伍已到齊',()=>act.call(),call);
  b.disabled=!missing.length;b.classList.add('main');
  for(const [m,label] of Object.entries(orders)){
@@ -62,7 +62,7 @@ export function company({me,pets,data,el,btn,icon,act}){
   el('img','',line).src=icon('pet.'+k);
   const text=el('span','',line);
   el('b',s.name+'　'+s.role,text);
-  el('small',s.desc,text);
+  el('small',s.desc,text).className='more';text.dataset.tip=s.name+'\n'+s.desc;
   const why=!tamed(data,me,k)?'需要契約，由 '+carriers(data,'pact.'+k).join('、')+' 掉落'+(me.level<s.level?'（Lv.'+s.level+' 起）':''):
    me.level<s.level?'Lv.'+s.level+' 可以召喚':'';
   el('small',why||s.mp+' MP'+(g?'　生命 '+g.hp+' / '+g.maxHp+'　'+orders[g.mode]:''),text);

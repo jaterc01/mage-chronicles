@@ -35,6 +35,8 @@ export function soundBank() {
       if (!ac) {
         const Engine = window.AudioContext || window.webkitAudioContext
         if (!Engine) return false
+        // An iPhone in silent mode mutes a page's sound unless the page says it plays media.
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {}
         ac = new Engine()
         output = ac.createGain()
         const limiter = ac.createDynamicsCompressor()

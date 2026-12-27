@@ -1,3 +1,5 @@
+import {createTips} from './tips.js';
+import {sagaPanel} from './saga.js';
 import {createRenderer} from './render.js';
 import {createFX} from './juice.js';
 import {Motion} from './motion.js';
@@ -11,8 +13,8 @@ import {preloadMonsters} from './monster-atlas.js';
 import {portraitOf,preloadMage} from './mage-atlas.js';
 import {FAR,SAFE,castBlock,castHold,distance,hasty,sight} from './intent.js';
 import {Hunt,nearestOf} from './hunt.js';
-import {Bar,PAGES,knows,levelOf,spellbook} from './skillbar.js';
-import {absent,carryOf,ladenAt,spare} from './squad.js';
+import {Bar,PAGES,facts,knows,levelOf,spellbook} from './skillbar.js';
+import {absent,carryOf,ladenAt,lacks,spare,swornOf} from './squad.js';
 import {Strip,carriers,company,orders,squadKey} from './company.js';
 import {hue,kin} from './spells.js';
 import {createAtlas,pathway} from './atlas.js';
@@ -85,7 +87,7 @@ const mob=id=>state.monsters.find(a=>a.id===id&&!a.hidden);
 const ally=id=>state.players.find(a=>a.id===id)||state.pets.find(a=>a.id===id);
 const digits='1234567890-=',potionKeys={q:'red',r:'blue',f:'green'};
 let service=null,pending=null;
-const titles={attack:'敲杖 · 空白鍵',lock:'切換目標 · Tab',pick:'拾取 · E',minimap:'小地圖',atlas:'世界地圖 · N',music:'關閉背景音樂',save:'存檔與設定',sound:'靜音',mute:'開啟音效',bag:'背包 · B',pet:'召喚隊伍'};
+const titles={attack:'敲杖 · 空白鍵',lock:'切換目標 · Tab',pick:'拾取 · E',minimap:'小地圖',atlas:'世界地圖 · N',quest:'任務 · J',music:'關閉背景音樂',save:'存檔與設定',sound:'靜音',mute:'開啟音效',bag:'背包 · B',pet:'召喚隊伍'};
 let omenLessons=Number(storage.get('omen')||0);
 // A rare find (1) keeps its line against everyday news (0). A warning (2) goes over everything.
 let toastRank=0;
@@ -102,6 +104,18 @@ document.addEventListener('click',e=>{
   ghostUntil=0;e.stopImmediatePropagation();e.preventDefault();
  }
 },{capture:true});
+// Hold or rest on a spell, an item or a button to read about it.
+const tips=createTips({box:$('tip'),
+ find:t=>{const b=t.closest?.('[data-tip],[data-k],button[title]');return b&&b!==attack&&!b.closest('#stick')?b:null},
+ describe(b,title){
+  const k=b.dataset.k,s=data.skills[k],item=data.items[k];
+  if(b.dataset.tip)return b.dataset.tip.split('\n');
+  if(s)return [s.name,facts(s),s.book&&me&&!me.spells.includes(k)?'還沒學會。法術書由 '+carriers(data,'tome.'+k).join('、')+' 掉落':s.level>(me?.level||1)?'Lv.'+s.level:'',s.desc].filter(Boolean);
+  if(item)return [item.name,itemTitle(k).split(' · ').slice(1).join(' · '),item.desc].filter((t,i,a)=>t&&a.indexOf(t)===i);
+  return title?title.split(' · '):[];
+ }});
+// A finger that read a note lifts without pressing anything, in the windows too.
+document.addEventListener('pointerup',e=>{if(tips.ate(e.pointerId)){ghostUntil=performance.now()+700;ghostX=e.clientX;ghostY=e.clientY}},{capture:true});
 function bindTap(b,fn){
  let id=null,gen=0;
  b.onpointerdown=e=>{
@@ -112,7 +126,7 @@ function bindTap(b,fn){
  b.onpointerup=e=>{
   if(e.pointerType!=='touch'||e.pointerId!==id)return;
   id=null;ghostUntil=performance.now()+700;ghostX=e.clientX;ghostY=e.clientY;
-  if(gen!==tapGen||b.disabled)return;
+  if(gen!==tapGen||b.disabled||tips.ate(e.pointerId))return;
   const r=b.getBoundingClientRect();
   if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
    if(!muted)fx.unlock();
@@ -133,8 +147,12 @@ function slot(parent,k,fn,bind=''){
  b.firstChild.src=icon(k);if(fn)bindTap(b,fn);$(parent).append(b);
  return b;
 }
+// A game site may ask for silence. It never changes what the player chose.
+let hushed=false;
+const store='store' in document.documentElement.dataset,tellSite=what=>document.dispatchEvent(new CustomEvent('mage:'+what));
+document.addEventListener('mage:mute',e=>{hushed=!!e.detail;fx.mute(muted||hushed)});
 function audio(){
- fx.mute(muted);
+ fx.mute(muted||hushed);
  audioBtn.firstChild.src=icon(muted?'mute':'sound');
  audioBtn.title=muted?'開啟音效':'靜音';
  storage.set('muted',muted?'1':'0');
@@ -152,8 +170,10 @@ const musicBtn=slot('tools','music',()=>{tunes=!tunes;music();toast(tunes?'背�
 music();
 document.addEventListener('click',()=>{if(!muted)fx.unlock()},{capture:true});
 slot('tools','atlas',()=>panel('atlas'));
+// Only the world on this device keeps the story.
+const questBtn=slot('hud','quest',()=>panel('quest'));questBtn.id='quest';questBtn.classList.toggle('fresh',storage.get('oath')!=='1');questBtn.hidden=true;
 on('map',()=>panel('atlas'));
-slot('tools','book',()=>panel('skills')).title='魔法書與技能列 · M';
+slot('tools','book',()=>panel('skills')).title='法術筆記與技能列 · M';
 slot('tools','shop',()=>visit(npcs.find(n=>n.role==='shop'))).title='前往商店';
 slot('potions','red',()=>activate('red'),'Q');
 slot('potions','blue',()=>activate('blue'),'R');
@@ -167,13 +187,14 @@ compactTools.addEventListener('change',fitTools);
 // The bar has three pages for each layout. What is on them is the player's choice.
 let bar,quick=storage.get('quick')==='1';
 // Without the guiding text there is more world to see. It is the player's choice and is remembered.
-let quiet=storage.get('quiet')==='1';
+let quiet=storage.get('quiet')!=='0';
+const chosen=()=>storage.get('quiet')!==null;
 // What a click on a monster does. The staff, until the player picks a spell in the book.
 let strike=storage.get('strike');
 const striker=()=>data.skills[strike]&&['enemy','ground'].includes(data.skills[strike].aim)&&knows(me,data.skills[strike],strike)?strike:'attack';
 const setStrike=k=>{strike=k;storage.set('strike',k);toast('點怪物時使用「'+data.skills[k].name+'」');shortcuts()};
-const setQuiet=v=>{quiet=v;storage.set('quiet',v?'1':'0');$('hud').classList.toggle('quiet',v);$('journal').scrollTop=1e6;if(me)update()};
-$('hud').classList.toggle('quiet',quiet);
+const setQuiet=v=>{quiet=v;storage.set('quiet',v?'1':'0');$('hud').classList.toggle('quiet',v);document.body.classList.toggle('terse',v);$('journal').scrollTop=1e6;if(me)update()};
+$('hud').classList.toggle('quiet',quiet);document.body.classList.toggle('terse',quiet);
 function shortcuts(){
  const layout=mobile.matches?'touch':'wide';
  if(bar?.layout!==layout)bar=new Bar(data,layout,storage.get('bar.'+layout));
@@ -186,8 +207,8 @@ function shortcuts(){
   const b=slot('spells',k,()=>press(k,true),digits[i]);
   if(data.skills[k])b.dataset.aim=data.skills[k].aim;
   b.classList.toggle('strike',!!me&&k===striker());
-  // Right click, or a long press on Android, arranges the bar.
-  b.oncontextmenu=e=>{e.preventDefault();ui.held=k;panel('skills')};
+  // Right click arranges the bar. A long press tells what the spell does.
+  b.oncontextmenu=e=>{e.preventDefault();if(finger)return;ui.held=k;panel('skills')};
  });
  const turn=document.createElement('button');turn.id='turn';turn.title='切換技能列 · [ ]';
  turn.setAttribute('aria-label','切換技能列，目前第 '+(bar.page+1)+' 頁');
@@ -230,7 +251,7 @@ function updateJoin(){
  carry=cloud&&local&&!raw&&!fresh&&!!storage.get('code')&&!!storage.get('name');
  let existing=local&&!carry?'':storage.get('name');
  if(raw)try{existing=JSON.parse(raw).state.players[0][1].name}catch{}
- $('name').value=existing||'';
+ $('name').value=existing||(store?'Mage':'');
  $('name').readOnly=!!existing;
  $('fresh').hidden=!carry;
  txt('restore',!cloud?'使用備份碼':local?'使用存檔碼或備份碼':'使用存檔碼');
@@ -304,7 +325,7 @@ async function startSolo(restore){
   // She must not appear in someone else's body. A slow network waits four seconds at most.
   await Promise.race([preloadMage(view.state.players[0].gear),new Promise(r=>setTimeout(r,4000))]);
   view.saved=game.save();
-  solo=game;nextSave=performance.now()+5000;
+  solo=game;questBtn.hidden=false;nextSave=performance.now()+5000;
   applyState(view,'join',[]);
   // Leave the lobby ready for the next start in case the game stops.
   $('code').hidden=true;$('name').hidden=document.querySelector('label').hidden=false;$('name').required=true;
@@ -354,7 +375,7 @@ window.addEventListener('pagehide',()=>saveSolo());
 window.addEventListener('storage',e=>{if(solo&&live&&e.key==='mage.solo'){solo=null;stop('已在另一個分頁遊玩')}});
 function stop(t){
  live=false;clearTimeout(timer);outbox.reset();save=exit=false;resetInput();me=null;target=null;
- dialog.close();$('hud').hidden=true;$('lobby').hidden=false;
+ dialog.close();$('hud').hidden=true;$('lobby').hidden=false;tellSite('stop');
  $('enter').disabled=false;updateJoin();txt('notice',t);
 }
 function send(c){
@@ -431,9 +452,9 @@ function applyState(out,op,commands){
     if(!solo){storage.set('code',key);storage.set('name',me.name)}
     $('name').value=me.name;
     if($('hud').hidden){
-      $('hud').hidden=false;$('lobby').hidden=true;
+      $('hud').hidden=false;$('lobby').hidden=true;tellSite('play');
       log('歡迎來到海島村。點村民交易，往右下方出村練功。');
-      log('點怪物會自動走過去攻擊。按 M 打開魔法書，選點怪物時要用的招式。');
+      log('點怪物會自動走過去攻擊。按 M 打開法術筆記，選點怪物時要用的招式。');
       log('按 B 打開背包，選「裝備」換杖、穿防具。按 I 查看屬性。');
     }else toast('已重新連線');
   }
@@ -443,6 +464,14 @@ function applyState(out,op,commands){
    // The first few times someone stands on a marked place, words explain the red light.
    if(e.type==='omen'&&omenLessons<4&&distance(me,e)<=2){omenLessons++;storage.set('omen',omenLessons);toast('腳下亮起紅光，填滿前快離開！',2)}
    if(e.type==='ambush'&&e.target===me.id)toast('水裡有東西！',2);
+   if(e.type==='speak'&&distance(me,e)<=16){
+    speech(e);log(e.name+'：'+e.text);
+    const need=e.part==='meet'&&lacks(data,me,e.sworn);
+    if(need)toast('沒有「'+data.saga.list[need].relic+'」，牠的力量倍增',2);
+   }
+   if(e.type==='keepsake'&&e.target===me.id){
+    const text='獲得信物 · '+e.text+'，線索已記入任務';toast(text,1);log(text);ui.oath=e.sworn;questBtn.classList.add('fresh');
+   }
    if(e.type==='warning'&&distance(me,e)<=6)toast('領主蓄力！快離開紅色範圍',2);
    if(e.source===me.id&&['msg','capture','unlock'].includes(e.type)){
     if(!dialog.open)toast(e.text);log(e.text);
@@ -452,9 +481,9 @@ function applyState(out,op,commands){
     log(e.type==='kill'?'擊倒敵人，取得經驗值':(data.skills[e.type]?.name||'吸魔')+'　'+e.value);
    if(e.type==='hurt'&&e.target===me.id)log('受到 '+e.value+' 點傷害');
    const learned=e.type==='level'&&e.target===me.id&&Object.values(data.skills).find(s=>s.level===e.value&&!s.book);
-   if(learned){toast('Lv. '+e.value+'　學會「'+learned.name+'」，魔法書有說明',1);log('學會新法術「'+learned.name+'」。'+learned.desc)}
+   if(learned){toast('Lv. '+e.value+'　學會「'+learned.name+'」，法術筆記有說明',1);log('學會新法術「'+learned.name+'」。'+learned.desc)}
    else if(e.type==='level'&&e.target===me.id)toast('等級提升！ Lv. '+me.level+
-    (state.schools?.length&&[10,15,20,25,30].includes(me.level)?'　打開魔法書查看專精':''));
+    (state.schools?.length&&[10,15,20,25,30].includes(me.level)?'　打開法術筆記查看專精':''));
    lastEvent=Math.max(lastEvent,e.id);
   }
   fx.push(events,me.id);
@@ -651,7 +680,7 @@ const inVillage=()=>data.map[me.y]?.[me.x]==='s';
 function combatFeedback(before,events){
  if(!before){feedback=null;lesson=null;return}
  const practiced=practice(lesson,me,mob(target),events,state.time);
- if(practiced?.done&&!lesson?.done)log('完成練習 · '+(me.level===2?'拉開距離':'光箭追擊'));
+ if(practiced?.done&&!lesson?.done)log('完成練習 · '+(me.level===2?'拉開距離':'星矢追擊'));
  lesson=practiced;
  for(const e of events){
   if(e.source!==me.id||!['attack','fire','ice','light','turn','siphon','root','chain','miss'].includes(e.type))continue;
@@ -693,7 +722,7 @@ function update(before,events){
  txt('level',me.level);
  const percent=Math.min(100,Math.max(0,100*(me.xp-me.xpFloor)/Math.max(1,me.xpNext-me.xpFloor)));
  txt('weight','AC '+me.ac+'　負重 '+load()+'%');
- txt('virtue','飽食 '+Math.floor(me.food)+'%　正義 '+me.lawful);
+ txt('virtue','飽食 '+Math.floor(me.food)+'%　聲望 '+me.lawful);
  txt('expLabel','Exp '+percent.toFixed(4)+'%');
  $('xp').style.width=percent+'%';
  const safe=inVillage();
@@ -720,7 +749,7 @@ function update(before,events){
   const chasing=hunt.id===target?blocked(hunt.skill,focus,t)===FAR?'追擊中':'攻擊中':'';
   const detail=[hit||chasing,combatLabel(data,me,focus,state)].filter(Boolean).join(' · ');
   const note=mob(target)&&!quiet?(data.elites[focus.elite]||data.monsters[focus.kind])?.note:'';
-  txt('enemy',(mob(target)?'':'我方　')+focus.name+'　'+focus.hp+' / '+focus.maxHp+(detail&&!quiet?'\n'+detail:'')+(note?'\n'+note:''));
+  txt('enemy',(mob(target)?'':'我方　')+focus.name+(solo&&mob(target)&&lacks(data,me,swornOf(focus))?' · 力量倍增':'')+'　'+focus.hp+' / '+focus.maxHp+(detail&&!quiet?'\n'+detail:'')+(note?'\n'+note:''));
  }
  $('level').dataset.school=me.level>=30&&me.core&&state.schools?.includes(me.school)?me.school:'';
  if(dialog.open&&mode==='skills'&&bookKey!==bookState())showSkills();
@@ -752,6 +781,8 @@ function update(before,events){
    ([2,3].includes(me.level)&&storage.get('skipLesson.'+me.id)==='1');
  const reward=feedback&&!feedback.target&&feedback.until>t?feedback.text:'';
  const next=fieldHint(data,me,mob(target),state,lesson,skipLesson);
+ // A new player keeps one line that says where to go.
+ $('hud').classList.toggle('novice',!chosen()&&me.level<3);
  txt('hint',aim?'':pending?'前往'+pending.title:reward||next);
  $('hint').classList.toggle('reward',!!reward);
  remind();
@@ -845,7 +876,7 @@ function trade(){
   for(const m of go){
    const b=btn(m.name,()=>{send({type:'travel',to:m.id});dialog.close()},lands),hard=m.level&&me.level<m.level[0];
    el('small',m.level?'Lv. '+m.level.join('–')+(hard?'　還很危險':''):'免費',b);
-   el('small',m.note,b);
+   el('small',m.note,b).className='more';b.dataset.tip=m.name+'\n'+m.note;
    b.classList.toggle('hard',!!hard);
    b.disabled=!solo||m.id!=='home'&&me.gold<data.rules.stone;
   }
@@ -931,7 +962,7 @@ function forge(){
    const b=btn('',()=>{scrollKey=k;if(mode==='shop')trade();else bag()},tray);
    b.classList.toggle('chosen',k===scrollKey);
    el('img','',b).src=icon(k);
-   el('small',['武卷','防卷','祝福武卷','祝福防卷'][i]+' ×'+(me.items[k]||0),b);
+   el('small',['武器卷','防具卷','星輝武器卷','星輝防具卷'][i]+' ×'+(me.items[k]||0),b);
  }
  const weapon=/weapon/i.test(scrollKey);
  el('small',(weapon?'武器安定 +6':'防具安定 +4')+'　選一件已穿戴裝備。卷軸可打怪取得。');
@@ -987,7 +1018,7 @@ function conquest(){
   const b=data.elites[e]||data.monsters[k],own=Object.keys(data.hoard[e||k]).filter(i=>data.items[i]);
   itemRow(own[0],b.name+'　('+x+', '+y+')　HP '+b.hp,own.map(i=>data.items[i].name).join('、'));
  }
- el('p','首領免疫即死。紅色區域亮起後請在 1.8 秒內離開，重擊是法術傷害，只有魔防擋得住。擊倒領主，全體在線參戰者佔城 5 分鐘，各得 250 金、800 經驗與 1 城印。佔領時城主打怪經驗 +25%。');
+ el('p','首領免疫即死。紅色區域亮起後請在 1.8 秒內離開，重擊是法術傷害，只有魔防擋得住。擊倒領主，全體在線參戰者佔城 5 分鐘，各得 250 金、800 經驗與 1 城印。佔領時城主打怪經驗 +25%。').className='more';
  el('h4','城印兌換　每件 '+data.siege.exchange+' 枚');
  for(const k of data.groups.royal){
    const item=data.items[k];
@@ -1105,13 +1136,24 @@ function showSquad(){
  }});
  content.scrollTop=at;
 }
+function showQuest(){
+ const at=content.scrollTop;content.replaceChildren();
+ sagaPanel({me,data,ui,el,btn,icon,root:content,refresh:showQuest});if(at)content.scrollTop=at;
+}
+// What a leader says stands on the screen like a line in a film.
+let speechTimer=0;
+function speech(e){
+ const box=$('speech');box.firstChild.textContent=e.name;box.lastChild.textContent=e.text;box.hidden=false;
+ clearTimeout(speechTimer);speechTimer=setTimeout(()=>{box.hidden=true},e.part==='fall'?6500:4500);
+}
 function panel(which,firstTab='items'){
  resetInput();mode=which;content.scrollTop=0;content.replaceChildren();
- txt('heading',({shop:service?.title,stats:'法師屬性',bag:'隨身背包',pet:'召喚隊伍',save:'角色存檔與設定',academy:'元素專精',atlas:'世界地圖',skills:'魔法書與技能列'})[which]);
+ txt('heading',({shop:service?.title,stats:'法師屬性',bag:'隨身背包',pet:'召喚隊伍',save:'角色存檔與設定',academy:'元素專精',atlas:'世界地圖',quest:data.saga.title,skills:'法術筆記與技能列'})[which]);
  $('window').dataset.mode=which;
  if(which==='skills')showSkills();
  if(which==='academy')showAcademy(me.school||'ice');
  if(which==='shop')trade();
+ if(which==='quest'){questBtn.classList.remove('fresh');storage.set('oath',1);showQuest()}
  if(which==='atlas'){
   worldMap();
   const s=stoneNear();
@@ -1125,7 +1167,7 @@ function panel(which,firstTab='items'){
  }
  if(which==='save'){
   el('p',me.name+'　Lv.'+me.level+'　金幣 '+me.gold);
-  el('small',(solo?'本機存檔　':'雲端存檔　')+new Date(latest).toLocaleTimeString('zh-TW')+'　·　開啟選單不會暫停');
+  el('small',(solo?'本機存檔　':'雲端存檔　')+new Date(latest).toLocaleTimeString(document.documentElement.lang)+'　·　開啟選單不會暫停');
   btn('立即存檔',()=>{save=true;dialog.close()});
   btn('存檔並離開',()=>{exit=true;dialog.close()});
   if(solo){
@@ -1136,7 +1178,7 @@ function panel(which,firstTab='items'){
    el('p','換裝置時，在首頁使用存檔碼。請勿將個人存檔碼提供給他人。');
    btn('複製存檔碼',async()=>{await copyCode();txt('heading','已複製存檔碼')});
   }
-  btn('分享遊戲網址',async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname);txt('heading','已複製遊戲網址')}catch{prompt('遊戲網址',location.origin+location.pathname)}});
+  if(!store)btn('分享遊戲網址',async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname);txt('heading','已複製遊戲網址')}catch{prompt('遊戲網址',location.origin+location.pathname)}});
   el('p','音量');
   const vol=el('input','');vol.type='range';vol.min=0;vol.max=100;vol.value=storage.get('volume')||'65';
   vol.oninput=()=>{fx.volume(+vol.value/100);storage.set('volume',vol.value)};
@@ -1147,9 +1189,9 @@ function panel(which,firstTab='items'){
   btn('背景音樂：'+(tunes?'開':'關'),()=>{tunes=!tunes;music();panel('save')});
   btn('說明文字：'+(quiet?'關':'開'),()=>{setQuiet(!quiet);panel('save')});
   btn(fx.reduced?'開啟震動':'減少動態',()=>{fx.reduced=!fx.reduced;storage.set('reduce',fx.reduced?'1':'0');panel('save')});
-  el('small','數字鍵或 F1–F12 使用技能列，[ ] 換頁，M 開魔法書，N 開世界地圖。Q／R／F 喝紅藍綠水。C 召喚，V 召喚隊伍，E 拾取，Tab 換目標，空白鍵敲杖，H 開關說明文字。');
-  el('small','點法術後游標會變成準星，再點敵人、隊友或地面施放。右鍵或 Esc 取消，再按一次同一個法術會自動選目標。');
-  el('small','手機點法術後再點目標，按住杖形按鈕近戰。點召喚怪物的頭像打開隊伍，點旁邊文字切換全隊命令。');
+  el('small','數字鍵或 F1–F12 使用技能列，[ ] 換頁，M 開法術筆記，N 開世界地圖。Q／R／F 喝紅、藍露與疾風露。C 召喚，V 召喚隊伍，E 拾取，Tab 換目標，空白鍵敲杖，H 開關說明文字。').className='more';
+  el('small','點法術後游標會變成準星，再點敵人、隊友或地面施放。右鍵或 Esc 取消，再按一次同一個法術會自動選目標。').className='more';
+  el('small','手機點法術後再點目標，按住杖形按鈕近戰。點召喚怪物的頭像打開隊伍，點旁邊文字切換全隊命令。').className='more';
  }
  if(!dialog.open)dialog.showModal();
 }
@@ -1240,7 +1282,7 @@ window.onkeydown=e=>{
  if(k==='c')activate('summon');if(k==='v')panel('pet');
  if(k==='e')send({type:'pick'});
  if(k==='g'){panel('bag');tab='castle';bag()}
- if(k==='b')panel('bag');if(k==='i')flip('sheet');if(k==='m')panel('skills');if(k==='n')panel('atlas');
+ if(k==='b')panel('bag');if(k==='i')flip('sheet');if(k==='m')panel('skills');if(k==='n')panel('atlas');if(k==='j'&&solo)panel('quest');
 };
 window.onkeyup=e=>{if(held.delete(e.key.toLowerCase()))keys();if(e.key===' '&&repeatAttack==='key')repeatAttack=false};
 const stick=$('stick');

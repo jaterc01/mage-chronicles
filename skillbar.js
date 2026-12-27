@@ -60,6 +60,7 @@ export class Bar{
 
 // The book: every spell and potion in rows, with the bar underneath to arrange.
 const aims={enemy:'選敵人',ground:'選地點',ally:'選自己、召喚怪物或隊友',self:'直接施放'};
+export const facts=s=>s.mp+' MP · 冷卻 '+s.cd/1000+' 秒 · '+(s.aim==='self'?'':'射程 '+s.range+' · ')+aims[s.aim];
 const tabs={all:'全部',strike:'攻擊',aid:'輔助',items:'道具'};
 export function spellbook({me,data,bar,ui,direct,el,btn,icon,root,refresh,changed,cast,school,mode,strike,carriers}){
  const pick=k=>{ui.held=ui.held===k?'':k;refresh()};
@@ -85,8 +86,8 @@ export function spellbook({me,data,bar,ui,direct,el,btn,icon,root,refresh,change
   el('img','',card).src=icon(k);
   const text=el('span','',card);
   el('b',(s||item).name+(item?' ×'+(me.items[k]||0):''),text);
-  el('small',s?s.mp+' MP · 冷卻 '+s.cd/1000+' 秒 · '+(s.aim==='self'?'':'射程 '+s.range+' · ')+aims[s.aim]:'點一下就使用',text);
-  el('small',found?'還沒學會。法術書由 '+carriers('tome.'+k).join('、')+' 掉落':s?s.desc:item.desc||'',text);
+  el('small',s?facts(s):'點一下就使用',text).className='more';
+  el('small',found?'還沒學會。法術書由 '+carriers('tome.'+k).join('、')+' 掉落':s?s.desc:item.desc||'',text).className='more';
   const go=btn(found&&me.level>=levelOf(s)?'未學會':shut?'Lv.'+s.level:s?'施放':'使用',()=>cast(k),line);
   go.disabled=!!shut||!!item&&!me.items[k];
  }
@@ -107,6 +108,7 @@ export function spellbook({me,data,bar,ui,direct,el,btn,icon,root,refresh,change
    else if(k)pick(k);
   },grid);
   b.dataset.i=i;b.classList.toggle('chosen',!!k&&k===ui.held);
+  if(k)b.dataset.k=k;
   b.setAttribute('aria-label','第 '+(i+1)+' 格 · '+(k?name(k):'空'));
   if(k)el('img','',b).src=icon(k);
  });

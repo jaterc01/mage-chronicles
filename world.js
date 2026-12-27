@@ -207,7 +207,7 @@ const data={
   ["spider", 24, 68]
  ],
  "monsters": {
-  "skeleton": {"name": "骷髏", "hp": 50, "mp": 8, "mr": 8, "step": 500, "damage": 8, "cd": 1200, "turn": 0.7, "xp": 30, "respawn": 30000, "note": "骨頭又乾又脆，光箭的傷害多兩成", "weak": {"light": 1.2}, "arts": [{"name": "躍步劈砍", "look": "blade", "shape": "dash", "n": 3, "blunt": true, "delay": 950, "damage": 13, "cd": 9000, "range": 3}]},
+  "skeleton": {"name": "骷髏", "hp": 50, "mp": 8, "mr": 8, "step": 500, "damage": 8, "cd": 1200, "turn": 0.7, "xp": 30, "respawn": 30000, "note": "骨頭又乾又脆，星矢的傷害多兩成", "weak": {"light": 1.2}, "arts": [{"name": "躍步劈砍", "look": "blade", "shape": "dash", "n": 3, "blunt": true, "delay": 950, "damage": 13, "cd": 9000, "range": 3}]},
   "archer": {"name": "骷髏弓箭手", "hp": 42, "mp": 8, "mr": 6, "step": 560, "damage": 8, "cd": 1600, "turn": 0.65, "xp": 40, "respawn": 30000, "note": "你靠近時會後退一步", "keep": {"near": 2, "cd": 5000, "steps": 1}, "arts": [{"name": "穿骨箭", "look": "blade", "shape": "lane", "n": 7, "blunt": true, "delay": 1050, "damage": 12, "cd": 9000, "range": 6}]},
   "zombie": {"name": "殭屍", "hp": 108, "mp": 16, "mr": 12, "step": 800, "damage": 18, "cd": 1800, "turn": 0.55, "xp": 60, "respawn": 30000, "note": "倒下後會再爬起來，用火系法術或超渡收尾就不會", "rise": {"hp": 0.35, "delay": 2400}, "arts": [{"name": "腐液噴吐", "look": "spore", "shape": "target", "r": 1, "poison": true, "delay": 1250, "damage": 15, "cd": 11000, "range": 3}]},
   "ghoul": {"name": "食屍鬼", "hp": 86, "mp": 12, "mr": 14, "step": 540, "damage": 12, "cd": 1400, "turn": 0.5, "xp": 70, "respawn": 30000, "note": "咬中會回復生命", "leech": 0.6, "arts": [{"name": "貪食撲擊", "look": "blood", "shape": "dash", "n": 3, "leech": 1.5, "blunt": true, "delay": 950, "damage": 18, "cd": 9500, "range": 3}]},
@@ -217,7 +217,7 @@ const data={
   "spider": {"name": "幽林蛛", "hp": 74, "mp": 6, "mr": 8, "step": 560, "damage": 9, "cd": 1300, "turn": 0, "xp": 52, "poison": 0.35, "respawn": 30000, "alive": true, "note": "毒牙有機會讓你中毒", "arts": [{"name": "撒毒網", "look": "web", "shape": "target", "r": 1, "leave": {"r": 1, "last": 3600, "damage": 5, "look": "web"}, "delay": 1150, "damage": 9, "cd": 10500, "range": 5}]},
   "hound": {"name": "熔爪犬", "hp": 98, "mp": 10, "mr": 12, "step": 440, "damage": 14, "cd": 1100, "turn": 0, "xp": 80, "respawn": 30000, "alive": true, "note": "倒下時會在原地留下火焰", "cinder": {"r": 1, "last": 2800, "damage": 8, "look": "fire"}, "arts": [{"name": "烈焰衝刺", "look": "fire", "shape": "dash", "n": 5, "leave": {"last": 2600, "damage": 7, "look": "fire"}, "delay": 900, "damage": 20, "cd": 9500, "range": 5}]},
   "wraith": {"name": "怨靈", "hp": 80, "mp": 30, "mr": 40, "step": 620, "damage": 13, "cd": 1700, "turn": 0.5, "xp": 84, "range": 4, "bolt": "wraith", "respawn": 35000, "note": "敲杖和爪牙只有一半傷害，幽火會燒掉魔力", "ghost": 0.5, "sap": 3, "arts": [{"name": "噬魂低語", "look": "soul", "shape": "target", "r": 1, "mana": 14, "delay": 1250, "damage": 16, "cd": 10000, "range": 5}]},
-  "golem": {"name": "岩傀儡", "hp": 240, "mp": 0, "mr": 20, "step": 920, "damage": 26, "cd": 2200, "turn": 0, "xp": 150, "windup": true, "respawn": 45000, "alive": true, "note": "岩殼讓前四擊傷害減半，用快速的光箭敲碎", "shell": {"hits": 4, "cut": 0.5}, "arts": [{"name": "裂地重踏", "look": "quake", "shape": "self", "r": 2, "blunt": true, "delay": 1500, "damage": 38, "cd": 10000, "range": 2}]},
+  "golem": {"name": "岩傀儡", "hp": 240, "mp": 0, "mr": 20, "step": 920, "damage": 26, "cd": 2200, "turn": 0, "xp": 150, "windup": true, "respawn": 45000, "alive": true, "note": "岩殼讓前四擊傷害減半，用快速的星矢敲碎", "shell": {"hits": 4, "cut": 0.5}, "arts": [{"name": "裂地重踏", "look": "quake", "shape": "self", "r": 2, "blunt": true, "delay": 1500, "damage": 38, "cd": 10000, "range": 2}]},
   "drake": {"name": "飛龍", "hp": 900, "mp": 60, "mr": 25, "step": 540, "damage": 26, "cd": 2000, "turn": 0, "xp": 640, "range": 4, "bolt": "drake", "respawn": 180000, "alive": true, "note": "龍息有時會讓地面起火", "ember": {"chance": 0.35, "last": 2600, "damage": 12, "look": "fire"}, "arts": [{"name": "俯衝掠擊", "look": "fire", "shape": "dash", "n": 6, "delay": 1050, "damage": 38, "cd": 9500, "range": 6}]},
   "gator": {"name": "沼顎獸", "hp": 330, "mp": 10, "mr": 16, "step": 460, "damage": 32, "cd": 1300, "turn": 0, "xp": 230, "respawn": 40000, "alive": true, "lurk": true, "roam": 3, "note": "躲在水裡，第一口最痛", "arts": [{"name": "死亡翻滾", "look": "water", "shape": "self", "r": 1, "blunt": true, "delay": 1150, "damage": 46, "cd": 9500, "range": 1}]},
   "sporeling": {"name": "孢菇怪", "hp": 250, "mp": 20, "mr": 14, "step": 620, "damage": 19, "cd": 1500, "turn": 0, "xp": 170, "poison": 0.35, "respawn": 40000, "alive": true, "split": ["sporelet", 2], "note": "打倒後會分裂成兩隻，用火系法術收尾只剩一隻", "arts": [{"name": "孢子瀰漫", "look": "spore", "shape": "self", "r": 1, "poison": true, "leave": {"r": 1, "last": 3400, "damage": 9, "look": "spore"}, "delay": 1350, "damage": 24, "cd": 11500, "range": 2}]},
@@ -229,11 +229,11 @@ const data={
   "witch": {"name": "霜語巫祝", "hp": 360, "mp": 80, "mr": 45, "step": 600, "damage": 0, "cd": 2600, "turn": 0, "xp": 320, "range": 6, "respawn": 55000, "alive": true, "arts": [{"look": "frost", "shape": "target", "r": 1, "delay": 1100, "damage": 88, "cd": 2600, "range": 6, "name": "霜語"}, {"name": "冰棘長槍", "look": "frost", "shape": "lane", "n": 7, "delay": 1150, "damage": 84, "cd": 9500, "range": 6}], "note": "靠近時會飄走，不會近身攻擊", "keep": {"near": 2, "cd": 8000, "steps": 3}}
  },
  "skills": {
-  "light": {"name": "光箭", "aim": "enemy", "desc": "便宜又快的主力攻擊，專精連擊都靠它。", "mp": 3, "range": 6, "cast": 200, "cd": 400},
-  "fire": {"name": "火箭", "aim": "enemy", "desc": "單體傷害最高，耗魔也較多。", "mp": 7, "range": 6, "cast": 350, "cd": 800},
+  "light": {"name": "星矢", "aim": "enemy", "desc": "便宜又快的主力攻擊，專精連擊都靠它。", "mp": 3, "range": 6, "cast": 200, "cd": 400},
+  "fire": {"name": "炎矢", "aim": "enemy", "desc": "單體傷害最高，耗魔也較多。", "mp": 7, "range": 6, "cast": 350, "cd": 800},
   "ice": {"name": "冰錐", "aim": "enemy", "desc": "傷害較低，讓敵人走慢 3 秒。", "mp": 8, "range": 5, "cast": 300, "cd": 2000},
-  "turn": {"name": "起死回生術", "aim": "enemy", "desc": "有機會直接消滅不死系，對史萊姆與首領無效。", "mp": 12, "range": 5, "cast": 500, "cd": 2500},
-  "heal": {"name": "初級治癒術", "aim": "ally", "desc": "回復自己、守衛或隊友的生命。", "mp": 9, "range": 4, "cast": 300, "cd": 1500},
+  "turn": {"name": "歸塵聖光", "aim": "enemy", "desc": "有機會直接消滅不死系，對史萊姆與首領無效。", "mp": 12, "range": 5, "cast": 500, "cd": 2500},
+  "heal": {"name": "癒光術", "aim": "ally", "desc": "回復自己、守衛或隊友的生命。", "mp": 9, "range": 4, "cast": 300, "cd": 1500},
   "summon": {"name": "召喚術", "aim": "self", "desc": "叫出整支召喚隊伍。魅力決定數量，等級與契約決定種類。", "mp": 18, "range": 1, "cast": 600, "cd": 8000},
   "blaze": {"name": "爆炎", "aim": "ground", "area": 2, "level": 5, "desc": "在指定地點引爆火焰，燒傷 5×5 格內所有敵人。", "mp": 20, "range": 6, "cast": 600, "cd": 7000},
   "frost": {"name": "霜域", "aim": "ground", "area": 2, "level": 8, "desc": "凍結一片地面，5×5 格內的敵人受傷並走慢 3 秒。", "mp": 16, "range": 6, "cast": 500, "cd": 9000},
@@ -246,24 +246,24 @@ const data={
   "meteor": {"name": "隕星", "aim": "ground", "area": 3, "book": true, "level": 18, "desc": "召來隕石，重擊 7×7 格內所有敵人。", "mp": 36, "range": 6, "cast": 1100, "cd": 15000},
   "venom": {"name": "毒沼", "aim": "ground", "area": 2, "book": true, "level": 22, "desc": "在地上放出毒沼 6 秒，5×5 格內的敵人每秒受傷。", "mp": 26, "range": 6, "cast": 500, "cd": 11000},
   "nova": {"name": "冰環", "aim": "self", "area": 3, "book": true, "level": 30, "desc": "冰環從自己腳下炸開，3 格內的敵人受傷、凍結並走慢。", "mp": 32, "range": 1, "cast": 350, "cd": 14000},
-  "attack": {"name": "敲杖", "aim": "enemy", "desc": "不耗魔。裝備瑪那魔杖時可吸取魔力。", "mp": 0, "range": 1, "cast": 100, "cd": 1000}
+  "attack": {"name": "敲杖", "aim": "enemy", "desc": "不耗魔。裝備汲月短杖時可吸取魔力。", "mp": 0, "range": 1, "cast": 100, "cd": 1000}
  },
  "items": {
-  "mana": {"name": "瑪那魔杖", "weight": 4, "slot": "weapon"},
-  "power": {"name": "力量魔杖", "weight": 2, "slot": "weapon"},
-  "hat": {"name": "法師之帽", "weight": 1, "slot": "hat", "def": 1},
-  "robe": {"name": "法師長袍", "weight": 2, "slot": "robe", "regen": 1, "def": 2},
-  "cape": {"name": "魔法斗篷", "weight": 1, "slot": "cape", "mr": 6},
-  "red": {"name": "治癒藥水", "desc": "回復 35 點生命。", "weight": 1},
-  "orange": {"name": "強力治癒藥水", "desc": "回復 65 點生命。", "weight": 1},
-  "green": {"name": "自我加速藥水", "desc": "60 秒內移動與施法加快。", "weight": 1},
-  "blue": {"name": "魔力回復藥水", "desc": "60 秒內回魔加快。", "weight": 1},
-  "antidote": {"name": "解毒藥水", "desc": "解除中毒。", "weight": 1},
-  "blink": {"name": "瞬間移動卷軸", "desc": "隨機傳送到野外某處。", "weight": 1},
-  "home": {"name": "傳送回家的卷軸", "desc": "立刻回到海島村。", "weight": 1},
-  "weaponScroll": {"name": "對武器施法的卷軸", "weight": 1},
-  "armorScroll": {"name": "對盔甲施法的卷軸", "weight": 1},
-  "book": {"name": "魔法書", "desc": "研讀後得到 80 經驗。", "weight": 2},
+  "mana": {"name": "汲月短杖", "weight": 4, "slot": "weapon"},
+  "power": {"name": "重岩法杖", "weight": 2, "slot": "weapon"},
+  "hat": {"name": "旅術尖帽", "weight": 1, "slot": "hat", "def": 1},
+  "robe": {"name": "夜藍長袍", "weight": 2, "slot": "robe", "regen": 1, "def": 2},
+  "cape": {"name": "守紋斗篷", "weight": 1, "slot": "cape", "mr": 6},
+  "red": {"name": "紅露", "desc": "回復 35 點生命。", "weight": 1},
+  "orange": {"name": "濃縮紅露", "desc": "回復 65 點生命。", "weight": 1},
+  "green": {"name": "疾風露", "desc": "60 秒內移動與施法加快。", "weight": 1},
+  "blue": {"name": "藍露", "desc": "60 秒內回魔加快。", "weight": 1},
+  "antidote": {"name": "清毒露", "desc": "解除中毒。", "weight": 1},
+  "blink": {"name": "閃現卷軸", "desc": "隨機傳送到野外某處。", "weight": 1},
+  "home": {"name": "歸村卷軸", "desc": "立刻回到海島村。", "weight": 1},
+  "weaponScroll": {"name": "武器附魔卷", "weight": 1},
+  "armorScroll": {"name": "防具附魔卷", "weight": 1},
+  "book": {"name": "法術筆記", "desc": "研讀後得到 80 經驗。", "weight": 2},
   "gold": {"name": "金幣", "weight": 0},
   "gloves": {"name": "秘紋手套", "slot": "gloves", "weight": 1, "sp": 1},
   "boots": {"name": "旅人長靴", "slot": "boots", "weight": 1, "def": 2},
@@ -274,8 +274,8 @@ const data={
   "eclipse": {"name": "蝕日權杖", "slot": "weapon", "weight": 4, "sp": 5, "rare": true},
   "royal": {"name": "黑鐵王袍", "slot": "robe", "weight": 3, "def": 5, "regen": 3, "rare": true},
   "crown": {"name": "霜城王冠", "slot": "hat", "weight": 2, "sp": 3, "mr": 12, "rare": true},
-  "blessedWeapon": {"name": "祝福武卷", "weight": 1, "rare": true},
-  "blessedArmor": {"name": "祝福防卷", "weight": 1, "rare": true},
+  "blessedWeapon": {"name": "星輝武器卷", "weight": 1, "rare": true},
+  "blessedArmor": {"name": "星輝防具卷", "weight": 1, "rare": true},
   "herald": {"name": "號令法杖", "slot": "weapon", "weight": 3, "cha": 3, "sp": 2, "worth": 900, "rare": true},
   "stormrod": {"name": "鳴雷法杖", "slot": "weapon", "weight": 3, "sp": 4, "worth": 900, "rare": true},
   "wolfhood": {"name": "狼皮兜帽", "slot": "hat", "weight": 1, "def": 2, "cha": 1, "worth": 160},
@@ -423,7 +423,7 @@ const data={
  },
  "collections": {
   "owl": {"name": "雪鴞", "slot": "doll", "price": 90, "desc": "每次自然回魔多 2 MP", "regen": 2},
-  "ember": {"name": "焰翼龍", "slot": "doll", "price": 460, "desc": "火箭傷害 +12"},
+  "ember": {"name": "焰翼龍", "slot": "doll", "price": 460, "desc": "炎矢傷害 +12"},
   "knight": {"name": "鐵衛", "slot": "doll", "price": 300, "desc": "防禦 +4", "def": 4},
   "raven": {"name": "夜鴉使", "slot": "form", "price": 180, "desc": "移動與施法時間縮短 20%"},
   "warden": {"name": "城塞衛士", "slot": "form", "price": 550, "desc": "防禦 +5，魔防 +10%", "def": 5, "mr": 10},
@@ -870,14 +870,32 @@ const data={
   {"id": "castle", "name": "黑鐵古堡", "level": [14, 30], "note": "護城河後的城堡。打敗領主就能佔城。", "stones": ["siege", "court"]},
   {"id": "swamp", "name": "幽光沼澤", "level": [20, 30], "note": "綠色毒水會受傷，沼顎獸藏在水裡。", "stones": ["mire", "islet", "delta"]},
   {"id": "frost", "name": "霜原", "level": [28, 40], "note": "暴風雪來時要靠近篝火，盡頭睡著一條巨龍。", "stones": ["hearth", "pass", "eyrie"]}
- ]
+ ],
+ "saga": {
+  "title": "第十三聲鐘",
+  "without": {"taken": 0.5, "dealt": 1.5},
+  "list": {
+   "alpha": {"land": "home", "relic": "霜牙骨哨", "use": "吹響它，守墓騎士會想起自己的名字。", "meet": "你身上，還有那年的雪。", "half": "狼記得路，人卻忘了。", "fall": "去墓園……問他在等誰。", "tale": "牠曾是北境信使的坐騎伙伴，替王送過十二封信。第十三封，沒有收信人。", "clue": "狼王頸上的皮環刻著十二道痕，第十三道只刻了一半。"},
+   "warden": {"land": "grave", "relic": "無名墓牌", "use": "織骨蛛后不織有名字的線。帶著它，她的網會鬆開。", "meet": "這座墓是空的。一直是空的。", "half": "我守的不是死人。", "fall": "原來……你還會走路。", "tale": "他奉命看守一座新墳，不准問裡面是誰。他守了一輩子，才發現土從未被翻動過。", "clue": "空墓的石碑朝著海島村，而不是朝著教堂。"},
+   "matron": {"land": "home", "relic": "無聲絲線", "use": "用它繫住鐘舌，敲鐘人的喪鐘就喚不醒亡者。", "meet": "我織過你的臉，又拆掉了。", "half": "有人付錢，要我忘記一個人。", "fall": "線頭……在鐘樓。", "tale": "宮裡的織匠，把每個人的模樣織進掛毯。王命她拆去其中一人，她拆完後再也停不下手。", "clue": "掛毯上有十三雙鞋，卻只有十二張臉。"},
+   "sexton": {"land": "grave", "relic": "裂鐘舌", "use": "灰燼飛龍怕這個聲音，吐息會弱下來。", "meet": "十二聲，我敲了。還差一聲。", "half": "別逼我敲最後那一聲！", "fall": "不是我不敲……是你叫我停的。", "tale": "立誓那夜，他為每個誓言敲一聲鐘。敲到十二，有人按住了他的手。", "clue": "鐘繩上的手印比敲鐘人的小，掌心有施法留下的灼痕。"},
+   "ash": {"land": "home", "relic": "餘溫鱗片", "use": "它記得王軍的旗。黑鐵統領看見它，會放低長槍。", "meet": "火，是借來的。", "half": "我燒的是路，不是人！", "fall": "牠在北方……還冷嗎？", "tale": "牠和北方那條龍同巢而生。立誓時，牠交出了一半的火，從此只剩灰。", "clue": "焦土排成一條線，從古堡直直通往霜原。"},
+   "marshal": {"land": "castle", "relic": "斷旗銅扣", "use": "統領的信物。獄卒見了，會少鎖一道鎖。", "meet": "口令！……不，你不需要口令。", "half": "我們擋的不是外敵，是春天。", "fall": "王在等你解釋。", "tale": "他下令關上城門，把自己的兵也關在裡面。命令上有兩個印，一個是王的。", "clue": "第二個印被刮掉了，只剩下一頂尖帽的輪廓。"},
+   "jailer": {"land": "castle", "relic": "第十三把鑰匙", "use": "它打開的不是牢門，是王的鎧甲。", "meet": "十二間牢房，十三把鑰匙。", "half": "最後那間，是你自己走進去的！", "fall": "門……從來沒鎖。", "tale": "他看守的不是犯人，是自願留下的人。最後一位住客要求他，忘了她曾經來過。", "clue": "第十三間牢房的牆上，寫滿同一個法術，字跡和你的筆記一樣。"},
+   "boss": {"land": "castle", "relic": "王的懺悔", "use": "沼顎巨母吞過王的船。讀給牠聽，牠會讓出水路。", "meet": "你終於回來了，我的法師。", "half": "我用十二個人換一個冬天，你點了頭！", "fall": "往南走……去看看我們埋了什麼。", "tale": "寒冬連下三年，王決定讓十二人立誓，各自交出最重要的東西，把冬天封進一條龍的身體裡。", "clue": "懺悔書的最後一行是：『她要我別告訴她。』"},
+   "brood": {"land": "swamp", "relic": "王船羅盤", "use": "它不指北，只指向樹根最深的地方。帶著它，樹王藏不住心。", "meet": "船上……有你的味道。", "half": "我只是替他們守著箱子！", "fall": "箱子……是空的。你早就拿走了。", "tale": "王把十二人交出的東西裝船沉進沼澤。牠吞下箱子，替他們保管，直到肚裡只剩回音。", "clue": "箱裡有十二個凹槽。第十三個凹槽，正好放得下一段記憶水晶。"},
+   "rootking": {"land": "swamp", "hidden": true, "relic": "未落的葉", "use": "霜語大祭司等了一輩子的春天，就在這片葉子上。", "meet": "你種下我的時候，還會笑。", "half": "根記得！根全都記得！", "fall": "別急著想起來。", "tale": "立誓那天，法師在沼澤種下一棵樹，把自己的記憶埋在根下。樹替她記住了一切，也因此腐爛。", "clue": "年輪停在三百年前。最內圈刻著你的名字。"},
+   "oracle": {"land": "frost", "hidden": true, "relic": "第十三聲", "use": "一聲被忍住的鐘響。巨龍聽見它，就知道可以醒了。", "meet": "預言裡的人，總是遲到。", "half": "春天會殺了牠，你忍心嗎？", "fall": "那麼……替我聽完那聲鐘。", "tale": "他每天向龍祈禱，別人以為他在求龍庇佑。其實他是在道歉。", "clue": "祭壇底下壓著一張字條，是你的筆跡：『等我忘了，就讓我回來。』"},
+   "wyrm": {"land": "frost", "hidden": true, "relic": "春天的第一滴水", "use": "冬天結束了。這是牠留給你的。", "meet": "三百年了。你來放我，還是殺我？", "half": "冬天在我肚子裡……好重。", "fall": "謝謝你，這次有回來。", "tale": "第十三個立誓的人就是你。你交出的是記憶，好讓自己有一天，能不帶猶豫地走到牠面前，結束這一切。", "clue": "遠方的鐘樓，響了第十三聲。"}
+  }
+ }
 }
 ;
 import {schoolList,normalizeSchool,schoolBlock,selectSchool,schoolStrike,chill} from './schools.js';
 
 import {legalStep,routeStep,steerStep,stepTime} from './grid.js';
 import {LANDS,landOf,setLand,stormy,STORM,inside} from './lands.js';
-import {charisma,charm,squadSlots,squadOf,absent,ready,carryOf,ladenAt,spare} from './squad.js';
+import {charisma,charm,squadSlots,squadOf,absent,ready,carryOf,ladenAt,spare,swornOf,lacks} from './squad.js';
 
 const { items, skills, monsters, breeds, shop={}, maps } = data;
 // The one map that is open, and what follows from its tiles. useMap() fills these.
@@ -1093,6 +1111,7 @@ export class World {
     p.collection ||= [];
     p.spells=known(p.spells,k=>skills[k]?.book);
     p.pacts=known(p.pacts,k=>breeds[k]?.pact);
+    p.saga=known(p.saga,k=>Object.hasOwn(data.saga.list,k));
     p.squad=p.squad?known(p.squad,k=>Object.hasOwn(breeds,k)):null;
     p.seals ||= 0;
     p.captures ||= 0;
@@ -1131,7 +1150,7 @@ export class World {
     if(save && (save.version===1 || save.version===2)) {
       p.school=save.school;p.core=save.core;
       if(Number.isFinite(save.combat)&&save.combat>0)p.combatUntil=this.time+Math.min(10000,save.combat);
-      for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','squad','stones','camp','name'])
+      for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','saga','squad','stones','camp','name'])
         if(save[k]!==undefined) p[k]=structuredClone(save[k]);
       if(save.version===1){
         for(const k of ['blueUntil','greenUntil']) p[k]=this.time+(Number(save[k])||0);
@@ -1181,7 +1200,7 @@ export class World {
     const s={version:2,name:p.name,cd:{}};
     if(p.school){s.school=p.school;s.core=p.core}
     if(p.combatUntil>this.time)s.combat=p.combatUntil-this.time;
-    for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','squad','stones','camp'])
+    for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','saga','squad','stones','camp'])
       s[k]=structuredClone(p[k]);
     for(const k of ['blueUntil','greenUntil','poisonUntil']) s[k]=Math.max(0,(p[k]||0)-this.time);
     for(const [k,t] of Object.entries(p.cd||{})) if(t>this.time) s.cd[k]=t-this.time;
@@ -1213,7 +1232,7 @@ export class World {
         greenUntil:Math.max(0,p.greenUntil||0),
         poisonUntil:Math.max(0,p.poisonUntil||0),
         wardUntil:Math.max(0,p.wardUntil||0),aegisUntil:p.aegisUntil||0,rallyUntil:p.rallyUntil||0,
-        spells:[...p.spells],pacts:[...p.pacts],stones:[...p.stones],warm:this.warm(p),squad:p.squad&&[...p.squad],cha:charisma(data,p),slots:squadSlots(data,p),
+        spells:[...p.spells],pacts:[...p.pacts],saga:[...p.saga],stones:[...p.stones],warm:this.warm(p),squad:p.squad&&[...p.squad],cha:charisma(data,p),slots:squadSlots(data,p),
         cd:Object.fromEntries(Object.entries(p.cd||{}).flatMap(([k,t])=>t>this.time?[[k,t]]:[])),
         casting:p.casting?{skill:p.casting.skill,target:p.casting.target,end:p.casting.end}:null
       })),
@@ -1516,7 +1535,7 @@ export class World {
     }else if(item==='mana'){
       p.bonus[slot]=safeLimit;
       this.event('enhance',p,p,safeLimit,{item,slot,success:false,protected:true});
-      this.msg(p,`瑪那魔杖受到保護，回到 +${safeLimit}`);
+      this.msg(p,`汲月短杖受到保護，回到 +${safeLimit}`);
     }else{
       this.takeItem(p,item);
       p.gear[slot]=slot==='weapon'?'mana':null;
@@ -1718,10 +1737,13 @@ export class World {
     // Spirits hardly feel staffs and claws. Spells burn them as usual.
     if(s.ghost&&type==='attack')damage*=s.ghost;
     damage*=s.weak?.[type]??1;
+    // Without the keepsake a leader lasts twice as long, its shell included.
+    const bare=this.bare(by,m);
     // Bone shields, stone and bark take the edge off the first few hits, then they are gone.
     if(s.shell&&(m.shell??=s.shell.hits)>0){
       damage*=s.shell.cut;
-      if(!--m.shell)this.event('crack',a,m);
+      m.shell-=bare?.5:1;
+      if(m.shell<=0)this.event('crack',a,m);
     }
     if(s.pack&&!m.howled){
       m.howled=true;
@@ -1729,8 +1751,10 @@ export class World {
       for(const o of kin){o.aggro=by;o.howled=true}
       if(kin.length)this.event('howl',m);
     }
+    this.speak(m,'meet');
     const def = (s.mr||0)/10;
     let force=Math.floor(damage - def*0.2 + (type==='attack'?0:1));
+    if(bare)force=Math.floor(force*data.saga.without.taken);
     if(m.shield>0){
       const held=Math.min(m.shield,Math.max(0,force));
       m.shield-=held;force-=held;
@@ -1739,6 +1763,7 @@ export class World {
     const amount=Math.max(1,Math.min(m.hp,force));
     m.hp-=amount;
     if(m.hp>0)this.stagger(m);
+    if(m.hp>0&&m.hp<=m.maxHp/2)this.speak(m,'half');
     if(m.kind==='boss'&&m.hp>0&&!m.slam&&m.hp<=m.maxHp*(m.phase===1?.3:m.phase?0:.65)){
       m.phase=(m.phase||0)+1;
       m.slam=this.time+1800;
@@ -1749,7 +1774,20 @@ export class World {
     return amount;
   }
 
+  // One of the sworn stands before someone who lacks the keepsake. The shared online world keeps its old rules.
+  bare(id,m){
+    const p=this.soloIce&&!m.rift&&!this.called(m)&&this.players.get(id);
+    return !!p&&!!lacks(data,p,swornOf(m));
+  }
+  // The sworn say a word when the fight begins, halfway, and at the end.
+  speak(m,part){
+    const words=this.soloIce&&!m.rift&&!this.called(m)&&data.saga.list[swornOf(m)];
+    if(!words||(m.said||=[]).includes(part))return;
+    m.said.push(part);this.event('speak',m,m,0,{text:words[part],name:m.name,sworn:swornOf(m),part});
+  }
+
   killMonster(a,m,credit,by){
+    this.speak(m,'fall');
     for(const p of this.players.values())if(p.combo?.target===m.id)delete p.combo;
     // How it died decides how the body falls.
     this.event('kill',a,m,0,{by,kind:m.kind,look:statsOf(m).look,elite:!!m.elite});
@@ -1774,6 +1812,10 @@ export class World {
       p.kills++;p.lawful=Math.min(32767,(p.lawful||0)+(m.kind==='boss'?30:1));
       p.gold += m.kind==='boss' ? 50 : 0;
       this.levelUp(p);
+    }
+    const sworn=swornOf(m);
+    if(this.soloIce&&!called&&!m.rift&&Object.hasOwn(data.saga.list,sworn))for(const p of involved)if(!p.saga.includes(sworn)){
+      p.saga.push(sworn);this.event('keepsake',p,p,0,{sworn,text:data.saga.list[sworn].relic});
     }
     if(m.kind==='boss'&&involved.length){
       this.castle={owners:involved.map(p=>p.id),names:involved.map(p=>p.name),until:this.respawn.get(idx)};
@@ -2091,7 +2133,7 @@ export class World {
     if(k==='book'){
       if(!this.takeItem(p,k))return;
       p.xp+=80;this.levelUp(p);
-      return this.msg(p,'研讀魔法書，取得 80 經驗');
+      return this.msg(p,'研讀法術筆記，取得 80 經驗');
     }
     if(item.teach){
       const s=skills[item.teach];
@@ -2152,6 +2194,8 @@ export class World {
     if(m!==a&&a.wardUntil>this.time)return;
     const owner=this.players.get(a.owner??a.id);
     if(this.schools.length&&owner)owner.combatUntil=this.time+10000;
+    const foe=m!==a&&this.monsters.get(m.id);
+    if(foe&&owner){this.speak(foe,'meet');if(this.bare(owner.id,foe))damage*=data.saga.without.dealt}
     // Magic resistance answers spells. Armour answers blows, and never more than 65% of one,
     // so that a full set still has a reason to dodge.
     const block = a.kind!=='mage' ? Math.min(damage*.5,breedOf(a).armor||0) : magic ? damage*mrOf(a)/100 : Math.min(damage*.65,armorDef(a)*.35);
@@ -2329,7 +2373,7 @@ export class World {
       m.aggro=null;
       if((m.kind==='boss'||m.elite)&&m.hp<m.maxHp&&this.time-(m.foughtAt||0)>=rules.resetAfter){
         for(const p of this.players.values())if(p.combo?.target===m.id)delete p.combo;
-        m.hp=m.maxHp=s.hp;delete m.phase;delete m.shell;delete m.calledUp;this.credits.set(m.id,new Set());
+        m.hp=m.maxHp=s.hp;delete m.phase;delete m.shell;delete m.calledUp;delete m.said;this.credits.set(m.id,new Set());
       }
       if(m.hidden)return;
       if(m.post&&dist(m,m.post)>1&&this.move(m,this.route(m,m.post,true),speed))return;

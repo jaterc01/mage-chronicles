@@ -855,6 +855,7 @@ artwork.rimeamulet =
   line('M48 39V63M38 45L58 57M58 45L38 57', '#d8fbff', 1.3) +
   star(45, 46, 6.5);
 
+artwork.quest = path('M24 14H74Q84 14 84 26V68Q84 82 70 82H22Q34 82 34 70V26Q34 14 24 14Z','url(#bone)',ink,3)+path('M46 32H72M46 45H72M46 58H62','none',ink,5);
 artwork.atlas =
   path('M18 22Q48 17 78 22V74Q48 79 18 74Z', 'url(#bone)', ink, 2.8) +
   path('M18 22H25V74H18ZM71 22H78V74H71Z', '#b8945e') +
@@ -886,7 +887,7 @@ Object.assign(palettes, {
   mossring: ['#7af25a','#165724'], wadeboots: ['#68db7a','#1a4d2c'],
   froststaff: ['#8cf2ff','#164b94'], furcape: ['#a6ecff','#1b4778'],
   antlercrown: ['#9cf2ff','#1c4d8a'], rimeamulet: ['#8ef2ff','#144c8f'],
-  atlas: ['#e8b35e','#593212'], music: ['#ffd266','#6b3812'], musicoff: ['#d97a5e','#4d1e20'],
+  atlas: ['#e8b35e','#593212'], quest: ['#e6c98a','#4a3420'], music: ['#ffd266','#6b3812'], musicoff: ['#d97a5e','#4d1e20'],
 });
 
 export function icon(key) {

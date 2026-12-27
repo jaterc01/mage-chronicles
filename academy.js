@@ -4,13 +4,13 @@ import {distance,sight} from './intent.js';
 const paths={
  ice:{name:'冰系',icon:'ice',role:'控制距離',steps:[
    '冰錐減速 45%，持續 3 秒。首領最多減速 20%。',
-   '冰錐後 3 秒內對同一目標命中兩發光箭。凍結 1.2 秒，解凍後全隊共用 6 秒免疫。首領不凍。',
-   '第三擊也能用火箭。','寒星 · 三擊成功時額外加 6 點傷害。']},
+   '冰錐後 3 秒內對同一目標命中兩發星矢。凍結 1.2 秒，解凍後全隊共用 6 秒免疫。首領不凍。',
+   '第三擊也能用炎矢。','寒星 · 三擊成功時額外加 6 點傷害。']},
  fire:{name:'火系',icon:'fire',role:'單體爆發',steps:[
-   '光箭命中後 3 秒內用火箭引燃，傷害加 4。',
-   '先連中兩發光箭，火箭引燃改為加 8。','火種可保留 4.5 秒。','烈焰 · 引燃時額外加 6 點傷害。']},
+   '星矢命中後 3 秒內用炎矢引燃，傷害加 4。',
+   '先連中兩發星矢，炎矢引燃改為加 8。','火種可保留 4.5 秒。','烈焰 · 引燃時額外加 6 點傷害。']},
  storm:{name:'雷系',icon:'light',role:'切換目標',steps:[
-   '光箭命中後 3 秒內改打另一隻相距 3 格內的怪，傷害加 4。',
+   '星矢命中後 3 秒內改打另一隻相距 3 格內的怪，傷害加 4。',
    '電弧回擊第一隻怪一次。兩隻怪都要在視線和射程內。','鎖定可轉移的目標時顯示提示。','雷鳴 · 轉移時額外加 6 點傷害。']}
 };
 
@@ -24,7 +24,7 @@ export function combatLabel(data,me,focus,state){
  const chain=me.combo;
  if(chain?.until>t){
   if(chain.target===focus.id){
-   const label=me.school==='ice'?chain.hits+'/3 接光箭':me.school==='fire'?'火種 '+chain.hits:'電荷';
+   const label=me.school==='ice'?chain.hits+'/3 接星矢':me.school==='fire'?'火種 '+chain.hits:'電荷';
    bits.push(label+' '+remain(chain.until));
   }else if(me.school==='storm'&&me.level>=20){
    const prior=state.monsters.find(m=>m.id===chain.target);
@@ -67,8 +67,8 @@ export function academy({me,schools,iceRefund,preview,choose,refresh,el,btn,stor
   if(iceRefund&&preview==='ice'&&level===15)text+=' 單人試驗中，第二擊命中回復 '+iceRefund+' MP。';
   el('b','Lv.'+level+' '+labels[i],row);el('span',text,row);
  });
- el('small','終結技共用 30 秒冷卻。換系保留所有基礎法術與敲杖。',root);
- el('small','練習 · 冰錐命中後退一步，再用光箭追擊。',root);
+ el('small','終結技共用 30 秒冷卻。換系保留所有基礎法術與敲杖。',root).className='more';
+ el('small','練習 · 冰錐命中後退一步，再用星矢追擊。',root).className='more';
  const hintKey='skipLesson.'+me.id,skipped=storage.get(hintKey)==='1';
  btn(skipped?'開啟新手提示':'略過新手提示',()=>{storage.set(hintKey,skipped?'0':'1');refresh(preview)},root);
 }
