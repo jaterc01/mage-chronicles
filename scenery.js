@@ -246,6 +246,10 @@ function paintStoneRect(c, r, w, h, opts = {}) {
     mortar = '#231e19',
     irregular = 0.25,
   } = opts;
+  if (photo && rows > 1 && paintWall(c, r, 0, 0, w, h, 'stone', {spanX: 96, lit, tint: base, tintBy: 0.35})) {
+    if (mossBottom > 0) paintDamp(c, r, w, h, mossBottom);
+    return;
+  }
 
   c.save();
   c.fillStyle = mortar;
@@ -356,8 +360,60 @@ function paintStoneRect(c, r, w, h, opts = {}) {
   c.restore();
 }
 
+// Photographed wall materials for the houses: cells of map-walls.webp (see art/map/build_real.py).
+// `span` is how many units one cell covers. Returns false while there is no picture, so the caller paints by hand.
+const WALLS = {plaster: [0, 0], stone: [256, 0], clay: [512, 0], slate: [0, 256], beam: [256, 256], planks: [512, 256]};
+let photo = null; // the house being painted: its roof picture and how strongly its own colour tints it
+function paintWall(c, r, x, y, w, h, kind, {spanX, spanY = spanX, lit = 1, tint = null, tintBy = 0.5, turn = false, offset = true}) {
+  if (!ATLAS.walls) return false;
+  const [sx, sy] = WALLS[kind];
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.imageSmoothingQuality = 'high';
+  const ox = offset ? r() * spanX : 0;
+  if (turn) { c.save(); c.translate(x + w, y); c.rotate(Math.PI / 2); }
+  const across = turn ? h : w, down = turn ? w : h, x0 = turn ? 0 : x, y0 = turn ? 0 : y;
+  for (let v = 0; v < down; v += spanY) {
+    for (let u = -ox; u < across; u += spanX) c.drawImage(ATLAS.walls, sx + 0.5, sy + 0.5, 255, 255, x0 + u, y0 + v, spanX + 0.3, spanY + 0.3);
+  }
+  if (turn) c.restore();
+  if (tint) {
+    c.globalAlpha = tintBy;
+    c.globalCompositeOperation = 'color';
+    c.fillStyle = shadeCol(tint, 1);
+    c.fillRect(x, y, w, h);
+    c.globalAlpha = 1;
+  }
+  if (lit < 1) {
+    c.globalCompositeOperation = 'multiply';
+    const v = Math.round(255 * lit);
+    c.fillStyle = `rgb(${v},${v},${Math.min(255, Math.round(v * 1.05))})`;
+    c.fillRect(x, y, w, h);
+  } else if (lit > 1) {
+    c.globalCompositeOperation = 'soft-light';
+    c.fillStyle = `rgba(255,236,200,${Math.min(0.6, (lit - 1) * 3).toFixed(3)})`;
+    c.fillRect(x, y, w, h);
+  }
+  c.restore();
+  return true;
+}
+// Damp climbing from the ground, with moss.
+function paintDamp(c, r, w, h, moss) {
+  const damp = c.createLinearGradient(0, h * 0.35, 0, h);
+  damp.addColorStop(0, 'rgba(22,20,14,0)');
+  damp.addColorStop(1, `rgba(22,24,14,${(0.5 * moss).toFixed(3)})`);
+  c.fillStyle = damp;
+  c.fillRect(0, h * 0.35, w, h * 0.65);
+  for (let i = 0; i < w * 0.6 * moss; i++) {
+    ellipse(c, r() * w, h - Math.pow(r(), 2.4) * h * 0.4, 0.8 + r() * 2, 0.6 + r() * 1.2, r() < 0.5 ? 'rgba(62,78,34,0.3)' : 'rgba(34,46,20,0.34)');
+  }
+}
+
 // Paint aged medieval wattle-and-daub plaster with damp streaks & subtle mottling.
 function paintPlasterRect(c, r, w, h, lit = 1.0, base = [152, 140, 122]) {
+  if (photo && paintWall(c, r, 0, 0, w, h, 'plaster', {spanX: 110, lit, tint: base, tintBy: 0.4})) return;
   c.save();
   const g = c.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, shadeCol(base, lit * 0.86));
@@ -415,18 +471,27 @@ function paintPlasterRect(c, r, w, h, lit = 1.0, base = [152, 140, 122]) {
 
 // Paint dark weathered medieval oak timber beam or plank.
 function paintTimberRect(c, r, x, y, w, h, lit = 1.0, horizontal = true, base = [82, 63, 45]) {
+  const thick = horizontal ? h : w, wide = thick > 12;
+  const real = photo && paintWall(c, r, x, y, w, h, wide ? 'planks' : 'beam',
+    wide ? {spanX: 44, lit, turn: !horizontal} : {spanX: thick * 9, spanY: thick, lit, tint: base, tintBy: 0.5, turn: !horizontal});
   c.save();
   const g = horizontal
     ? c.createLinearGradient(x, y, x, y + h)
     : c.createLinearGradient(x, y, x + w, y);
-  g.addColorStop(0, shadeCol(base, lit * 1.18));
-  g.addColorStop(0.35, shadeCol(base, lit * 0.98));
-  g.addColorStop(1, shadeCol(base, lit * 0.68));
+  if (real) {
+    g.addColorStop(0, 'rgba(255,226,180,0.16)');
+    g.addColorStop(0.35, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(10,6,3,0.42)');
+  } else {
+    g.addColorStop(0, shadeCol(base, lit * 1.18));
+    g.addColorStop(0.35, shadeCol(base, lit * 0.98));
+    g.addColorStop(1, shadeCol(base, lit * 0.68));
+  }
   c.fillStyle = g;
   c.fillRect(x, y, w, h);
 
   // Wood grain fibers
-  const lines = Math.max(2, Math.floor((horizontal ? h : w) * 0.8));
+  const lines = real ? 0 : Math.max(2, Math.floor((horizontal ? h : w) * 0.8));
   for (let i = 0; i < lines; i++) {
     c.fillStyle = r() < 0.6 ? 'rgba(20,14,9,0.26)' : 'rgba(170,142,110,0.14)';
     if (horizontal) {
@@ -471,10 +536,14 @@ function paintShingleRect(c, r, w, h, opts = {}) {
   c.fillStyle = '#241d17';
   c.fillRect(0, 0, w, h);
 
+  const slate = photo?.roof === 'slate';
+  const real = photo && paintWall(c, r, 0, 0, w, h, photo.roof, {
+    spanX: slate ? 100 : 80, spanY: slate ? 72 : 50, lit, tint: base, tintBy: photo.tint,
+  });
   const rowH = h / rows;
   // Draw top-to-bottom so lower rows visually tuck underneath—actually on real roofs
   // upper rows overlap lower rows! So draw bottom-to-top (row = rows-1 down to 0).
-  for (let row = rows - 1; row >= 0; row--) {
+  for (let row = real ? -1 : rows - 1; row >= 0; row--) {
     const y0 = row * rowH;
     // Slight directional falloff across slope: brighter near upper-left ridge, richer near eave
     const rowLit = lit * (1.06 - (row / rows) * 0.16);
@@ -646,6 +715,7 @@ function paintBarkSegment(c, r, x0, y0, w0, x1, y1, w1, base = [74, 62, 50], lit
 // ============================================================================
 // 1. HOUSE — Medieval timber-framed stone-wall cottage (~248w x ~205h)
 // ============================================================================
+const ROOFS = [{roof: 'slate', tint: 0.35}, {roof: 'slate', tint: 0.7}, {roof: 'clay', tint: 0.7}, {roof: 'clay', tint: 0.1}];
 function buildHouse(variant) {
   const seedInt = hashString(`house:${variant}`);
   const r = createRng(seedInt);
@@ -1132,7 +1202,7 @@ function buildHouse(variant) {
         moss: 0.52,
         sootCenter: chimneyU + U + ovU,
       });
-      roofSurface(c, house.roof, rLen, slopeLen);
+      if (!photo) roofSurface(c, house.roof, rLen, slopeLen);
 
       // Heavy ridge cap tiles along y = 0
       const capCount = 12;
@@ -1275,7 +1345,8 @@ function buildHouse(variant) {
     }
   }
 
-  return bakeSprite(w, h, ax, ay, seedInt, drawShadow, drawBody, 8);
+  if (ATLAS.walls) photo = ROOFS[variant];
+  try { return bakeSprite(w, h, ax, ay, seedInt, drawShadow, drawBody, 8); } finally { photo = null; }
 }
 
 // ============================================================================
@@ -2871,12 +2942,13 @@ function buildRuin(variant) {
 // ============================================================================
 // Blender WebP Atlas Loader & World/Graveyard Prop Sprites
 // ============================================================================
-const ATLAS = {trees: null, nature: null, graveyard: null, lands: null, places: null};
+const ATLAS = {trees: null, nature: null, graveyard: null, lands: null, places: null, walls: null};
 const ATLAS_KINDS = {
   trees: ['tree', 'pine', 'fir', 'birch', 'autumn', 'sapling', 'willow', 'deadtree'],
   nature: ['bush', 'fern', 'rock', 'pebbles', 'log', 'mushroom', 'ruin'],
   graveyard: ['tomb', 'open_grave', 'fence_x', 'fence_y', 'fence_post', 'mausoleum', 'grave_lantern'],
   lands: ['mangrove', 'swampstump', 'reeds', 'glowshroom', 'lilypad', 'snowpine', 'frozentree', 'snowbush', 'snowrock', 'icespike', 'campfire', 'waystone', 'tent', 'cliff', 'snowcliff'],
+  walls: ['house'],
   places: ['arch', 'pillar', 'statue', 'menhir', 'shrine', 'bones', 'ribs', 'skull', 'cart', 'boat', 'wreck', 'wreckage', 'barrels', 'tower', 'hut', 'cabin', 'totem', 'shroomtree', 'bell', 'standard', 'rack', 'ballista', 'cage', 'bench', 'shelf', 'sled', 'icearch', 'crystal'],
 };
 
@@ -2897,6 +2969,7 @@ for (const [name, file] of [
   ['graveyard', './map-graveyard.webp'],
   ['lands', './map-landprops.webp'],
   ['places', './map-places.webp'],
+  ['walls', './map-walls.webp'],
 ]) {
   if (typeof Image !== 'undefined') {
     const img = new Image();

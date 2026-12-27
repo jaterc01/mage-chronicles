@@ -11,6 +11,7 @@ const TEX_PAD = 8;
 const STEP = 4; // Coarse biome-evaluation stride (65x65 samples per 256x256 buffer)
 const GRID = BUF / STEP + 1;
 const GROUND_URL = new URL('./map-ground.webp', import.meta.url);
+const HOME_URL = new URL('./map-home.webp', import.meta.url); // the home island, from photographs: same four quadrants, cobbles last
 const LANDS_URL = new URL('./map-lands.webp', import.meta.url); // mud, snow / poison water, frozen ground
 
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -182,12 +183,12 @@ function buildFallbackLands() {
   }
   return data;
 }
-let landPixels = null, textures = false; // textures: the real ones were read, or cannot be
+let landPixels = null, homePixels = null;
 const getLandPixels = () => landPixels ??= buildFallbackLands();
 
 let groundPixels = null;
 function getGroundPixels() {
-  return groundPixels ??= buildFallbackAtlas();
+  return (land === 'home' && homePixels) || (groundPixels ??= buildFallbackAtlas());
 }
 
 async function readSheet(url) {
@@ -200,13 +201,23 @@ async function readSheet(url) {
   bmp.close?.();
   return ctx.getImageData(0, 0, TEX_SIZE * 2, TEX_SIZE * 2).data;
 }
-async function loadGroundPixels() {
-  if (typeof fetch !== 'function' || typeof createImageBitmap !== 'function') return false;
-  const [ground, lands] = await Promise.all([GROUND_URL, LANDS_URL].map(url => readSheet(url).catch(() => null)));
-  groundPixels = ground || groundPixels;
-  landPixels = lands || landPixels;
-  textures = true;
-  return !!(ground || lands);
+// The home island needs only its own sheet. The other maps' sheets follow it quietly, ready for the first journey.
+const sheets = {}, textures = {}; // textures: which sheets were read, or cannot be
+const sheetFor = id => id === 'home' ? 'home' : 'lands';
+function loadGroundPixels(id) {
+  const name = sheetFor(id);
+  return sheets[name] ??= (async () => {
+    if (typeof fetch !== 'function' || typeof createImageBitmap !== 'function') return;
+    if (name === 'home') {
+      homePixels = await readSheet(HOME_URL).catch(() => null);
+      if (!homePixels) await loadGroundPixels('lands');
+    } else {
+      const [ground, lands] = await Promise.all([GROUND_URL, LANDS_URL].map(url => readSheet(url).catch(() => null)));
+      groundPixels = ground || groundPixels;
+      landPixels = lands || landPixels;
+    }
+    textures[name] = true;
+  })();
 }
 
 function stone(c, x, y, w, h, angle, r) {
@@ -267,6 +278,7 @@ const gWater = new Float32Array(GRID * GRID);
 const gIce = new Float32Array(GRID * GRID);
 const gLake = new Float32Array(GRID * GRID);
 const gPave = new Float32Array(GRID * GRID);
+const gSquare = new Float32Array(GRID * GRID); // distance to the middle of the village square, in tiles
 const uLUT = new Int32Array(BUF);
 const u2LUT = new Int32Array(BUF);
 const vLUT = new Int32Array(BUF);
@@ -442,6 +454,8 @@ function paintPatch(i, j, square) {
   const wild = getLandPixels();
   let far = false; // swamp or snow
   let laid = false; // lakes or paving
+  const real = tex === homePixels;
+  let cobbled = false;
 
   // 1. Evaluate biome & road weights on coarse 65x65 grid
   for (let gy = 0; gy < GRID; gy++) {
@@ -469,6 +483,10 @@ function paintPatch(i, j, square) {
       gPave[idx] = b.pave;
       far ||= b.swamp + b.frost > 0.005;
       laid ||= b.lake + b.pave > 0.005;
+      if (real) {
+        gSquare[idx] = Math.hypot(tx - 16, ty - 16);
+        cobbled ||= gSquare[idx] < 6.4;
+      }
     }
   }
 
@@ -617,7 +635,12 @@ function paintPatch(i, j, square) {
           if (laid) {
             const pave = gPave[i00] * w00 + gPave[i10] * w10 + gPave[i01] * w01 + gPave[i11] * w11;
             const lake = gLake[i00] * w00 + gLake[i10] * w10 + gLake[i01] * w01 + gLake[i11] * w11;
-            if (pave > 0.01) {
+            if (pave > 0.01 && real) {
+              const show = clamp01(pave * 1.5 - 0.25 + (tex[gIdx] - 102) * 0.012);
+              r += (tex[gIdx] - r) * show;
+              g += (tex[gIdx + 1] - g) * show;
+              b += (tex[gIdx + 2] - b) * show;
+            } else if (pave > 0.01) {
               // Worn slabs, two to a tile, with grass or snow in the joints.
               const px = left + u, py = top + v, a = px / 96 + py / 48 + 0.5, e = py / 48 - px / 96 + 0.5;
               const row = Math.floor(e * 2), fa = a * 2 + (row & 1) * 0.5, slab = Math.floor(fa);
@@ -630,7 +653,7 @@ function paintPatch(i, j, square) {
               b += (tex[gIdx + 2] * s * 0.96 - b) * show;
             }
             if (lake > 0.01) {
-              const [lr, lg, lb] = LAKES[land], ripple = (tex[fIdx + 1] - 62) * 0.16 + (tex[gIdx] - 70) * 0.12;
+              const [lr, lg, lb] = LAKES[land], ripple = (tex[fIdx + 1] - 62) * 0.16 + (real ? 0 : (tex[gIdx] - 70) * 0.12);
               const rim = Math.max(0, 1 - Math.abs(lake - 0.2) * 5), foam = Math.max(0, 1 - Math.abs(lake - 0.5) * 8);
               const deep = smoothstep(0.34, 0.6, lake), dim = 1 - rim * 0.45, dark = 1.25 - lake * 0.4;
               if (land === 'frost') {
@@ -642,6 +665,19 @@ function paintPatch(i, j, square) {
                 g = mix(g * dim, lg * dark + ripple, deep) + foam * 32;
                 b = mix(b * dim, lb * dark + ripple, deep) + foam * 30;
               }
+            }
+          }
+
+          if (cobbled) {
+            // The square: whole stones hold out at the worn rim, and two darker rings mark its middle.
+            const far = gSquare[i00] * w00 + gSquare[i10] * w10 + gSquare[i01] * w01 + gSquare[i11] * w11;
+            const show = clamp01((5.3 - far) * 1.15 + (tex[gIdx] - 102) * 0.016);
+            if (show > 0.01) {
+              const ring = Math.max(smoothstep(0.16, 0.06, Math.abs(far - 4.3)), smoothstep(0.14, 0.05, Math.abs(far - 1.7)));
+              const tone = 1.1 - ring * 0.36 - smoothstep(3.6, 5.6, far) * 0.12;
+              r += (tex[gIdx] * tone * 1.03 - r) * show;
+              g += (tex[gIdx + 1] * tone - g) * show;
+              b += (tex[gIdx + 2] * tone * 0.95 - b) * show;
             }
           }
 
@@ -658,7 +694,7 @@ function paintPatch(i, j, square) {
   c.putImageData(image, 0, 0);
   paintGroundDetails(c, left, top, i, j);
 
-  if (land === 'home' && left < 360 && left + BUF > -360 && top < 960 && top + BUF > 580) {
+  if (land === 'home' && !real && left < 360 && left + BUF > -360 && top < 960 && top + BUF > 580) {
     c.drawImage(square, -355 - left, 588 - top);
   }
   return canvas;
@@ -666,11 +702,16 @@ function paintPatch(i, j, square) {
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   let square;
-  // Painting starts with the real textures at hand, so nothing is painted twice.
-  const ready = loadGroundPixels();
-  self.onmessage = async ({data}) => {
-    await ready;
-    if (data.map) return learn(data.map, data.extra);
+  // Painting starts with the real textures at hand, so nothing is painted twice. One message at a time.
+  let turn = Promise.resolve();
+  self.onmessage = ({data}) => { turn = turn.then(() => handle(data)); };
+  const handle = async data => {
+    if (data.map) {
+      learn(data.map, data.extra);
+      await loadGroundPixels(land);
+      if (land === 'home') setTimeout(() => loadGroundPixels('lands'), 4000);
+      return;
+    }
     try {
       const image = patch(data.i, data.j, square ??= plaza()).transferToImageBitmap();
       self.postMessage({id: data.id, image}, [image]);
@@ -692,7 +733,7 @@ export function createLand(map, extra = {}) {
   extra = {id: extra.id, look: extra.look, roads: extra.roads};
   learn(map, extra);
   const cache = new Map(), rough = new Set();
-  let square, waiting = 0, textured = textures;
+  let square, waiting = 0, textured = textures[sheetFor(extra.id || 'home')];
   const draw = (i, j) => {
     if (!textured) rough.add(i + ':' + j);
     return patch(i, j, square ??= plaza());
@@ -722,7 +763,7 @@ export function createLand(map, extra = {}) {
   }
 
   // The page itself paints only when no painter can. Patches made before the textures came are redone.
-  if (!textured) loadGroundPixels().then(() => {
+  if (!textured) loadGroundPixels(extra.id || 'home').then(() => {
     textured = true;
     for (const key of rough) { cache.get(key)?.close?.(); cache.delete(key); }
     if (rough.size) bounds = null;
