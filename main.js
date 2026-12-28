@@ -17,7 +17,7 @@ import {Bar,PAGES,facts,knows,levelOf,spellbook} from './skillbar.js';
 import {absent,carryOf,ladenAt,lacks,spare,swornOf} from './squad.js';
 import {Strip,carriers,company,orders,squadKey} from './company.js';
 import {hue,kin} from './spells.js';
-import {createAtlas,pathway} from './atlas.js';
+import {createAtlas,arrow,pathway} from './atlas.js';
 import {LANDS,landOf,setLand,stormy,STORM} from './lands.js';
 import {sceneOf} from './score.js';
 const $=id=>document.getElementById(id);
@@ -180,10 +180,12 @@ slot('potions','blue',()=>activate('blue'),'R');
 slot('tools','bag',()=>panel('bag'));
 slot('tools','save',()=>panel('save'));
 slot('tools','menu',()=>$('tools').classList.toggle('fold')).title='收合工具列';
-const compactTools=matchMedia('(max-width: 680px)');
+const compactTools=matchMedia('(max-width: 680px), (max-height: 460px) and (max-width: 1000px) and (orientation: landscape)');
 function fitTools(){ $('tools').classList.toggle('fold',compactTools.matches) }
 fitTools();
 compactTools.addEventListener('change',fitTools);
+// A tool that opens something puts the list away again. The two for sound stay for another press.
+for(const type of ['pointerup','click'])$('tools').addEventListener(type,e=>{const k=e.target.closest('.slot')?.dataset.k;if(k&&!['menu','sound','music'].includes(k)&&(type==='click'||e.pointerType==='touch'&&!tips.ate(e.pointerId)))fitTools()});
 // The bar has three pages for each layout. What is on them is the player's choice.
 let bar,quick=storage.get('quick')==='1';
 // Without the guiding text there is more world to see. It is the player's choice and is remembered.
@@ -443,7 +445,7 @@ function applyState(out,op,commands){
   if(wound)motion.impact=performance.now()+(wound.arrow?290:wound.source===me.id?0:130);
   motion.sync(me,[...state.players,...state.monsters,...state.pets],solo?state.time:syncedAt,op==='join');
   if(commands.some(c=>c.type==='stop')&&!direction&&me.x===motion.pos.x&&me.y===motion.pos.y)motion.release=null;
-  if(pending&&distance(me,pending)<=1){service=pending;pending=null;send({type:'stop'});panel('shop')}
+  if(pending&&distance(me,pending)<=1){service=pending;pending=null;send({type:'stop',arrived:true});panel('shop')}
   if(op==='join'){
     shortcuts();
     // Event numbers start over when the world comes back from a checkpoint.
@@ -467,10 +469,11 @@ function applyState(out,op,commands){
    if(e.type==='speak'&&distance(me,e)<=16){
     speech(e);log(e.name+'：'+e.text);
     const need=e.part==='meet'&&lacks(data,me,e.sworn);
-    if(need)toast('沒有「'+data.saga.list[need].relic+'」，牠的力量倍增',2);
+    // The quest button says that something is missing, and tells what when it is pressed.
+    if(need){ui.oath=e.sworn;questBtn.classList.add('need')}
    }
    if(e.type==='keepsake'&&e.target===me.id){
-    const text='獲得信物 · '+e.text+'，線索已記入任務';toast(text,1);log(text);ui.oath=e.sworn;questBtn.classList.add('fresh');
+    const text='獲得信物 · '+e.text;toast(text,1);log(text);ui.oath=e.sworn;questBtn.classList.add('fresh');
    }
    if(e.type==='warning'&&distance(me,e)<=6)toast('領主蓄力！快離開紅色範圍',2);
    if(e.source===me.id&&['msg','capture','unlock'].includes(e.type)){
@@ -699,13 +702,19 @@ function combatFeedback(before,events){
 }
 // The state of the rift nearby: where it is, and how the fight goes.
 let riftKey='';
+bindTap($('rift'),()=>tips.open($('rift')));
 function riftPanel(){
  const r=state.rift,on=!!r&&(r.open||distance(me,r)<=40);
  $('rift').hidden=!on;
  if(!on){riftKey='';return}
  const left=Math.max(0,Math.ceil((r.until-state.time)/1000)),next=r.goals.find(n=>r.kills<n);
- txt('riftName',r.open?'裂隙　'+left+' 秒':'附近有裂隙');
- txt('riftInfo',r.open?'擊倒 '+r.kills+(next?' / '+next+'　獎勵 '+r.goals.filter(n=>r.kills>=n).length+' 級':'　最高獎勵'):pathway(me,r)+' '+distance(me,r)+' 格，碰觸後守 60 秒');
+ // Only a sign and a number. Holding a finger on it tells the rest.
+ txt('riftName',r.open?left+' 秒':arrow(me,r)+' '+distance(me,r));
+ txt('riftInfo',r.open?r.kills+(next?'/'+next:' ★'):'');
+ const head=r.open?'裂隙　'+left+' 秒':'附近有裂隙',more=(r.open?'擊倒 '+r.kills+(next?' / '+next+'　獎勵 '+r.goals.filter(n=>r.kills>=n).length+' 級':'　最高獎勵'):pathway(me,r)+' '+distance(me,r)+' 格，碰觸後守 60 秒');
+ // What was read before the rift opened is no longer true.
+ if(tips.shown===$('rift')&&!$('rift').dataset.tip?.startsWith(head.slice(0,2)))tips.hide();
+ $('rift').dataset.tip=head+'\n'+more;
  const bar=r.open?r.kills/r.goals.at(-1):0;
  if(riftKey!==String(bar)){riftKey=String(bar);$('rift').style.setProperty('--v',Math.min(100,bar*100)+'%')}
 }
@@ -1153,7 +1162,7 @@ function panel(which,firstTab='items'){
  if(which==='skills')showSkills();
  if(which==='academy')showAcademy(me.school||'ice');
  if(which==='shop')trade();
- if(which==='quest'){questBtn.classList.remove('fresh');storage.set('oath',1);showQuest()}
+ if(which==='quest'){questBtn.classList.remove('fresh','need');storage.set('oath',1);showQuest()}
  if(which==='atlas'){
   worldMap();
   const s=stoneNear();

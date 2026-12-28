@@ -86,7 +86,8 @@ export class Solo {
   command(c){
     const w=this.world,p=this.player;
     if(c.type==='step'&&(this.walk?.dx!==c.dx||this.walk?.dy!==c.dy)||c.type==='move')this.turn=c.type==='step'?c:null;
-    if(c.type==='stop'){this.turn=null;this.halt=!!this.leg}
+    // Having arrived, she finishes the step she is on. Any other stop may take it back.
+    if(c.type==='stop'){this.turn=null;this.halt=!!this.leg&&!c.arrived}
     else if(c.type==='step'||c.type==='move')this.halt=false;
     if(c.type==='step'){
       if(this.walk?.dx!==c.dx||this.walk?.dy!==c.dy)this.assistAt=w.time+125;

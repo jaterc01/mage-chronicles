@@ -7,10 +7,12 @@ const PAINT={village:['#7d7a52','#2a2b1c'],forest:['#3f5433','#131c12'],grave:['
   castle:['#5d5750','#17151a'],swamp:['#4a5238','#141b14'],frost:['#a3b8c4','#40525f']};
 const LAKE={village:'#2f6675',forest:'#2f6675',grave:'#25404a',castle:'#1e3245',swamp:'#1f4433',frost:'#8fc3dc'};
 const DIRS=['右下','下','左下','左','左上','上','右上','右'];
-export const pathway=(from,to)=>{
+const eighth=(from,to)=>{
   const x=(to.x-to.y)-(from.x-from.y),y=((to.x+to.y)-(from.x+from.y))/2;
-  return DIRS[(Math.round(Math.atan2(y,x)*4/Math.PI)+15)%8];
+  return (Math.round(Math.atan2(y,x)*4/Math.PI)+15)%8;
 };
+export const pathway=(from,to)=>DIRS[eighth(from,to)];
+export const arrow=(from,to)=>'↘↓↙←↖↑↗→'[eighth(from,to)];
 
 export function createAtlas(data){
   const {map,look=[],places=[]}=data,H=map.length,W=map[0].length;

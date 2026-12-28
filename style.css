@@ -407,20 +407,23 @@ label{display:none}.gold{padding:8px 0;margin-top:9px}
 }
 
 /* The new lands: rift, blizzard and the map of the world. */
-#hud>#rift{right:var(--r);top:calc(var(--t) + 262px);padding:6px 12px 9px;text-align:right;pointer-events:none;border-color:#9a63e0;background:linear-gradient(90deg,#b06bff 0 var(--v,0%),#2b1a3d var(--v,0%)) bottom/100% 4px no-repeat,#15101ccc;z-index:2}
-#rift b{display:block;color:#e3c8ff;font-size:15px}#rift small{display:block;color:#cbb6e2;font-size:13px}
+/* A small sign beside the quest button, out of the way of the fight. */
+#hud>#rift{right:calc(var(--r) + 216px);top:calc(var(--t) + 70px);min-width:44px;height:44px;padding:3px 9px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;touch-action:none;pointer-events:auto;border-color:#9a63e0;background:linear-gradient(90deg,#b06bff 0 var(--v,0%),#2b1a3d var(--v,0%)) bottom/100% 4px no-repeat,#15101ccc;z-index:2}
+#rift b{display:block;color:#e3c8ff;font-size:14px;line-height:1.2}#rift small{display:block;color:#cbb6e2;font-size:12px;line-height:1.2}#rift small:empty{display:none}
 #rift[hidden]{display:none!important}
 #place.storm{color:#bfe6ff}
 #window:has(.worldMap){width:min(720px,96vw,max(340px,calc((94dvh - 150px)*2.5)))}
 .worldMap{display:block;margin:6px 0;width:100%;height:auto;background:#07090b;border:1px solid #6d5a3a}
 .ports{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .ports button{min-height:48px;margin:0}.ports small{display:block;color:#cdbb94;font-size:12px}
-@media(max-height:540px) and (orientation:landscape){
-#hud>#rift{right:auto;left:var(--l);top:calc(var(--t) + 128px);text-align:left;padding:4px 10px 7px}
-#rift b{font-size:14px}#rift small{font-size:12px}
-}
 @media(max-width:700px) and (orientation:portrait){
-#hud>#rift{top:calc(var(--t) + 264px)}
+#hud>#rift{right:calc(var(--r) + 50px);top:calc(var(--t) + 52px)}
+/* Upright, the fight fills the middle. Words go above it or below it. */
+#hud.quiet #enemy{top:calc(var(--t) + 132px)}
+#toast{top:calc(52% + 62px)}
+#map{top:calc(var(--t) + 102px)}#place{top:calc(var(--t) + 189px)}
+/* The open tool list needs this corner for itself. */
+#hud:has(>#tools:not(.fold)) :is(#quest,#rift,#map,#place){visibility:hidden}
 }
 /* The curtain between two maps. */
 #journey{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 50% 45%,#10202c,#03070b 70%);animation:curtain .35s ease-out}
@@ -440,14 +443,21 @@ html[lang=en] .en{display:none}
 html[lang=en] h1{font-size:clamp(26px,3.4vw,44px);letter-spacing:.04em}
 
 /* The quest list and the words of the sworn. */
-#quest{position:absolute;top:calc(var(--t) + 58px);right:calc(var(--r) + 164px);width:44px;height:44px;pointer-events:auto;z-index:4}
+#quest{position:absolute;top:calc(var(--t) + 70px);right:calc(var(--r) + 164px);width:44px;height:44px;pointer-events:auto;z-index:4}
 #quest.fresh{box-shadow:0 0 0 2px #ffe2a0,0 0 16px #ffc65c;animation:questGlow 1.6s ease-in-out infinite alternate}
 @keyframes questGlow{to{box-shadow:0 0 0 2px #ffe2a0,0 0 26px #ffc65c}}
 @media(prefers-reduced-motion:reduce){#quest.fresh{animation:none}}
 #speech{position:absolute;left:50%;bottom:calc(var(--b) + var(--size) + 74px);transform:translateX(-50%);width:max-content;max-width:min(560px,64vw);text-align:center;pointer-events:none;z-index:6;padding:8px 26px;background:linear-gradient(90deg,#0000,#07090de0 18%,#07090de0 82%,#0000);color:#f3ead4;font:17px/1.6 Georgia,"Noto Serif TC","PMingLiU",serif;text-shadow:0 1px 3px #000}
 #speech[hidden]{display:none}
-@media(max-height:460px) and (orientation:landscape){#speech{bottom:calc(var(--b) + 122px);max-width:46vw;padding:5px 22px;font-size:16px;line-height:1.45}}
-@media(max-width:700px) and (orientation:portrait){#quest{top:calc(var(--t) + 52px);right:var(--r)}#speech{bottom:auto;top:55%;max-width:84vw}}
+#quest.need::after{content:'!';position:absolute;right:-7px;top:-8px;width:21px;height:21px;border-radius:50%;background:#c8321f;color:#fff;font:bold 15px/21px Georgia,serif;text-align:center;box-shadow:0 0 10px #ff5a3c}
+@media(max-height:460px) and (orientation:landscape){#speech{bottom:calc(var(--b) + 112px);max-width:56vw;padding:4px 22px;font-size:15px;line-height:1.45}#hud #speech b{display:inline;margin-right:.7em}#hud.quiet #enemy{left:var(--l);top:calc(var(--t) + 84px);transform:none;max-width:34vw}}
+/* A phone on its side keeps four tools. The signs stand beside them, all in one row above the fight. */
+@media(max-height:460px) and (max-width:1000px) and (orientation:landscape){
+#tools.fold .slot:is([data-k=book],[data-k=bag],[data-k=save]){display:block}
+#quest{top:var(--t);right:calc(var(--r) + 202px)}#hud>#rift{top:var(--t);right:calc(var(--r) + 252px)}
+#hud:has(>#tools:not(.fold)) :is(#quest,#rift,#squad){visibility:hidden}
+}
+@media(max-width:700px) and (orientation:portrait){#quest{top:calc(var(--t) + 52px);right:var(--r)}#speech{bottom:auto;top:52%;max-width:84vw}}
 #speech b{display:block;font-size:13px;color:#ffb27a;letter-spacing:.08em}
 .oathIntro{color:#d9c79a;line-height:1.6}
 .oaths{display:grid;gap:4px;margin-top:8px}

@@ -47,6 +47,8 @@ export function createTips({box,find,describe}){
   },{capture:true});
   // The journal scrolls by itself. Only the list that holds the button matters.
   document.addEventListener('scroll',e=>{if(at&&e.target.contains?.(at.el))hide()},{capture:true,passive:true});
+  // A sign on the screen that is pressed tells what it means.
+  const open=el=>{hide();if(show(el))later(hide,STAY)};
   // True for the finger that asked a question: lifting it must not press the button as well.
-  return {hide,ate:id=>ate!==null&&ate===id,get shown(){return shown}};
+  return {hide,open,ate:id=>ate!==null&&ate===id,get shown(){return shown}};
 }
