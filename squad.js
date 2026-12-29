@@ -10,7 +10,8 @@ export const ladenAt=(data,p)=>Math.floor(carryOf(data,p)*data.rules.laden);
 export const spare=(data,p)=>Object.entries(p.items).flatMap(([k,n])=>{
   const i=data.items[k],price=data.shop[k]||i.worth;
   if(!price)return [];
-  const many=i.slot&&!i.rare?n-1:i.teach&&p.spells?.includes(i.teach)||i.pact&&p.pacts?.includes(i.pact)?n:0;
+  // A second contract makes the creature stronger, up to five stars. Only the rest is for sale.
+  const many=i.slot&&!i.rare?n-1:i.teach&&p.spells?.includes(i.teach)||i.rune&&p.runes?.includes(i.rune)?n:i.pact&&p.pacts?.includes(i.pact)?n-5+(p.stars?.[i.pact]||0):0;
   return many>0?[[k,many,Math.max(1,Math.floor(price/2))]]:[];
 });
 export const slotsFor=(data,cha)=>Math.max(1,data.rules.squadCha.filter(n=>cha>=n).length);

@@ -1,5 +1,8 @@
 import {createTips} from './tips.js';
 import {sagaPanel} from './saga.js';
+import {guidePanel} from './guide.js';
+import {tierPicker,trialPanel} from './ordeal.js';
+import {castCost} from './runes.js';
 import {createRenderer} from './render.js';
 import {createFX} from './juice.js';
 import {Motion} from './motion.js';
@@ -48,7 +51,7 @@ const mapLooks=()=>{
 };
 function showMap(m){
  for(const k of MAP)data[k]=m[k]??(k==='id'?'home':[]);
- setLand(data.id,data.look);
+ data.land=m.land;setLand(m.land||data.id,data.look);
  npcs.splice(0,npcs.length,...data.npcs.map(n=>({...n,kind:'npc',dx:1,dy:1})));
  motion=new Motion(data.map);atlas=createAtlas(data);fx.map=data.map;
  renderer?.dispose();
@@ -87,8 +90,8 @@ const mob=id=>state.monsters.find(a=>a.id===id&&!a.hidden);
 const ally=id=>state.players.find(a=>a.id===id)||state.pets.find(a=>a.id===id);
 const digits='1234567890-=',potionKeys={q:'red',r:'blue',f:'green'};
 let service=null,pending=null;
-const titles={attack:'敲杖 · 空白鍵',lock:'切換目標 · Tab',pick:'拾取 · E',minimap:'小地圖',atlas:'世界地圖 · N',quest:'任務 · J',music:'關閉背景音樂',save:'存檔與設定',sound:'靜音',mute:'開啟音效',bag:'背包 · B',pet:'召喚隊伍'};
-let omenLessons=Number(storage.get('omen')||0);
+const titles={attack:'敲杖 · 空白鍵',lock:'切換目標 · Tab',pick:'拾取 · E',dodge:'閃避 · Shift · 紅框填滿前最後一刻躲開，下一發法術更強',minimap:'小地圖',atlas:'世界地圖 · N',quest:'任務 · J',music:'關閉背景音樂',save:'存檔與設定',sound:'靜音',mute:'開啟音效',bag:'背包 · B',pet:'召喚隊伍'};
+let omenLessons=Number(storage.get('omen')||0),grazes=Number(storage.get('graze')||0);
 // A rare find (1) keeps its line against everyday news (0). A warning (2) goes over everything.
 let toastRank=0;
 function toast(t,rank=0){
@@ -109,8 +112,10 @@ const tips=createTips({box:$('tip'),
  find:t=>{const b=t.closest?.('[data-tip],[data-k],button[title]');return b&&b!==attack&&!b.closest('#stick')?b:null},
  describe(b,title){
   const k=b.dataset.k,s=data.skills[k],item=data.items[k];
+  // Nobody asks what a dodge is while something is about to strike.
+  if(k==='dodge'&&finger&&state?.monsters.some(m=>distance(me,m)<=8))return [];
   if(b.dataset.tip)return b.dataset.tip.split('\n');
-  if(s)return [s.name,facts(s),s.book&&me&&!me.spells.includes(k)?'還沒學會。法術書由 '+carriers(data,'tome.'+k).join('、')+' 掉落':s.level>(me?.level||1)?'Lv.'+s.level:'',s.desc].filter(Boolean);
+  if(s)return [s.name,facts(s,me||{},k),s.book&&me&&!me.spells.includes(k)?'還沒學會。法術書由 '+carriers(data,'tome.'+k).join('、')+' 掉落':s.level>(me?.level||1)?'Lv.'+s.level:'',s.desc].filter(Boolean);
   if(item)return [item.name,itemTitle(k).split(' · ').slice(1).join(' · '),item.desc].filter((t,i,a)=>t&&a.indexOf(t)===i);
   return title?title.split(' · '):[];
  }});
@@ -226,6 +231,17 @@ const selfHeal=slot('combat','heal',()=>activate('heal',me.id));
 selfHeal.classList.add('self');selfHeal.title='Self · 自我治癒';
 const pick=slot('combat','pick',()=>{if(performance.now()>=pickReady)send({type:'pick'})},'E');
 slot('combat','lock',()=>pickOut(),'⇥');
+// Out of the red light at once. It answers to the first touch, not to the lifting finger.
+const dodgeBtn=slot('combat','dodge',null,'⇧');
+dodgeBtn.onpointerdown=e=>{e.preventDefault();dodge()};
+let stepBack=0;
+function dodge(){
+ if(!me||!solo||me.cd.dodge>serverTime())return;
+ send({type:'dodge',dx:direction?.[0]||0,dy:direction?.[1]||0});
+ // Whoever is attacking by itself does not run straight back into it.
+ // The broken spell no longer holds her feet either.
+ stepBack=performance.now()+700;queued=null;holdUntil=0;
+}
 const attack=slot('combat','attack',null,'␣');
 attack.onpointerdown=e=>{attack.setPointerCapture(e.pointerId);repeatAttack='touch';smite();lastAttack=performance.now()};
 attack.onpointerup=attack.onpointercancel=attack.onlostpointercapture=()=>{if(repeatAttack==='touch')repeatAttack=false};
@@ -475,6 +491,10 @@ function applyState(out,op,commands){
    if(e.type==='keepsake'&&e.target===me.id){
     const text='獲得信物 · '+e.text;toast(text,1);log(text);ui.oath=e.sworn;questBtn.classList.add('fresh');
    }
+   if(e.type==='graze'&&e.source===me.id&&grazes<3){grazes++;storage.set('graze',grazes);toast('驚險閃過！下一發法術更強')}
+   if(e.type==='rival'&&e.target===me.id){const text='宿敵「'+e.name+'」　−'+e.value+' 金幣';toast(text,2);log(text)}
+   if(e.type==='revenge'&&e.source===me.id){const text='打倒宿敵「'+e.name+'」，奪回 '+e.value+' 金幣';toast(text,1);log(text)}
+   if(e.type==='triumph'&&e.source===me.id)log(e.value?'通過試煉，開放難度 '+e.value:'通過試煉');
    if(e.type==='warning'&&distance(me,e)<=6)toast('領主蓄力！快離開紅色範圍',2);
    if(e.source===me.id&&['msg','capture','unlock'].includes(e.type)){
     if(!dialog.open)toast(e.text);log(e.text);
@@ -548,7 +568,7 @@ function press(k,clicked=false){
  if(s.aim==='enemy'&&mob(target)&&(quick||!clicked))return activate(k);
  if(s.aim==='ally'&&(alone||quick))return activate(k,ally(target)?target:me.id);
  if(s.aim==='ground'&&quick&&mob(target))return aimed(k,{x:mob(target).x,y:mob(target).y});
- if(me.mp<s.mp)return toast('魔力不足');
+ if(me.mp<castCost(me,k,s.mp))return toast('魔力不足');
  if(s.aim!=='ally'&&inVillage())return toast(SAFE);
  startAim({k,kind:s.aim,range:s.range,area:s.area,color:hue[k]||hue[kin[k]]||hue.light},s.name,
   {enemy:'點選要攻擊的敵人',ally:'點選自己、召喚怪物或隊友',ground:'點選施放地點'}[s.aim],
@@ -655,6 +675,7 @@ function chase(id,k,again=false){
  queued=null;
  hunt.start(id,k,again,performance.now());pursue(performance.now());
 }
+const marked=()=>[...state.zones,...state.fields.filter(f=>f.foe)].some(z=>distance(me,z)<=z.r+2)||state.monsters.some(m=>m.slam>state.time&&distance(me,m)<=5);
 function pursue(ms){
  const foe=who(hunt.id);
  let k=hunt.skill,reason=foe&&blocked(k,foe,serverTime());
@@ -664,6 +685,8 @@ function pursue(ms){
    reason===''&&!me.casting&&me.cd[k]>serverTime()+700&&distance(me,foe)<=1)){
   k='attack';reason=blocked(k,foe,serverTime());
  }
+ // After a dodge she waits for the marked ground to clear before she walks up again.
+ if(reason===FAR&&!direction&&ms<stepBack+4000&&marked())return;
  const next=direction?'stop':hunt.step(me,foe,reason,ms);
  if(next==='stop'){
   if(foe&&!direction)toast(reason&&reason!==FAR&&reason!==SAFE?reason:mob(hunt.id)?'走不到這個敵人':'走不到那裡');
@@ -702,9 +725,26 @@ function combatFeedback(before,events){
 }
 // The state of the rift nearby: where it is, and how the fight goes.
 let riftKey='';
-bindTap($('rift'),()=>tips.open($('rift')));
+bindTap($('rift'),()=>state.trial?panel('trial'):tips.open($('rift')));
+bindTap($('stakeTake'),()=>send({type:'stake'}));
+bindTap($('stakeMore'),()=>send({type:'stake',more:true}));
+let asked=0;
+// The same sign counts the enemies of a trial. After each round the gifts open by themselves.
+function trialSign(t){
+ const total=data.rules.trial.rounds;
+ $('rift').hidden=false;riftKey='';
+ txt('riftName','試煉 '+Math.max(1,t.round)+'/'+total);txt('riftInfo',t.phase==='fight'?'剩 '+t.left:t.phase==='pick'?'選強化':t.phase==='won'?'通過':'');
+ $('rift').dataset.tip='試煉\n'+(t.phase==='fight'?'還剩 '+t.left+' 隻':'準備下一關');
+ $('rift').style.setProperty('--v',100*t.round/total+'%');
+ const call=t.phase+t.round;
+ if(['pick','won'].includes(t.phase)&&asked!==call&&!dialog.open){asked=call;panel('trial')}
+}
 function riftPanel(){
- const r=state.rift,on=!!r&&(r.open||distance(me,r)<=40);
+ const r=state.rift,on=!!r&&!r.offer&&(r.open||distance(me,r)<=40);
+ $('stake').hidden=!r?.offer;
+ if(r?.offer){txt('stakeLeft',Math.max(0,Math.ceil((r.until-state.time)/1000)));txt('stakeMore','再守一輪　獎勵 ×'+2**r.round)}
+ if(state.trial)return trialSign(state.trial);
+ asked=0;
  $('rift').hidden=!on;
  if(!on){riftKey='';return}
  const left=Math.max(0,Math.ceil((r.until-state.time)/1000)),next=r.goals.find(n=>r.kills<n);
@@ -739,6 +779,10 @@ function update(before,events){
  const land=landOf(me.x,me.y),storm=land==='frost'&&state.storm>t?state.storm-t:0;
  const sign=data.places.filter(p=>p.level&&distance(p,me)<=9).sort((a,b)=>distance(a,me)-distance(b,me))[0],level=sign?.level||LANDS[land].level?.join('–');
  txt('place',(sign&&!safe?sign.name:LANDS[land].name)+'　'+(safe?land==='village'?'Safety Zone':'營地 · 安全':storm?'暴風雪 '+Math.ceil(storm/1000)+' 秒'+(me.warm?' · 火邊溫暖':''):level?'Lv. '+level:'狩獵區')+(solo?'':'　'+state.players.length+'/5'));
+ if(state.trial)$('place').textContent='試煉場';
+ if(me.tier>1)$('place').textContent+='　難度 '+me.tier;
+ $('hud').classList.toggle('keen',me.keenUntil>t);
+ dodgeBtn.hidden=!solo;
  $('place').classList.toggle('storm',!!storm&&!me.warm&&!safe);
  riftPanel(land);
  fx.scene({...sceneOf({land,storm:!!storm,
@@ -779,10 +823,10 @@ function update(before,events){
   if(!k)continue;
   const left=(me.cd[data.items[k]?'drink':k]||0)-t,s=data.skills[k],cover=b.querySelector('b');
   put(cover,left>0?(left/1000).toFixed(1):'');
-  if(left>0)cover.style.setProperty('--left',Math.min(1,left/(s?.cd||2000)).toFixed(3));
+  if(left>0)cover.style.setProperty('--left',Math.min(1,left/(s?.cd||(k==='dodge'?2500:2000))).toFixed(3));
   if(b.parentElement.id==='spells'){
    b.classList.toggle('shut',!!s&&!knows(me,s,k));
-   b.classList.toggle('dry',s?me.mp<s.mp:!me.items[k]);
+   b.classList.toggle('dry',s?me.mp<castCost(me,k,s.mp):!me.items[k]);
    b.classList.toggle('aiming',aim?.k===k);
   }
  }
@@ -842,7 +886,7 @@ function visit(n){
    pending=n;send({type:'move',x:n.x,y:n.y});toast('前往'+n.title);
  }else{service=n;panel('shop')}
 }
-const inventoryKey=()=>JSON.stringify([me.gear,me.items,me.bank,me.bonus,me.gold,me.collection,me.doll,me.form,me.seals,state.castle,me.stored]);
+const inventoryKey=()=>JSON.stringify([me.gear,me.items,me.bank,me.bonus,me.gold,me.collection,me.doll,me.form,me.seals,state.castle,me.stored,me.tier,me.tierMax]);
 let shoppingGear=false;
 function trade(){
  bagKey=inventoryKey();content.replaceChildren();
@@ -868,7 +912,7 @@ function trade(){
   if(extra.length){
    const all=btn('一次賣掉多餘物品　+'+worth+' 金幣',()=>{if(confirm('要賣掉這些嗎？\n'+extra.map(([k,n])=>data.items[k].name+' ×'+n).join('、')))send({type:'sellspare'})});
    all.className='wide';content.insertBefore(all,nav.nextSibling);
-   const note=el('small','重複的普通裝備各留一件，已學會的法術書和契約全賣。稀有裝備與藥水不會動。');content.insertBefore(note,all.nextSibling);
+   const note=el('small','重複的普通裝備各留一件，已學會的法術書和滿星的契約全賣。稀有裝備與藥水不會動。');content.insertBefore(note,all.nextSibling);
   }
   // Finds that no shop stocks still have a price.
   const finds=Object.keys(me.items).filter(k=>!data.shop[k]&&data.items[k].worth&&!!data.items[k].slot===shoppingGear);
@@ -877,7 +921,8 @@ function trade(){
  }
  if(role==='teleport'){
   // The porter of the village sends people to every map. A waystone leads home, and that is free.
-  const porter=service.id==='n_tp',go=data.maps.filter(m=>m.id!==data.id&&(porter||m.id==='home'));
+  const porter=service.id==='n_tp',go=data.maps.filter(m=>!m.hidden&&m.id!==data.id&&(porter||m.id==='home'));
+  if(porter&&solo)tierPicker({me,data,ui,el,btn,icon,send:c=>{send(c);if(c.type==='trial')dialog.close()},refresh(){content.replaceChildren();trade()}});
   if(porter)el('p','想去哪裡？路費一趟 '+data.rules.stone+' 金幣，回村免費。');
   const left=[...new Set(state.drops.filter(d=>d.rare).map(d=>d.name))];
   if(left.length&&go.length)el('p','地上還有：'+left.join('、')+'。離開這張地圖就會消失。').className='warn';
@@ -1016,7 +1061,7 @@ function conquest(){
  el('small','目前位置 ('+me.x+', '+me.y+')　佔領 '+me.captures+' 次　城印 ×'+me.seals);
  if(c)el('small','',content).id='reign';
  el('h4','五張地圖');
- for(const land of data.maps){
+ for(const land of data.maps.filter(m=>!m.hidden)){
   const here=land.id===data.id;
   const row=el('div',(land.level?'Lv. '+land.level.join('–'):'Lv. 1–12')+'　'+land.name+(here?'　（你在這裡）':''));
   row.classList.toggle('chosen',here);
@@ -1038,7 +1083,7 @@ function conquest(){
 }
 function gearNote(k){
  const item=data.items[k];
- return [data.slots[item.slot],statsText(item),k==='mana'?'近戰吸魔':k==='power'?'近戰 +4':k==='book'?'研讀 +80 經驗':'',item.teach||item.pact?item.desc:''].filter(Boolean).join(' · ');
+ return [data.slots[item.slot],statsText(item),k==='mana'?'近戰吸魔':k==='power'?'近戰 +4':k==='book'?'研讀 +80 經驗':'',item.teach||item.pact||item.rune?item.desc:''].filter(Boolean).join(' · ');
 }
 function dress(){
  const summary=el('div','AC '+me.ac+'　近戰 '+me.attack+'　魔攻 '+me.sp+'　魔防 '+me.mr+'%　回魔 '+(laden()&&!inVillage()?'暫停（負重）':'+'+me.regen));
@@ -1121,13 +1166,13 @@ function showAcademy(k){
  });
 }
 let bookKey='';
-const bookState=()=>me.level+me.spells.join()+striker()+inventoryKey();
+const bookState=()=>me.level+me.spells.join()+striker()+inventoryKey()+me.runes+JSON.stringify(me.sockets);
 function showSkills(){
  const at=content.scrollTop;bookKey=bookState();content.replaceChildren();
  const changed=()=>{storage.set('bar.'+bar.layout,String(bar));shortcuts();showSkills()};
  spellbook({me,data,bar,ui,direct:quick,el,btn,icon,root:content,refresh:showSkills,changed,
   cast(k){dialog.close();press(k,true)},
-  school(){panel('academy')},
+  school(){panel('academy')},rune(k,r){send({type:'rune',skill:k,rune:r})},
   strike:{now:striker(),set(k){setStrike(k);showSkills()}},carriers:k=>carriers(data,k),
   mode(){quick=!quick;storage.set('quick',quick?'1':'0');showSkills()}
  });
@@ -1147,7 +1192,9 @@ function showSquad(){
 }
 function showQuest(){
  const at=content.scrollTop;content.replaceChildren();
- sagaPanel({me,data,ui,el,btn,icon,root:content,refresh:showQuest});if(at)content.scrollTop=at;
+ const nav=el('nav','');
+ for(const [k,label] of [['oath','任務'],['guide','怪物圖鑑']])btn(label,()=>{ui.pages=k;content.scrollTop=0;showQuest()},nav).classList.toggle('chosen',(ui.pages||'oath')===k);
+ (ui.pages==='guide'?guidePanel:sagaPanel)({me,data,ui,el,btn,icon,root:content,refresh:showQuest});if(at)content.scrollTop=at;
 }
 // What a leader says stands on the screen like a line in a film.
 let speechTimer=0;
@@ -1157,11 +1204,12 @@ function speech(e){
 }
 function panel(which,firstTab='items'){
  resetInput();mode=which;content.scrollTop=0;content.replaceChildren();
- txt('heading',({shop:service?.title,stats:'法師屬性',bag:'隨身背包',pet:'召喚隊伍',save:'角色存檔與設定',academy:'元素專精',atlas:'世界地圖',quest:data.saga.title,skills:'法術筆記與技能列'})[which]);
+ txt('heading',({shop:service?.title,stats:'法師屬性',bag:'隨身背包',pet:'召喚隊伍',save:'角色存檔與設定',academy:'元素專精',atlas:'世界地圖',quest:data.saga.title,trial:state.trial?.phase==='pick'?'選一個強化':'試煉',skills:'法術筆記與技能列'})[which]);
  $('window').dataset.mode=which;
  if(which==='skills')showSkills();
  if(which==='academy')showAcademy(me.school||'ice');
  if(which==='shop')trade();
+ if(which==='trial')trialPanel({me,trial:state.trial,data,el,btn,icon,send,close:()=>dialog.close()});
  if(which==='quest'){questBtn.classList.remove('fresh','need');storage.set('oath',1);showQuest()}
  if(which==='atlas'){
   worldMap();
@@ -1229,6 +1277,8 @@ $('world').onpointermove=e=>{
  if($('world').style.cursor!==look)$('world').style.cursor=look;
 };
 $('world').onpointerup=e=>{
+ // The window this press opens must not feel the same finger.
+ if(e.pointerType==='touch'){ghostUntil=performance.now()+700;ghostX=e.clientX;ghostY=e.clientY}
  if(aim&&live&&tap?.id===e.pointerId){
   // A finger may slide to the right spot before it lets go.
   follow(e);tap=null;
@@ -1290,6 +1340,7 @@ window.onkeydown=e=>{
  if(k==='h'){setQuiet(!quiet);toast(quiet?'說明文字已關閉，按 H 打開':'說明文字已打開')}
  if(k==='c')activate('summon');if(k==='v')panel('pet');
  if(k==='e')send({type:'pick'});
+ if(k==='shift')dodge();
  if(k==='g'){panel('bag');tab='castle';bag()}
  if(k==='b')panel('bag');if(k==='i')flip('sheet');if(k==='m')panel('skills');if(k==='n')panel('atlas');if(k==='j'&&solo)panel('quest');
 };
@@ -1342,8 +1393,8 @@ function frame(ms){
  if(live&&!dialog.open){
   if(direction&&ms>holdUntil&&ms-lastStep>220){send({type:'step',dx:direction[0],dy:direction[1]});lastStep=ms}
   if(queued)flush(ms);
-  if(hunt.on&&!queued)pursue(ms);
-  if(repeatAttack&&ms-lastAttack>450){smite(true);lastAttack=ms}
+  if(hunt.on&&!queued&&ms>stepBack)pursue(ms);
+  if(repeatAttack&&ms>stepBack&&ms-lastAttack>450){smite(true);lastAttack=ms}
  }
  let localTime;
  if(live&&solo)try{

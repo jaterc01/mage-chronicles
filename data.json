@@ -289,6 +289,17 @@
   "command": {"name": "統御墜飾", "slot": "amulet", "weight": 0, "cha": 3, "regen": 1, "worth": 700, "rare": true},
   "scalebelt": {"name": "龍鱗腰帶", "slot": "belt", "weight": 1, "def": 4, "mr": 4, "worth": 420, "rare": true},
   "deadtome": {"name": "亡者名冊", "slot": "shield", "weight": 1, "sp": 1, "cha": 1, "worth": 280},
+  "rune.split":{"name":"符文：分裂","desc":"命中後裂出兩道小光，打向旁邊的敵人。使用後可裝在法術上。","weight":0,"rune":"split","worth":400,"rare":true},
+  "rune.burst":{"name":"符文：炸裂","desc":"命中時炸開，傷到身旁一格的敵人。使用後可裝在法術上。","weight":0,"rune":"burst","worth":400,"rare":true},
+  "rune.frost":{"name":"符文：凝霜","desc":"命中後讓敵人走慢 2 秒。使用後可裝在法術上。","weight":0,"rune":"frost","worth":400,"rare":true},
+  "rune.leech":{"name":"符文：汲血","desc":"傷害的一部分化為自己的生命。使用後可裝在法術上。","weight":0,"rune":"leech","worth":400,"rare":true},
+  "rune.swift":{"name":"符文：迅捷","desc":"冷卻時間縮短 25%。使用後可裝在法術上。","weight":0,"rune":"swift","worth":400,"rare":true},
+  "rune.thrift":{"name":"符文：節流","desc":"消耗的魔力減少 35%。使用後可裝在法術上。","weight":0,"rune":"thrift","worth":400,"rare":true},
+  "rune.echo":{"name":"符文：回聲","desc":"有機會自動再放一次，不耗魔。使用後可裝在法術上。","weight":0,"rune":"echo","worth":400,"rare":true},
+  "rune.hunter":{"name":"符文：獵首","desc":"對首領的傷害提高 20%。使用後可裝在法術上。","weight":0,"rune":"hunter","worth":400,"rare":true},
+  "starcleaver":{"name":"裂星法杖","slot":"weapon","weight":3,"sp":7,"regen":2,"worth":1700,"rare":true,"tier":4},
+  "voidrobe":{"name":"無光長袍","slot":"robe","weight":2,"def":6,"regen":4,"mr":6,"worth":1800,"rare":true,"tier":6},
+  "knell":{"name":"終鐘戒指","slot":"ring","weight":0,"sp":4,"cha":1,"regen":2,"worth":2400,"rare":true,"tier":8},
   "tome.siphon": {"name": "法術書：噬魂絲", "desc": "研讀後永久學會「噬魂絲」，需要 Lv.6。", "weight": 1, "teach": "siphon", "worth": 300, "rare": true},
   "tome.root": {"name": "法術書：荊縛術", "desc": "研讀後永久學會「荊縛術」，需要 Lv.7。", "weight": 1, "teach": "root", "worth": 300, "rare": true},
   "tome.rally": {"name": "法術書：戰號", "desc": "研讀後永久學會「戰號」，需要 Lv.9。", "weight": 1, "teach": "rally", "worth": 300, "rare": true},
@@ -430,6 +441,11 @@
   "oracle": {"name": "霜星祭司", "slot": "form", "price": 1100, "desc": "魔攻 +3，冰錐額外緩速 2 秒", "sp": 3}
  },
  "rules": {
+    "trial": {"level":5,"rounds":5,"count":5,"most":6,"gap":900,"bands":[
+      {"upto":11,"par":100000,"kinds":["wolf","skeleton","spider","zombie"],"leaders":[["wolf","alpha"]]},
+      {"upto":17,"par":110000,"kinds":["skeleton","ghoul","archer","wraith"],"leaders":[["spider","matron"],["ghoul","warden"]]},
+      {"upto":25,"par":130000,"kinds":["hound","golem","ghoul","wraith"],"leaders":[["ghoul","marshal"],["golem","jailer"],["drake","ash"]]},
+      {"upto":40,"par":220000,"kinds":["sporeling","mite","witch","yeti"],"leaders":[["witch","oracle"],["treant","rootking"]]}]},
   "pickup": 4,
   "carry": 240, "carryLv": 6, "laden": 0.8,
   "reviveHp": 0.5,
@@ -869,7 +885,8 @@
   {"id": "grave", "name": "荒塚墓園", "level": [8, 18], "note": "霧氣不散的墓地。守墓騎士和敲鐘人在這裡。", "stones": ["vigil", "raven"]},
   {"id": "castle", "name": "黑鐵古堡", "level": [14, 30], "note": "護城河後的城堡。打敗領主就能佔城。", "stones": ["siege", "court"]},
   {"id": "swamp", "name": "幽光沼澤", "level": [20, 30], "note": "綠色毒水會受傷，沼顎獸藏在水裡。", "stones": ["mire", "islet", "delta"]},
-  {"id": "frost", "name": "霜原", "level": [28, 40], "note": "暴風雪來時要靠近篝火，盡頭睡著一條巨龍。", "stones": ["hearth", "pass", "eyrie"]}
+  {"id": "frost", "name": "霜原", "level": [28, 40], "note": "暴風雪來時要靠近篝火，盡頭睡著一條巨龍。", "stones": ["hearth", "pass", "eyrie"]},
+  {"id":"trial","name":"試煉場","level":null,"note":"五關，每關後選一個強化。","stones":[],"hidden":true}
  ],
  "saga": {
   "title": "第十三聲鐘",

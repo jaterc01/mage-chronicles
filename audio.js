@@ -1,7 +1,9 @@
 // Everything one hears: the recorded sounds, their place in the room, the music and the air.
-import {cues,loadBank,loadLands,pick} from './sounds.js'
+import {REST,cues,loadBank,loadLands,pick} from './sounds.js'
 import {createScore} from './score.js'
 const clamp = x => Math.max(0, Math.min(1, x))
+// The clips are all equally loud, with room above them for their first strike.
+const LIFT = 1.3
 // Seconds of echo, its loudness and how bright it stays.
 const ROOMS = {open:[.5,.05,.35], wood:[.8,.09,.3], hall:[2.1,.26,.42], tomb:[2.7,.3,.22], marsh:[1.1,.13,.18], snow:[1.5,.12,.62], rift:[3.2,.34,.3]}
 function echo(ac, seconds, bright) {
@@ -40,8 +42,11 @@ export function soundBank() {
         ac = new Engine()
         output = ac.createGain()
         const limiter = ac.createDynamicsCompressor()
-        limiter.threshold.value = -15
-        limiter.ratio.value = 6
+        // It only catches the peaks, so that a single blow keeps its snap.
+        limiter.threshold.value = -11
+        limiter.knee.value = 9
+        limiter.ratio.value = 9
+        limiter.release.value = .16
         dry = ac.createGain()
         room = ac.createConvolver()
         wet = ac.createGain()
@@ -130,7 +135,8 @@ export function soundBank() {
     for (const {id,gain,delay:wait,rate} of list) {
       const when = ac.currentTime + delay + wait/1000
       // One blow that strikes a crowd must not add up to a roar.
-      if (voices >= 24 || Math.abs(when - (recent.get(id) ?? -1)) < .05) continue
+      // In a big fight the faint ones go first.
+      if (voices >= 24 || voices >= 12 && gain*level < .28 || Math.abs(when - (recent.get(id) ?? -1)) < (REST[id] || .05)) continue
       const clip = pick(id, lastClip.get(id)), from = bank.offsets[clip] ? bank : lands?.offsets[clip] ? lands : null
       if (!from) continue
       const cut = from.offsets[clip]
@@ -138,7 +144,7 @@ export function soundBank() {
       const src = ac.createBufferSource(), vol = ac.createGain()
       src.buffer = from.buffer
       src.playbackRate.value = rate[0] + Math.random()*(rate[1]-rate[0])
-      vol.gain.value = gain*level
+      vol.gain.value = gain*level*LIFT
       if (side && ac.createStereoPanner) {
         const pan = ac.createStereoPanner()
         pan.pan.value = side
@@ -183,7 +189,7 @@ export function soundBank() {
     }
   }
   // A deep push under a heavy blow.
-  const thump = delay => { if (!silent()) note(118,34,.34,.42,delay) }
+  const thump = delay => { if (!silent()) note(104,38,.3,.3,delay) }
   // Where the hero stands and what is around her: the music, the air and the echo follow.
   function scene(s) {
     ear.x=s.x; ear.y=s.y

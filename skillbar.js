@@ -1,5 +1,7 @@
 // What sits on the skill bar. Everything is read from data.json, so a new spell or
 // potion shows up in the book by itself and can be put on any page of the bar.
+import {fits,castCost,castCool} from './runes.js';
+
 export const PAGES=3;
 export const SIZE={wide:12,touch:8};
 const first={
@@ -10,7 +12,7 @@ const first={
 export const levelOf=skill=>skill.level||1;
 export const knows=(me,s,k)=>me.level>=levelOf(s)&&(!s.book||!!me.spells?.includes(k));
 // Things that are used up on the spot. Gear and enchanting scrolls belong to the bag.
-export const usable=data=>Object.keys(data.items).filter(k=>!data.items[k].slot&&k!=='gold'&&!/weapon|armor/i.test(k)&&!data.items[k].teach&&!data.items[k].pact);
+export const usable=data=>Object.keys(data.items).filter(k=>!data.items[k].slot&&k!=='gold'&&!/weapon|armor/i.test(k)&&!data.items[k].teach&&!data.items[k].pact&&!data.items[k].rune);
 export const spells=data=>Object.keys(data.skills).filter(k=>k!=='attack');
 export function groups(data){
  const all=spells(data),by=(...aims)=>all.filter(k=>aims.includes(data.skills[k].aim));
@@ -60,12 +62,12 @@ export class Bar{
 
 // The book: every spell and potion in rows, with the bar underneath to arrange.
 const aims={enemy:'選敵人',ground:'選地點',ally:'選自己、召喚怪物或隊友',self:'直接施放'};
-export const facts=s=>s.mp+' MP · 冷卻 '+s.cd/1000+' 秒 · '+(s.aim==='self'?'':'射程 '+s.range+' · ')+aims[s.aim];
+export const facts=(s,me={},k)=>castCost(me,k,s.mp)+' MP · 冷卻 '+castCool(me,k,s.cd)/1000+' 秒 · '+(s.aim==='self'?'':'射程 '+s.range+' · ')+aims[s.aim];
 const tabs={all:'全部',strike:'攻擊',aid:'輔助',items:'道具'};
-export function spellbook({me,data,bar,ui,direct,el,btn,icon,root,refresh,changed,cast,school,mode,strike,carriers}){
+export function spellbook({me,data,bar,ui,direct,el,btn,icon,root,refresh,changed,cast,school,mode,strike,carriers,rune}){
  const pick=k=>{ui.held=ui.held===k?'':k;refresh()};
  const nav=el('nav','');
- for(const [key,label] of Object.entries(tabs))btn(label,()=>{ui.tab=key;ui.held='';root.scrollTop=0;refresh()},nav).classList.toggle('chosen',ui.tab===key);
+ for(const [key,label] of Object.entries(tabs))btn(label,()=>{ui.tab=key;ui.held=ui.socket='';root.scrollTop=0;refresh()},nav).classList.toggle('chosen',ui.tab===key);
  btn('元素專精',school,nav);
  if(ui.tab==='all'||ui.tab==='strike'){
   // What a click on a monster does.
@@ -86,8 +88,34 @@ export function spellbook({me,data,bar,ui,direct,el,btn,icon,root,refresh,change
   el('img','',card).src=icon(k);
   const text=el('span','',card);
   el('b',(s||item).name+(item?' ×'+(me.items[k]||0):''),text);
-  el('small',s?facts(s):'點一下就使用',text).className='more';
+  el('small',s?facts(s,me,k):'點一下就使用',text).className='more';
   el('small',found?'還沒學會。法術書由 '+carriers('tome.'+k).join('、')+' 掉落':s?s.desc:item.desc||'',text).className='more';
+  if(s&&me.runes?.length){
+   const choices=me.runes.filter(r=>fits(data,r,k)),current=me.sockets?.[k],open=ui.socket===k;
+   const stone=r=>data.items['rune.'+r],label=r=>stone(r).name.split(/[:：]/).pop().trim();
+   const tip=r=>stone(r).name+'\n'+stone(r).desc;
+   const slot=btn(current?'':'＋',()=>{ui.socket=open?'':k;refresh()},line);
+   if(current)el('img','',slot).src=icon('rune.'+current);
+   slot.className='socket';slot.classList.toggle('chosen',open||!!current);
+   slot.disabled=!choices.length;
+   slot.dataset.tip=current?tip(current):choices.length?'裝符文':'沒有合適的符文';
+   slot.setAttribute('aria-label',s.name+' · '+slot.dataset.tip.split('\n')[0]);
+   slot.setAttribute('aria-expanded',String(open));
+   if(open){
+    const row=el('div','',list);row.className='runeChoices';
+    const put=r=>{ui.socket='';rune(k,r);refresh()};
+    for(const r of choices){
+     const b=btn('',()=>put(r),row);el('img','',b).src=icon('rune.'+r);el('span',label(r),b);
+     b.dataset.tip=tip(r);b.classList.toggle('chosen',r===current);
+    }
+    btn('取下',()=>put(null),row).disabled=!current;
+    // On a low screen the runes would open behind the bar below.
+    if(ui.runesOf!==ui.socket)requestAnimationFrame(()=>{
+     const tray=document.querySelector('.tray');row.style.scrollMargin='60px 0 '+((tray?.offsetHeight||0)+6)+'px';row.scrollIntoView({block:'nearest'});
+    });
+   }
+  }
+  if(!ui.socket||ui.socket===k)ui.runesOf=ui.socket;
   const go=btn(found&&me.level>=levelOf(s)?'未學會':shut?'Lv.'+s.level:s?'施放':'使用',()=>cast(k),line);
   go.disabled=!!shut||!!item&&!me.items[k];
  }

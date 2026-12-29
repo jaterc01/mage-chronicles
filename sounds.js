@@ -8,34 +8,44 @@ export const SOUNDS = Object.freeze({
   "hit.flesh": ["snd-hit-flesh-1", "snd-hit-flesh-2", "snd-hit-flesh-3"],
   "hit.metal": ["snd-hit-metal-1", "snd-hit-metal-2", "snd-hit-metal-3"],
   "hit.slime": ["snd-hit-slime-1", "snd-hit-slime-2", "snd-hit-slime-3"],
-  "impact.light": ["snd-impact-light-1", "snd-impact-light-2", "snd-impact-light-3"],
-  "impact.fire": ["snd-impact-fire-1", "snd-impact-fire-2", "snd-impact-fire-3"],
-  "impact.ice": ["snd-impact-ice-1", "snd-impact-ice-2", "snd-impact-ice-3"],
   "impact.turn": ["snd-impact-turn-1", "snd-impact-turn-2", "snd-impact-turn-3"],
-  "cast.light": ["snd-cast-light-1", "snd-cast-light-2", "snd-cast-light-3"],
-  "cast.fire": ["snd-cast-fire-1", "snd-cast-fire-2"],
-  "cast.ice": ["snd-cast-ice-1", "snd-cast-ice-2"],
   "cast.turn": ["snd-cast-turn-1", "snd-cast-turn-2"],
-  "cast.heal": ["snd-cast-heal-1", "snd-cast-heal-2"],
-  "cast.summon": ["snd-cast-summon-1", "snd-cast-summon-2"],
   "death.bone": ["snd-death-bone-1", "snd-death-bone-2"],
-  "death.flesh": ["snd-death-flesh-1", "snd-death-flesh-2"],
   "death.metal": ["snd-death-metal-1", "snd-death-metal-2"],
   "death.slime": ["snd-death-slime-1", "snd-death-slime-2"],
-  "death.ice": ["snd-death-ice-1", "snd-death-ice-2"],
   "death.fire": ["snd-death-fire-1", "snd-death-fire-2"],
   "contact.bone": ["snd-contact-bone-1", "snd-contact-bone-2"],
   "contact.flesh": ["snd-contact-flesh-1", "snd-contact-flesh-2"],
-  "contact.metal": ["snd-contact-metal-1", "snd-contact-metal-2"],
-  "hurt": ["snd-hurt-1", "snd-hurt-2"],
-  "miss": ["snd-miss-1", "snd-miss-2"],
-  "loot.coin": ["snd-loot-coin-1", "snd-loot-coin-2"],
-  "loot.item": ["snd-loot-item-1", "snd-loot-item-2"],
   "loot.sweep": ["snd-loot-sweep-1", "snd-loot-sweep-2"],
-  "level": ["snd-level-1", "snd-level-2"],
   "potion": ["snd-potion-1", "snd-potion-2"],
-  "step.grass": ["snd-step-grass-1", "snd-step-grass-2"],
-  "step.stone": ["snd-step-stone-1", "snd-step-stone-2"],
+  "hurt": ["snd-hurt-1", "snd-hurt-2", "snd-hurt-3", "snd-hurt-4"],
+  "hurt.big": ["snd-hurt-big-1", "snd-hurt-big-2"],
+  "poison": ["snd-poison-1", "snd-poison-2", "snd-poison-3"],
+  "miss": ["snd-miss-1", "snd-miss-2", "snd-miss-3"],
+  "dodge": ["snd-dodge-1", "snd-dodge-2", "snd-dodge-3"],
+  "charge": ["snd-charge-1", "snd-charge-2", "snd-charge-3"],
+  "cast.light": ["snd-cast-light-1", "snd-cast-light-2", "snd-cast-light-3", "snd-cast-light-4"],
+  "cast.fire": ["snd-cast-fire-1", "snd-cast-fire-2", "snd-cast-fire-3"],
+  "cast.ice": ["snd-cast-ice-1", "snd-cast-ice-2", "snd-cast-ice-3"],
+  "cast.heal": ["snd-cast-heal-1", "snd-cast-heal-2", "snd-cast-heal-3"],
+  "cast.summon": ["snd-cast-summon-1", "snd-cast-summon-2"],
+  "impact.light": ["snd-impact-light-1", "snd-impact-light-2", "snd-impact-light-3", "snd-impact-light-4"],
+  "impact.fire": ["snd-impact-fire-1", "snd-impact-fire-2", "snd-impact-fire-3"],
+  "impact.ice": ["snd-impact-ice-1", "snd-impact-ice-2", "snd-impact-ice-3", "snd-impact-ice-4"],
+  "contact.metal": ["snd-contact-metal-1", "snd-contact-metal-2", "snd-contact-metal-3"],
+  "death.ice": ["snd-death-ice-1", "snd-death-ice-2"],
+  "death.flesh": ["snd-death-flesh-1", "snd-death-flesh-2"],
+  "loot.coin": ["snd-loot-coin-1", "snd-loot-coin-2", "snd-loot-coin-3", "snd-loot-coin-4"],
+  "loot.item": ["snd-loot-item-1", "snd-loot-item-2", "snd-loot-item-3"],
+  "level": ["snd-level-1", "snd-level-2"],
+  "rare": ["snd-rare-1", "snd-rare-2"],
+  "enhance": ["snd-enhance-1", "snd-enhance-2"],
+  "break": ["snd-break-1", "snd-break-2"],
+  "boon": ["snd-boon-1", "snd-boon-2"],
+  "graze": ["snd-graze-1", "snd-graze-2", "snd-graze-3"],
+  "teleport": ["snd-teleport-1", "snd-teleport-2"],
+  "step.grass": ["snd-step-grass-1", "snd-step-grass-2", "snd-step-grass-3", "snd-step-grass-4", "snd-step-grass-5"],
+  "step.stone": ["snd-step-stone-1", "snd-step-stone-2", "snd-step-stone-3", "snd-step-stone-4", "snd-step-stone-5"],
 });
 
 // The second bank, for the swamp, the frost and the signs. Its places are in score-data.js.
@@ -46,7 +56,7 @@ export const LANDS = Object.freeze(Object.keys(CLIPS).reduce((all, id) => {
 
 export const BANK = Object.freeze({
   sampleRate: 44100,
-  totalSec: 37.301,
+  totalSec: 61.908,
   urls: Object.freeze({
     ogg: new URL('./snd-bank.ogg', import.meta.url).href,
     mp3: new URL('./snd-bank.mp3', import.meta.url).href,
@@ -54,154 +64,240 @@ export const BANK = Object.freeze({
   // Measured [startSec, durationSec] per format to account for codec framing/padding.
   offsets: Object.freeze({
     ogg: Object.freeze({
-    "snd-hit-bone-1": [0.0, 0.2311],
-    "snd-hit-bone-2": [0.3367, 0.22],
-    "snd-hit-bone-3": [0.6627, 0.246],
-    "snd-hit-flesh-1": [1.0147, 0.226],
-    "snd-hit-flesh-2": [1.3468, 0.226],
-    "snd-hit-flesh-3": [1.6788, 0.226],
-    "snd-hit-metal-1": [2.0107, 0.345],
-    "snd-hit-metal-2": [2.4617, 0.345],
-    "snd-hit-metal-3": [2.9127, 0.345],
-    "snd-hit-slime-1": [3.364, 0.258],
-    "snd-hit-slime-2": [3.7277, 0.258],
-    "snd-hit-slime-3": [4.0919, 0.2578],
-    "snd-impact-light-1": [4.4554, 0.304],
-    "snd-impact-light-2": [4.8653, 0.304],
-    "snd-impact-light-3": [5.2754, 0.304],
-    "snd-impact-fire-1": [5.6855, 0.554],
-    "snd-impact-fire-2": [6.3454, 0.554],
-    "snd-impact-fire-3": [7.0054, 0.554],
-    "snd-impact-ice-1": [7.6655, 0.396],
-    "snd-impact-ice-2": [8.1674, 0.396],
-    "snd-impact-ice-3": [8.6694, 0.396],
-    "snd-impact-turn-1": [9.1715, 0.804],
-    "snd-impact-turn-2": [10.0817, 0.804],
-    "snd-impact-turn-3": [10.9915, 0.804],
-    "snd-cast-light-1": [11.9015, 0.314],
-    "snd-cast-light-2": [12.3217, 0.314],
-    "snd-cast-light-3": [12.7415, 0.3139],
-    "snd-cast-fire-1": [13.1616, 0.444],
-    "snd-cast-fire-2": [13.7116, 0.444],
-    "snd-cast-ice-1": [14.2615, 0.388],
-    "snd-cast-ice-2": [14.7554, 0.388],
-    "snd-cast-turn-1": [15.2494, 0.544],
-    "snd-cast-turn-2": [15.8995, 0.544],
-    "snd-cast-heal-1": [16.5494, 0.6639],
-    "snd-cast-heal-2": [17.3195, 0.6637],
-    "snd-cast-summon-1": [18.0893, 0.7212],
-    "snd-cast-summon-2": [18.9164, 0.722],
-    "snd-death-bone-1": [19.7446, 0.6877],
-    "snd-death-bone-2": [20.5383, 0.6348],
-    "snd-death-flesh-1": [21.2788, 0.3724],
-    "snd-death-flesh-2": [21.7572, 0.384],
-    "snd-death-metal-1": [22.2473, 0.644],
-    "snd-death-metal-2": [22.9973, 0.644],
-    "snd-death-slime-1": [23.7471, 0.4538],
-    "snd-death-slime-2": [24.307, 0.459],
-    "snd-death-ice-1": [24.872, 0.5038],
-    "snd-death-ice-2": [25.4816, 0.5369],
-    "snd-death-fire-1": [26.1246, 0.577],
-    "snd-death-fire-2": [26.8078, 0.5769],
-    "snd-contact-bone-1": [27.4906, 0.114],
-    "snd-contact-bone-2": [27.7108, 0.114],
-    "snd-contact-flesh-1": [27.9306, 0.144],
-    "snd-contact-flesh-2": [28.1807, 0.144],
-    "snd-contact-metal-1": [28.4307, 0.144],
-    "snd-contact-metal-2": [28.6806, 0.144],
-    "snd-hurt-1": [28.9309, 0.314],
-    "snd-hurt-2": [29.3508, 0.314],
-    "snd-miss-1": [29.7709, 0.097],
-    "snd-miss-2": [29.9739, 0.1155],
-    "snd-loot-coin-1": [30.1954, 0.288],
-    "snd-loot-coin-2": [30.5895, 0.288],
-    "snd-loot-item-1": [30.9832, 0.292],
-    "snd-loot-item-2": [31.3813, 0.2874],
-    "snd-loot-sweep-1": [31.7749, 0.5139],
-    "snd-loot-sweep-2": [32.3949, 0.514],
-    "snd-level-1": [33.0144, 1.044],
-    "snd-level-2": [34.1648, 1.0434],
-    "snd-potion-1": [35.3141, 0.424],
-    "snd-potion-2": [35.8441, 0.424],
-    "snd-step-grass-1": [36.3742, 0.1579],
-    "snd-step-grass-2": [36.6382, 0.1577],
-    "snd-step-stone-1": [36.9014, 0.1031],
-    "snd-step-stone-2": [37.1106, 0.144],
+    "snd-hit-bone-1": [0.0, 0.2225],
+    "snd-hit-bone-2": [0.3125, 0.2115],
+    "snd-hit-bone-3": [0.614, 0.2403],
+    "snd-hit-flesh-1": [0.9443, 0.222],
+    "snd-hit-flesh-2": [1.2562, 0.2162],
+    "snd-hit-flesh-3": [1.5624, 0.222],
+    "snd-hit-metal-1": [1.8744, 0.338],
+    "snd-hit-metal-2": [2.3024, 0.341],
+    "snd-hit-metal-3": [2.7334, 0.337],
+    "snd-hit-slime-1": [3.1604, 0.254],
+    "snd-hit-slime-2": [3.5044, 0.2467],
+    "snd-hit-slime-3": [3.8411, 0.2478],
+    "snd-impact-turn-1": [4.1789, 0.7856],
+    "snd-impact-turn-2": [5.0545, 0.7858],
+    "snd-impact-turn-3": [5.9303, 0.7855],
+    "snd-cast-turn-1": [6.8058, 0.5329],
+    "snd-cast-turn-2": [7.4288, 0.5323],
+    "snd-death-bone-1": [8.0511, 0.673],
+    "snd-death-bone-2": [8.8141, 0.593],
+    "snd-death-metal-1": [9.4971, 0.6221],
+    "snd-death-metal-2": [10.2092, 0.6243],
+    "snd-death-slime-1": [10.9236, 0.4329],
+    "snd-death-slime-2": [11.4464, 0.4403],
+    "snd-death-fire-1": [11.9768, 0.5593],
+    "snd-death-fire-2": [12.6261, 0.5619],
+    "snd-contact-bone-1": [13.278, 0.11],
+    "snd-contact-bone-2": [13.478, 0.11],
+    "snd-contact-flesh-1": [13.678, 0.14],
+    "snd-contact-flesh-2": [13.908, 0.14],
+    "snd-loot-sweep-1": [14.138, 0.5041],
+    "snd-loot-sweep-2": [14.7321, 0.5026],
+    "snd-potion-1": [15.3246, 0.4163],
+    "snd-potion-2": [15.831, 0.417],
+    "snd-hurt-1": [16.3379, 0.2284],
+    "snd-hurt-2": [16.6564, 0.2446],
+    "snd-hurt-3": [16.9909, 0.2265],
+    "snd-hurt-4": [17.3074, 0.2391],
+    "snd-hurt-big-1": [17.6365, 0.3824],
+    "snd-hurt-big-2": [18.1089, 0.4033],
+    "snd-poison-1": [18.6022, 0.24],
+    "snd-poison-2": [18.9322, 0.24],
+    "snd-poison-3": [19.2622, 0.24],
+    "snd-miss-1": [19.5922, 0.1164],
+    "snd-miss-2": [19.7986, 0.117],
+    "snd-miss-3": [20.0056, 0.1153],
+    "snd-dodge-1": [20.2109, 0.2701],
+    "snd-dodge-2": [20.571, 0.3036],
+    "snd-dodge-3": [20.9646, 0.3094],
+    "snd-charge-1": [21.364, 0.497],
+    "snd-charge-2": [21.951, 0.4977],
+    "snd-charge-3": [22.5387, 0.4991],
+    "snd-cast-light-1": [23.1278, 0.312],
+    "snd-cast-light-2": [23.5298, 0.3044],
+    "snd-cast-light-3": [23.9242, 0.312],
+    "snd-cast-light-4": [24.3262, 0.3053],
+    "snd-cast-fire-1": [24.7215, 0.5161],
+    "snd-cast-fire-2": [25.3275, 0.52],
+    "snd-cast-fire-3": [25.9375, 0.52],
+    "snd-cast-ice-1": [26.5475, 0.4127],
+    "snd-cast-ice-2": [27.0502, 0.4207],
+    "snd-cast-ice-3": [27.561, 0.4225],
+    "snd-cast-heal-1": [28.0734, 0.8395],
+    "snd-cast-heal-2": [29.003, 0.8518],
+    "snd-cast-heal-3": [29.9448, 0.8566],
+    "snd-cast-summon-1": [30.8914, 0.8376],
+    "snd-cast-summon-2": [31.819, 0.8526],
+    "snd-impact-light-1": [32.7617, 0.2507],
+    "snd-impact-light-2": [33.1024, 0.2594],
+    "snd-impact-light-3": [33.4518, 0.2603],
+    "snd-impact-light-4": [33.8021, 0.2585],
+    "snd-impact-fire-1": [34.1506, 0.5328],
+    "snd-impact-fire-2": [34.7734, 0.5469],
+    "snd-impact-fire-3": [35.4103, 0.5464],
+    "snd-impact-ice-1": [36.0468, 0.2825],
+    "snd-impact-ice-2": [36.4193, 0.2535],
+    "snd-impact-ice-3": [36.7628, 0.2529],
+    "snd-impact-ice-4": [37.1057, 0.304],
+    "snd-contact-metal-1": [37.4998, 0.1747],
+    "snd-contact-metal-2": [37.7645, 0.1922],
+    "snd-contact-metal-3": [38.0467, 0.2594],
+    "snd-death-ice-1": [38.3961, 0.5544],
+    "snd-death-ice-2": [39.0405, 0.5544],
+    "snd-death-flesh-1": [39.6849, 0.3487],
+    "snd-death-flesh-2": [40.1235, 0.3835],
+    "snd-loot-coin-1": [40.5971, 0.2613],
+    "snd-loot-coin-2": [40.9483, 0.3288],
+    "snd-loot-coin-3": [41.3671, 0.34],
+    "snd-loot-coin-4": [41.7971, 0.2982],
+    "snd-loot-item-1": [42.1853, 0.4161],
+    "snd-loot-item-2": [42.6914, 0.4292],
+    "snd-loot-item-3": [43.2105, 0.4176],
+    "snd-level-1": [43.7182, 1.3681],
+    "snd-level-2": [45.1762, 1.3585],
+    "snd-rare-1": [46.6247, 1.28],
+    "snd-rare-2": [47.9947, 1.28],
+    "snd-enhance-1": [49.3647, 1.0427],
+    "snd-enhance-2": [50.4974, 1.0403],
+    "snd-break-1": [51.6277, 0.8248],
+    "snd-break-2": [52.5425, 0.8276],
+    "snd-boon-1": [53.4601, 1.036],
+    "snd-boon-2": [54.5862, 1.0191],
+    "snd-graze-1": [55.6953, 0.3945],
+    "snd-graze-2": [56.1798, 0.3942],
+    "snd-graze-3": [56.664, 0.3837],
+    "snd-teleport-1": [57.1377, 1.0774],
+    "snd-teleport-2": [58.3051, 1.1048],
+    "snd-step-grass-1": [59.4999, 0.16],
+    "snd-step-grass-2": [59.7499, 0.16],
+    "snd-step-grass-3": [59.9999, 0.16],
+    "snd-step-grass-4": [60.2499, 0.16],
+    "snd-step-grass-5": [60.4999, 0.16],
+    "snd-step-stone-1": [60.7499, 0.1187],
+    "snd-step-stone-2": [60.9586, 0.144],
+    "snd-step-stone-3": [61.1926, 0.1498],
+    "snd-step-stone-4": [61.4324, 0.17],
+    "snd-step-stone-5": [61.6924, 0.1254],
     }),
     mp3: Object.freeze({
-    "snd-hit-bone-1": [0.0, 0.2311],
-    "snd-hit-bone-2": [0.3367, 0.22],
-    "snd-hit-bone-3": [0.6627, 0.246],
-    "snd-hit-flesh-1": [1.0147, 0.226],
-    "snd-hit-flesh-2": [1.3468, 0.226],
-    "snd-hit-flesh-3": [1.6788, 0.226],
-    "snd-hit-metal-1": [2.0107, 0.345],
-    "snd-hit-metal-2": [2.4617, 0.345],
-    "snd-hit-metal-3": [2.9127, 0.345],
-    "snd-hit-slime-1": [3.364, 0.258],
-    "snd-hit-slime-2": [3.7277, 0.258],
-    "snd-hit-slime-3": [4.0919, 0.2578],
-    "snd-impact-light-1": [4.4554, 0.304],
-    "snd-impact-light-2": [4.8654, 0.304],
-    "snd-impact-light-3": [5.2754, 0.304],
-    "snd-impact-fire-1": [5.6855, 0.554],
-    "snd-impact-fire-2": [6.3454, 0.554],
-    "snd-impact-fire-3": [7.0054, 0.554],
-    "snd-impact-ice-1": [7.6655, 0.396],
-    "snd-impact-ice-2": [8.1674, 0.396],
-    "snd-impact-ice-3": [8.6694, 0.396],
-    "snd-impact-turn-1": [9.1715, 0.804],
-    "snd-impact-turn-2": [10.0817, 0.804],
-    "snd-impact-turn-3": [10.9915, 0.804],
-    "snd-cast-light-1": [11.9015, 0.314],
-    "snd-cast-light-2": [12.3218, 0.314],
-    "snd-cast-light-3": [12.7415, 0.3139],
-    "snd-cast-fire-1": [13.1616, 0.444],
-    "snd-cast-fire-2": [13.7115, 0.444],
-    "snd-cast-ice-1": [14.2615, 0.388],
-    "snd-cast-ice-2": [14.7554, 0.388],
-    "snd-cast-turn-1": [15.2494, 0.544],
-    "snd-cast-turn-2": [15.8995, 0.544],
-    "snd-cast-heal-1": [16.5494, 0.6639],
-    "snd-cast-heal-2": [17.3195, 0.6637],
-    "snd-cast-summon-1": [18.0893, 0.7212],
-    "snd-cast-summon-2": [18.9164, 0.722],
-    "snd-death-bone-1": [19.7446, 0.6877],
-    "snd-death-bone-2": [20.5383, 0.6348],
-    "snd-death-flesh-1": [21.2788, 0.3724],
-    "snd-death-flesh-2": [21.7572, 0.384],
-    "snd-death-metal-1": [22.2473, 0.644],
-    "snd-death-metal-2": [22.9973, 0.644],
-    "snd-death-slime-1": [23.7471, 0.4538],
-    "snd-death-slime-2": [24.307, 0.459],
-    "snd-death-ice-1": [24.872, 0.5038],
-    "snd-death-ice-2": [25.4818, 0.5369],
-    "snd-death-fire-1": [26.1246, 0.577],
-    "snd-death-fire-2": [26.8078, 0.5769],
-    "snd-contact-bone-1": [27.4906, 0.114],
-    "snd-contact-bone-2": [27.7108, 0.114],
-    "snd-contact-flesh-1": [27.9306, 0.144],
-    "snd-contact-flesh-2": [28.1807, 0.144],
-    "snd-contact-metal-1": [28.4307, 0.144],
-    "snd-contact-metal-2": [28.6806, 0.144],
-    "snd-hurt-1": [28.9309, 0.314],
-    "snd-hurt-2": [29.3508, 0.314],
-    "snd-miss-1": [29.7709, 0.097],
-    "snd-miss-2": [29.9739, 0.1155],
-    "snd-loot-coin-1": [30.1954, 0.288],
-    "snd-loot-coin-2": [30.5895, 0.288],
-    "snd-loot-item-1": [30.9832, 0.292],
-    "snd-loot-item-2": [31.3813, 0.2874],
-    "snd-loot-sweep-1": [31.7749, 0.5139],
-    "snd-loot-sweep-2": [32.3949, 0.514],
-    "snd-level-1": [33.0144, 1.044],
-    "snd-level-2": [34.1648, 1.0434],
-    "snd-potion-1": [35.3141, 0.424],
-    "snd-potion-2": [35.8441, 0.424],
-    "snd-step-grass-1": [36.3742, 0.1579],
-    "snd-step-grass-2": [36.6382, 0.1577],
-    "snd-step-stone-1": [36.9014, 0.1031],
-    "snd-step-stone-2": [37.1106, 0.144],
+    "snd-hit-bone-1": [0.0, 0.2225],
+    "snd-hit-bone-2": [0.3125, 0.2115],
+    "snd-hit-bone-3": [0.614, 0.2403],
+    "snd-hit-flesh-1": [0.9443, 0.222],
+    "snd-hit-flesh-2": [1.2562, 0.2162],
+    "snd-hit-flesh-3": [1.5624, 0.222],
+    "snd-hit-metal-1": [1.8744, 0.338],
+    "snd-hit-metal-2": [2.3024, 0.341],
+    "snd-hit-metal-3": [2.7334, 0.337],
+    "snd-hit-slime-1": [3.1604, 0.254],
+    "snd-hit-slime-2": [3.5044, 0.2467],
+    "snd-hit-slime-3": [3.8411, 0.2478],
+    "snd-impact-turn-1": [4.1789, 0.7856],
+    "snd-impact-turn-2": [5.0545, 0.7858],
+    "snd-impact-turn-3": [5.9303, 0.7855],
+    "snd-cast-turn-1": [6.8058, 0.5329],
+    "snd-cast-turn-2": [7.4288, 0.5323],
+    "snd-death-bone-1": [8.0511, 0.673],
+    "snd-death-bone-2": [8.8141, 0.593],
+    "snd-death-metal-1": [9.4971, 0.6221],
+    "snd-death-metal-2": [10.2092, 0.6243],
+    "snd-death-slime-1": [10.9236, 0.4329],
+    "snd-death-slime-2": [11.4464, 0.4403],
+    "snd-death-fire-1": [11.9768, 0.5593],
+    "snd-death-fire-2": [12.6261, 0.5619],
+    "snd-contact-bone-1": [13.278, 0.11],
+    "snd-contact-bone-2": [13.478, 0.11],
+    "snd-contact-flesh-1": [13.678, 0.14],
+    "snd-contact-flesh-2": [13.908, 0.14],
+    "snd-loot-sweep-1": [14.138, 0.5041],
+    "snd-loot-sweep-2": [14.7321, 0.5026],
+    "snd-potion-1": [15.3246, 0.4163],
+    "snd-potion-2": [15.831, 0.417],
+    "snd-hurt-1": [16.3379, 0.2284],
+    "snd-hurt-2": [16.6564, 0.2446],
+    "snd-hurt-3": [16.9909, 0.2265],
+    "snd-hurt-4": [17.3074, 0.2391],
+    "snd-hurt-big-1": [17.6365, 0.3824],
+    "snd-hurt-big-2": [18.1089, 0.4033],
+    "snd-poison-1": [18.6022, 0.24],
+    "snd-poison-2": [18.9322, 0.24],
+    "snd-poison-3": [19.2622, 0.24],
+    "snd-miss-1": [19.5922, 0.1164],
+    "snd-miss-2": [19.7986, 0.117],
+    "snd-miss-3": [20.0056, 0.1153],
+    "snd-dodge-1": [20.2109, 0.2701],
+    "snd-dodge-2": [20.571, 0.3036],
+    "snd-dodge-3": [20.9646, 0.3094],
+    "snd-charge-1": [21.364, 0.497],
+    "snd-charge-2": [21.951, 0.4977],
+    "snd-charge-3": [22.5387, 0.4991],
+    "snd-cast-light-1": [23.1278, 0.312],
+    "snd-cast-light-2": [23.5298, 0.3044],
+    "snd-cast-light-3": [23.9242, 0.312],
+    "snd-cast-light-4": [24.3262, 0.3053],
+    "snd-cast-fire-1": [24.7215, 0.5161],
+    "snd-cast-fire-2": [25.3275, 0.52],
+    "snd-cast-fire-3": [25.9375, 0.52],
+    "snd-cast-ice-1": [26.5475, 0.4127],
+    "snd-cast-ice-2": [27.0502, 0.4207],
+    "snd-cast-ice-3": [27.561, 0.4225],
+    "snd-cast-heal-1": [28.0734, 0.8395],
+    "snd-cast-heal-2": [29.003, 0.8518],
+    "snd-cast-heal-3": [29.9448, 0.8566],
+    "snd-cast-summon-1": [30.8914, 0.8376],
+    "snd-cast-summon-2": [31.819, 0.8526],
+    "snd-impact-light-1": [32.7617, 0.2507],
+    "snd-impact-light-2": [33.1024, 0.2594],
+    "snd-impact-light-3": [33.4518, 0.2603],
+    "snd-impact-light-4": [33.8021, 0.2585],
+    "snd-impact-fire-1": [34.1506, 0.5328],
+    "snd-impact-fire-2": [34.7734, 0.5469],
+    "snd-impact-fire-3": [35.4103, 0.5464],
+    "snd-impact-ice-1": [36.0468, 0.2825],
+    "snd-impact-ice-2": [36.4193, 0.2535],
+    "snd-impact-ice-3": [36.7628, 0.2529],
+    "snd-impact-ice-4": [37.1057, 0.304],
+    "snd-contact-metal-1": [37.4998, 0.1747],
+    "snd-contact-metal-2": [37.7645, 0.1922],
+    "snd-contact-metal-3": [38.0467, 0.2594],
+    "snd-death-ice-1": [38.3961, 0.5544],
+    "snd-death-ice-2": [39.0405, 0.5544],
+    "snd-death-flesh-1": [39.6849, 0.3487],
+    "snd-death-flesh-2": [40.1235, 0.3835],
+    "snd-loot-coin-1": [40.5971, 0.2613],
+    "snd-loot-coin-2": [40.9483, 0.3288],
+    "snd-loot-coin-3": [41.3671, 0.34],
+    "snd-loot-coin-4": [41.7971, 0.2982],
+    "snd-loot-item-1": [42.1853, 0.4161],
+    "snd-loot-item-2": [42.6914, 0.4292],
+    "snd-loot-item-3": [43.2105, 0.4176],
+    "snd-level-1": [43.7182, 1.3681],
+    "snd-level-2": [45.1762, 1.3585],
+    "snd-rare-1": [46.6247, 1.28],
+    "snd-rare-2": [47.9947, 1.28],
+    "snd-enhance-1": [49.3647, 1.0427],
+    "snd-enhance-2": [50.4974, 1.0403],
+    "snd-break-1": [51.6277, 0.8248],
+    "snd-break-2": [52.5425, 0.8276],
+    "snd-boon-1": [53.4601, 1.036],
+    "snd-boon-2": [54.5862, 1.0191],
+    "snd-graze-1": [55.6953, 0.3945],
+    "snd-graze-2": [56.1798, 0.3942],
+    "snd-graze-3": [56.664, 0.3837],
+    "snd-teleport-1": [57.1377, 1.0774],
+    "snd-teleport-2": [58.3051, 1.1048],
+    "snd-step-grass-1": [59.4999, 0.16],
+    "snd-step-grass-2": [59.7499, 0.16],
+    "snd-step-grass-3": [59.9999, 0.16],
+    "snd-step-grass-4": [60.2499, 0.16],
+    "snd-step-grass-5": [60.4999, 0.16],
+    "snd-step-stone-1": [60.7499, 0.1187],
+    "snd-step-stone-2": [60.9586, 0.144],
+    "snd-step-stone-3": [61.1926, 0.1498],
+    "snd-step-stone-4": [61.4324, 0.17],
+    "snd-step-stone-5": [61.6924, 0.1254],
     }),
   }),
 });
@@ -232,6 +328,9 @@ export function material(kind, elite) {
   return 'flesh';
 }
 
+// Seconds before the same sound may come again. What happens in every fight must not become a drum roll.
+export const REST = {hurt: 0.38, 'hurt.big': 0.5, poison: 0.9, graze: 0.25, dodge: 0.2, 'land.growl': 0.3, 'land.roar': 0.8, 'land.whisper': 0.3};
+
 function cue(id, gain, delay, rate) {
   return { id, gain, delay, rate };
 }
@@ -255,7 +354,7 @@ function deathCues(mat, by, baseDelay = 0, scale = 1) {
 // Pure mapping from a game event to layered sound cues (delay in ms).
 export function cues(event) {
   if (!event || typeof event !== 'object') return [];
-  const { type, kind, elite, by, item, lethal, count, sweep, skill, surface, look } = event;
+  const { type, kind, elite, by, item, lethal, count, sweep, skill, surface, look, big } = event;
   const mat = material(kind, elite);
 
   switch (type) {
@@ -309,14 +408,25 @@ export function cues(event) {
       return [cue('cast.' + k, gain, 0, [0.96, 1.05])];
     }
     case 'hurt':
-      return [
-        cue('hurt', 0.86, 0, [0.96, 1.05]),
-        cue('hit.flesh', 0.44, 0, [0.92, 1.04]),
-      ];
+      // Cloth and a dull blow. Only a hard one stands out.
+      return big ? [cue('hurt.big', 0.8, 0, [0.94, 1.05])] : [cue('hurt', 0.42, 0, [0.92, 1.1])];
+    case 'poison':
+      return [cue('poison', 0.3, 0, [0.92, 1.1])];
+    case 'charge':
+      return [cue('charge', 0.3, 0, [0.98, 1.02])];
+    case 'drain':
+      return [cue('cast.heal', 0.5, 0, [0.74, 0.8])];
+    case 'rare':
+      return [cue('rare', 1, 0, [0.99, 1.01])];
+    case 'enhance':
+    case 'break':
+      return [cue(type, 0.95, 0, [0.99, 1.01])];
+    case 'teleport':
+      return [cue('teleport', 0.8, 0, [0.98, 1.02])];
     case 'siphon':
       return [cue('cast.heal', 0.5, 0, [0.62, 0.68]), cue('hit.' + mat, 0.6, 10, [0.8, 0.9])];
     case 'chain':
-      return [cue('impact.light', 0.95, 0, [1.16, 1.3]), cue('hit.' + mat, 0.5, 14, [0.94, 1.08])];
+      return [cue('impact.light', 0.9, 0, [1.08, 1.18]), cue('hit.' + mat, 0.5, 14, [0.94, 1.08])];
     case 'root':
       return [cue('death.ice', 0.55, 0, [0.6, 0.68]), cue('hit.flesh', 0.7, 30, [0.7, 0.78])];
     case 'rally':
@@ -325,7 +435,7 @@ export function cues(event) {
       return [cue('cast.heal', 0.95, 0, [0.84, 0.88])];
     case 'bolt':
       return look === 'wyrm' ? [cue('impact.ice', 0.7, 0, [0.72, 0.8]), cue('land.frostburst', 0.4, 0, [1.1, 1.2])]
-        : look === 'marshwisp' ? [cue('impact.turn', 0.4, 0, [1.6, 1.75]), cue('land.whisper', 0.2, 0, [1.7, 1.9])]
+        : look === 'marshwisp' ? [cue('impact.light', 0.4, 0, [0.8, 0.9]), cue('land.whisper', 0.25, 0, [1.1, 1.25])]
         : look === 'drake' ? [cue('impact.fire', 0.6, 0, [1.08, 1.18])]
         : look === 'wraith' ? [cue('impact.turn', 0.4, 0, [1.3, 1.42]), cue('hit.' + mat, 0.4, 10, [0.9, 1])]
         : [cue('hit.' + mat, 0.7, 0, [1.05, 1.18])];
@@ -345,9 +455,9 @@ export function cues(event) {
         return [cue('loot.sweep', 0.88, 0, [0.97, 1.04])];
       }
       if (item === 'gold') {
-        return [cue('loot.coin', 0.82, 0, [0.95, 1.08])];
+        return [cue('loot.coin', 0.6, 0, [0.95, 1.08])];
       }
-      return [cue('loot.item', 0.84, 0, [0.95, 1.06])];
+      return [cue('loot.item', 0.66, 0, [0.95, 1.06])];
     }
     case 'drink':
       return [cue('potion', 0.84, 0, [0.96, 1.05])];
@@ -376,6 +486,18 @@ export function cues(event) {
       return [cue('land.growl', 0.7, 0, [1.35, 1.5])];
     case 'drift':
       return [cue('land.whisper', 0.35, 0, [1.2, 1.35])];
+    case 'dodge':
+      return [cue('dodge', 0.6, 0, [0.95, 1.08])];
+    case 'graze':
+      return [cue('graze', 0.4, 0, [0.99, 1.01])];
+    case 'boon':
+      return [cue('boon', 0.8, 0, [0.99, 1.01])];
+    case 'triumph':
+    case 'revenge':
+      return [cue('rare', 1, 0, [0.88, 0.9]), cue('boon', 0.5, 0, [0.99, 1.01])];
+    case 'rival':
+    case 'round':
+      return [cue('land.roar', type==='rival' ? 0.9 : 0.35, 0, [1.1, 1.2])];
     case 'block':
       return [cue('land.block', 0.7, 0, [0.95, 1.08])];
     case 'roar':
@@ -394,13 +516,13 @@ export function cues(event) {
       return v ? [cue('land.' + v[0], v[1], 0, [v[2] * 0.94, v[2] * 1.06])] : [];
     }
     case 'miss':
-      return [cue('miss', 0.72, 0, [0.92, 1.08])];
+      return [cue('miss', 0.5, 0, [0.92, 1.08])];
     case 'contact': {
       const cmat = mat === 'bone' || mat === 'metal' ? mat : 'flesh';
-      return [cue('contact.' + cmat, 0.56, 0, [0.92, 1.10])];
+      return [cue('contact.' + cmat, 0.4, 0, [0.92, 1.10])];
     }
     case 'step':
-      return [cue({stone: 'step.stone', snow: 'land.stepsnow', water: 'land.stepwater'}[surface] || 'step.grass', surface === 'water' ? 0.3 : 0.36, 0, [0.92, 1.10])];
+      return [cue({stone: 'step.stone', snow: 'land.stepsnow', water: 'land.stepwater'}[surface] || 'step.grass', 0.2, 0, [0.9, 1.12])];
     default:
       return [];
   }

@@ -44,7 +44,7 @@ export function createAtlas(data){
       c.drawImage(ground(),w/2-mx,h/2-my);
       const put=(a,draw)=>{const [x,y]=at(a.x,a.y),u=x-mx+w/2,v=y-my+h/2;if(u>-9&&v>-9&&u<w+9&&v<h+9)draw(u,v)};
       for(const s of data.stones)put(s,(x,y)=>stone(c,x,y,5,me.stones?.includes(s.id)));
-      for(const a of state.monsters)if(!a.hidden)put(a,(x,y)=>dot(c,x,y,a.kind==='boss'||a.elite?7:2.4,a.kind==='boss'||a.elite?'#ff3833':'#ff6a55'));
+      for(const a of state.monsters)if(!a.hidden)put(a,(x,y)=>dot(c,x,y,a.kind==='boss'||a.elite||a.foe?7:2.4,a.foe?'#ff9a3c':a.kind==='boss'||a.elite?'#ff3833':'#ff6a55'));
       for(const a of npcs)put(a,(x,y)=>dot(c,x,y,4,'#ffd76a'));
       if(state.rift){
         // An open tear outside the picture still shows at the rim.
@@ -73,6 +73,7 @@ export function createAtlas(data){
         write(p.name,u,v-8*z,(p.big?14:11.5)*z,p.big?'#9fe9ff':'#ffe7ae');
         if(p.level)write('Lv. '+p.level,u,v+3*z,9.5*z,me.level<parseInt(p.level)?'#ff9c86':'#d5e8c0');
       }
+      for(const f of me.foes||[])if(f.land===data.id){const [u,v]=place(f);dot(c,u,v,5*z,'#ff9a3c','#2a0605');write(f.name,u,v-8*z,11.5*z,'#ffbe8a')}
       if(state.rift){const [u,v]=place(state.rift);dot(c,u,v,6*z,'#c48bff','#2a0b4e');write('裂隙',u,v-9*z,12*z,'#e3c8ff')}
       const [u,v]=place(me);dot(c,u,v,5*z,'#ffffcb','#3a2c08');write('你',u,v-9*z,13*z,'#ffffcb');
     },

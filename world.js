@@ -289,6 +289,17 @@ const data={
   "command": {"name": "統御墜飾", "slot": "amulet", "weight": 0, "cha": 3, "regen": 1, "worth": 700, "rare": true},
   "scalebelt": {"name": "龍鱗腰帶", "slot": "belt", "weight": 1, "def": 4, "mr": 4, "worth": 420, "rare": true},
   "deadtome": {"name": "亡者名冊", "slot": "shield", "weight": 1, "sp": 1, "cha": 1, "worth": 280},
+  "rune.split":{"name":"符文：分裂","desc":"命中後裂出兩道小光，打向旁邊的敵人。使用後可裝在法術上。","weight":0,"rune":"split","worth":400,"rare":true},
+  "rune.burst":{"name":"符文：炸裂","desc":"命中時炸開，傷到身旁一格的敵人。使用後可裝在法術上。","weight":0,"rune":"burst","worth":400,"rare":true},
+  "rune.frost":{"name":"符文：凝霜","desc":"命中後讓敵人走慢 2 秒。使用後可裝在法術上。","weight":0,"rune":"frost","worth":400,"rare":true},
+  "rune.leech":{"name":"符文：汲血","desc":"傷害的一部分化為自己的生命。使用後可裝在法術上。","weight":0,"rune":"leech","worth":400,"rare":true},
+  "rune.swift":{"name":"符文：迅捷","desc":"冷卻時間縮短 25%。使用後可裝在法術上。","weight":0,"rune":"swift","worth":400,"rare":true},
+  "rune.thrift":{"name":"符文：節流","desc":"消耗的魔力減少 35%。使用後可裝在法術上。","weight":0,"rune":"thrift","worth":400,"rare":true},
+  "rune.echo":{"name":"符文：回聲","desc":"有機會自動再放一次，不耗魔。使用後可裝在法術上。","weight":0,"rune":"echo","worth":400,"rare":true},
+  "rune.hunter":{"name":"符文：獵首","desc":"對首領的傷害提高 20%。使用後可裝在法術上。","weight":0,"rune":"hunter","worth":400,"rare":true},
+  "starcleaver":{"name":"裂星法杖","slot":"weapon","weight":3,"sp":7,"regen":2,"worth":1700,"rare":true,"tier":4},
+  "voidrobe":{"name":"無光長袍","slot":"robe","weight":2,"def":6,"regen":4,"mr":6,"worth":1800,"rare":true,"tier":6},
+  "knell":{"name":"終鐘戒指","slot":"ring","weight":0,"sp":4,"cha":1,"regen":2,"worth":2400,"rare":true,"tier":8},
   "tome.siphon": {"name": "法術書：噬魂絲", "desc": "研讀後永久學會「噬魂絲」，需要 Lv.6。", "weight": 1, "teach": "siphon", "worth": 300, "rare": true},
   "tome.root": {"name": "法術書：荊縛術", "desc": "研讀後永久學會「荊縛術」，需要 Lv.7。", "weight": 1, "teach": "root", "worth": 300, "rare": true},
   "tome.rally": {"name": "法術書：戰號", "desc": "研讀後永久學會「戰號」，需要 Lv.9。", "weight": 1, "teach": "rally", "worth": 300, "rare": true},
@@ -430,6 +441,11 @@ const data={
   "oracle": {"name": "霜星祭司", "slot": "form", "price": 1100, "desc": "魔攻 +3，冰錐額外緩速 2 秒", "sp": 3}
  },
  "rules": {
+    "trial": {"level":5,"rounds":5,"count":5,"most":6,"gap":900,"bands":[
+      {"upto":11,"par":100000,"kinds":["wolf","skeleton","spider","zombie"],"leaders":[["wolf","alpha"]]},
+      {"upto":17,"par":110000,"kinds":["skeleton","ghoul","archer","wraith"],"leaders":[["spider","matron"],["ghoul","warden"]]},
+      {"upto":25,"par":130000,"kinds":["hound","golem","ghoul","wraith"],"leaders":[["ghoul","marshal"],["golem","jailer"],["drake","ash"]]},
+      {"upto":40,"par":220000,"kinds":["sporeling","mite","witch","yeti"],"leaders":[["witch","oracle"],["treant","rootking"]]}]},
   "pickup": 4,
   "carry": 240, "carryLv": 6, "laden": 0.8,
   "reviveHp": 0.5,
@@ -869,7 +885,8 @@ const data={
   {"id": "grave", "name": "荒塚墓園", "level": [8, 18], "note": "霧氣不散的墓地。守墓騎士和敲鐘人在這裡。", "stones": ["vigil", "raven"]},
   {"id": "castle", "name": "黑鐵古堡", "level": [14, 30], "note": "護城河後的城堡。打敗領主就能佔城。", "stones": ["siege", "court"]},
   {"id": "swamp", "name": "幽光沼澤", "level": [20, 30], "note": "綠色毒水會受傷，沼顎獸藏在水裡。", "stones": ["mire", "islet", "delta"]},
-  {"id": "frost", "name": "霜原", "level": [28, 40], "note": "暴風雪來時要靠近篝火，盡頭睡著一條巨龍。", "stones": ["hearth", "pass", "eyrie"]}
+  {"id": "frost", "name": "霜原", "level": [28, 40], "note": "暴風雪來時要靠近篝火，盡頭睡著一條巨龍。", "stones": ["hearth", "pass", "eyrie"]},
+  {"id":"trial","name":"試煉場","level":null,"note":"五關，每關後選一個強化。","stones":[],"hidden":true}
  ],
  "saga": {
   "title": "第十三聲鐘",
@@ -896,6 +913,9 @@ import {schoolList,normalizeSchool,schoolBlock,selectSchool,schoolStrike,chill} 
 import {legalStep,routeStep,steerStep,stepTime} from './grid.js';
 import {LANDS,landOf,setLand,stormy,STORM,inside} from './lands.js';
 import {charisma,charm,squadSlots,squadOf,absent,ready,carryOf,ladenAt,spare,swornOf,lacks} from './squad.js';
+import {tierOf,tierCap,scale,parOf,prizes,TOP} from './tiers.js';
+import {normRunes,socket,castCost,castCool,onStrike,onCast,strikeForce,BOONS,boonGuard,boonDash,boonHerd,boonFall,boonGraze} from './runes.js';
+import {normBeasts,study,luck,starsOf,starPower,addStar,pairStrike,pairGuard} from './beasts.js';
 
 const { items, skills, monsters, breeds, shop={}, maps } = data;
 // The one map that is open, and what follows from its tiles. useMap() fills these.
@@ -929,8 +949,13 @@ function stat(p,k){
 const LIMIT = 40, OLD_LIMIT = 30;
 const rules = data.rules;
 const DROP_LIFE = 120000;
+// How long a slide takes, and how soon she can slide again.
+const DASH = 200, DASH_CD = 2500;
+const RUNE_ITEMS=Object.keys(items).filter(k=>items[k].rune);
+// Names a monster earns by striking down a mage.
+const EPITHETS=['斷杖者','食影','拾骨人','夜半客','舊傷','不眠者','灰喉','咬月','沉默者','遲來者'];
 // 2 for castle treasures, spell books and contracts, 1 for other rare finds.
-const rarity=item=>data.groups.royal.includes(item)||items[item].teach||items[item].pact?2:items[item].rare?1:0;
+const rarity=item=>data.groups.royal.includes(item)||items[item].teach||items[item].pact||items[item].rune||items[item].tier?2:items[item].rare?1:0;
 
 function xpNeed(level){ return Math.floor(80*level*level + 40*level); }
 function levelFor(xp){ let l=1; while(l<LIMIT && xp>=xpNeed(l)) l++; return l; }
@@ -948,7 +973,7 @@ const alone=([kind,,,elite])=>elite||kind==='boss';
 // Open a map. The worlds made after this call live on it.
 export function useMap(m){
   ({map,spawns,spawn,npcs=[],destinations=[],stones=[],fires=[]}=m);
-  place=m.id||'home';setLand(place);
+  place=m.id||'home';setLand(m.land||place);
   floor=map.flatMap((row,y)=>[...row].flatMap((c,x)=>c==='.'||c==='s'?[{x,y}]:[]));
   walkFloor=floor.filter(t=>tile(t)==='.');
   thrones=spawns.filter(alone).map(([,x,y])=>({x,y}));
@@ -1006,9 +1031,11 @@ export class World {
     this.paths=new Map();
     this.zones=[];
     this.fields=[];
+    this.echoes=[];
     // Burning ground, bodies that will get up again, and those a bell can call back.
     this.hazards=[];this.rising=[];this.graves=[];
     this.rift=null;
+    this.trial=null;
     this.riftAt=60000;
     // When each fallen leader comes back, by map. Leaving a map does not bring them back.
     this.fallen={};
@@ -1027,8 +1054,11 @@ export class World {
       Object.assign(p,w.freeSpawn(),{warp:(p.warp||0)+1,casting:null});
       if(place!=='home')p.camp=null;
       w.players.set(id,p);w.pets=new Map([...w.pets,...[...old.pets].filter(([,g])=>g.owner===id)]);
+      p.boons=[];
       w.gather(p);w.visit(p);w.ward(id);
+      if(place==='trial')w.begin(p);
     }
+    w.regrade();
     return w;
   }
   keepFallen(){
@@ -1038,6 +1068,25 @@ export class World {
     }
   }
 
+  get tier(){ return this.soloIce&&this.players.size===1?tierOf([...this.players.values()][0]):1; }
+  // Every monster matches the difficulty the mage has chosen. Wounds stay in proportion.
+  grade(m){
+    // A rival never falls below the difficulty it grew up in.
+    const t=Math.max(this.tier,m.least||1),was=m.tier||1;
+    if(t!==was){
+      const f=scale(t).hp/scale(was).hp;
+      m.maxHp=Math.max(1,Math.round(m.maxHp*f));m.hp=Math.max(1,Math.round(m.hp*f));m.tier=t;
+    }
+    return m;
+  }
+  regrade(){ for(const m of this.monsters.values())this.grade(m); }
+  difficulty(p,to){
+    if(!this.soloIce||!Number.isInteger(to)||to<1||to>TOP||to===p.tier)return;
+    if(place!=='home'||!safe(p))return this.msg(p,'回海島村才能換難度');
+    if(to>p.tierMax)return this.msg(p,'先通過難度 '+p.tierMax+' 的試煉');
+    p.tier=to;this.regrade();
+    this.msg(p,'難度 '+to);
+  }
   get iceRefund(){ return this.soloIce&&this.players.size===1?6:0; }
   monsterStats(kind){ return monsters[kind]; }
   spawnMonster(i) {
@@ -1054,6 +1103,7 @@ export class World {
     if(kind==='boss')this.castle=null;
     this.monsters.set(id,{id,kind,elite,name:stats.name,...spot,hp:stats.hp,maxHp:stats.hp,mp:stats.mp??0,
       dx:-1,dy:0,next:0,slowUntil:0,home:{x,y},rest:this.time+this.random()*2500,...stats.lurk&&{hidden:true}});
+    this.grade(this.monsters.get(id));
     if(this.time)this.event('rise',this.monsters.get(id));
     this.credits.set(id,new Set());
     this.respawn.delete(i);
@@ -1112,6 +1162,10 @@ export class World {
     p.spells=known(p.spells,k=>skills[k]?.book);
     p.pacts=known(p.pacts,k=>breeds[k]?.pact);
     p.saga=known(p.saga,k=>Object.hasOwn(data.saga.list,k));
+    p.tierMax=tierCap(p);p.tier=Math.min(tierOf(p),p.tierMax);
+    p.foes=(Array.isArray(p.foes)?p.foes:[]).filter(f=>f&&monsters[f.kind]&&f.kind!=='boss'&&maps.some(m=>m.id===f.land)&&Number.isInteger(f.x)&&Number.isInteger(f.y)&&typeof f.name==='string').slice(-3);
+    p.boons=[];
+    normRunes(data,p);normBeasts(data,p);
     p.squad=p.squad?known(p.squad,k=>Object.hasOwn(breeds,k)):null;
     p.seals ||= 0;
     p.captures ||= 0;
@@ -1150,7 +1204,7 @@ export class World {
     if(save && (save.version===1 || save.version===2)) {
       p.school=save.school;p.core=save.core;
       if(Number.isFinite(save.combat)&&save.combat>0)p.combatUntil=this.time+Math.min(10000,save.combat);
-      for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','saga','squad','stones','camp','name'])
+      for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','saga','squad','stones','camp','name','tier','tierMax','foes','runes','sockets','tome','stars'])
         if(save[k]!==undefined) p[k]=structuredClone(save[k]);
       if(save.version===1){
         for(const k of ['blueUntil','greenUntil']) p[k]=this.time+(Number(save[k])||0);
@@ -1162,6 +1216,7 @@ export class World {
     }
     this.normalizePlayer(p);
     this.players.set(id,p);
+    this.regrade();
     return p;
   }
 
@@ -1200,7 +1255,7 @@ export class World {
     const s={version:2,name:p.name,cd:{}};
     if(p.school){s.school=p.school;s.core=p.core}
     if(p.combatUntil>this.time)s.combat=p.combatUntil-this.time;
-    for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','saga','squad','stones','camp'])
+    for(const k of ['level','xp','gold','kills','hp','maxHp','mp','maxMp','items','gear','bonus','bank','reserveBonus','stored','form','doll','collection','seals','captures','outfitted','lawful','food','spells','pacts','saga','squad','stones','camp','tier','tierMax','foes','runes','sockets','tome','stars'])
       s[k]=structuredClone(p[k]);
     for(const k of ['blueUntil','greenUntil','poisonUntil']) s[k]=Math.max(0,(p[k]||0)-this.time);
     for(const [k,t] of Object.entries(p.cd||{})) if(t>this.time) s.cd[k]=t-this.time;
@@ -1216,6 +1271,7 @@ export class World {
       zones:this.zones.map(({by,struck,with:_,common,...z})=>z),
       fields:[...this.fields.map(({x,y,r,from,until})=>({x,y,r,from,until})),...this.hazards.map(({x,y,r,from,until,look})=>({x,y,r,from,until,look,foe:true}))],
       rift:this.rift&&{...this.rift},
+      trial:this.trial&&{...this.trial,waves:undefined,left:(this.trial.waves?.length||0)+this.monsters.size},
       players:[...this.players.values()].map(p=>({
         id:p.id,name:p.name,kind:p.kind,x:p.x,y:p.y,dx:p.dx,dy:p.dy,
         school:p.school,core:p.core,combo:p.combo?.until>this.time?{...p.combo}:undefined,
@@ -1232,11 +1288,11 @@ export class World {
         greenUntil:Math.max(0,p.greenUntil||0),
         poisonUntil:Math.max(0,p.poisonUntil||0),
         wardUntil:Math.max(0,p.wardUntil||0),aegisUntil:p.aegisUntil||0,rallyUntil:p.rallyUntil||0,
-        spells:[...p.spells],pacts:[...p.pacts],saga:[...p.saga],stones:[...p.stones],warm:this.warm(p),squad:p.squad&&[...p.squad],cha:charisma(data,p),slots:squadSlots(data,p),
+        spells:[...p.spells],pacts:[...p.pacts],saga:[...p.saga],stones:[...p.stones],tier:p.tier,tierMax:p.tierMax,foes:p.foes.map(f=>({...f})),runes:[...p.runes],sockets:{...p.sockets},boons:[...p.boons],tome:{...p.tome},stars:{...p.stars},keenUntil:p.keenUntil||0,warm:this.warm(p),squad:p.squad&&[...p.squad],cha:charisma(data,p),slots:squadSlots(data,p),
         cd:Object.fromEntries(Object.entries(p.cd||{}).flatMap(([k,t])=>t>this.time?[[k,t]]:[])),
         casting:p.casting?{skill:p.casting.skill,target:p.casting.target,end:p.casting.end}:null
       })),
-      monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,aggro:!!m.aggro,art:m.artUntil>this.time?m.artName:undefined,leapt:m.leapt,shell:m.shell??statsOf(m)?.shell?.hits,mad:this.mad(m)||undefined,look:statsOf(m).look,title:statsOf(m).title,rootUntil:m.rootUntil,casting:m.casting,stagger:m.stagger,slam:m.slam,pace:m.pace,hidden:m.hidden,shield:m.shield,
+      monsters:[...this.monsters.values()].map(m=>({id:m.id,kind:m.kind,name:m.name,x:m.x,y:m.y,dx:m.dx,dy:m.dy,hp:m.hp,maxHp:m.maxHp,elite:m.elite,foe:m.foe,aggro:!!m.aggro,art:m.artUntil>this.time?m.artName:undefined,leapt:m.leapt,shell:m.shell??statsOf(m)?.shell?.hits,mad:this.mad(m)||undefined,look:statsOf(m).look,title:m.title||statsOf(m).title,rootUntil:m.rootUntil,casting:m.casting,stagger:m.stagger,slam:m.slam,pace:m.pace,hidden:m.hidden,shield:m.shield,
         slowUntil:Math.max(m.slowUntil||0,m.frostUntil||0),frozenUntil:m.frozenUntil,immuneUntil:m.immuneUntil})),
       pets:[...this.pets.values()].map(g=>({id:g.id,kind:g.kind,breed:g.breed||'guard',look:breedOf(g).look,warp:g.warp||0,pace:g.pace,owner:g.owner,name:g.name,x:g.x,y:g.y,dx:g.dx,dy:g.dy,hp:g.hp,maxHp:g.maxHp,aegisUntil:g.aegisUntil||0,mode:g.mode,rallyUntil:this.players.get(g.owner)?.rallyUntil||0,stagger:g.stagger})),
       drops:this.drops.map(d=>({id:d.id,x:d.x,y:d.y,item:d.item,count:d.count,name:d.name,rare:d.rare,expires:Math.max(0,d.expires-this.time)})),
@@ -1309,11 +1365,56 @@ export class World {
     const from=point(a);
     a.dx=to.x-a.x; a.dy=to.y-a.y;
     Object.assign(a,point(to));
+    if(a.kind==='mage')this.slip(a,from,400);
     a.next=this.time+(a.kind==='mage'?stepTime(a.dx,a.dy,haste(a,this.time)<1):delay*((a.dx&&a.dy)?1.4:1));
     this.swap(a,from,a.next-this.time);
     // How long this step takes, so that it can be drawn as one even walk.
     if(a.kind!=='mage')a.pace=a.next-this.time;
     return true;
+  }
+
+  // Two tiles in one breath. Walls stop her. Others only keep her from landing on them.
+  // Without a direction she slides out of marked ground, away from whoever is close, or the way she looks.
+  dodge(p,dx=0,dy=0){
+    if(!this.soloIce||p.hp<=0||(p.cd.dodge||0)>this.time)return;
+    const from=point(p),taken=new Set(this.actors().filter(a=>a!==p&&a.owner!==p.id).map(key));
+    const slide=([dx,dy])=>{
+      let at=from,to=null;
+      for(let i=0;i<2&&legalStep(at.x,at.y,dx,dy,(x,y)=>cell({x,y}));i++){at=near(at,[dx,dy]);if(!taken.has(key(at)))to=at}
+      // The slam of a leader reaches three tiles. From right beside it one more takes her out.
+      const lord=to&&[...this.monsters.values()].find(m=>m.slam&&dist(m,to)===3),out=near(to||from,[dx,dy]);
+      if(lord&&dist(lord,out)>3&&!taken.has(key(out))&&legalStep(to.x,to.y,dx,dy,(x,y)=>cell({x,y})))to=out;
+      return to;
+    };
+    let to;
+    if(dx||dy){if(!dirs.some(([x,y])=>x===dx&&y===dy))return;to=slide([dx,dy])}
+    else{
+      const close=[...this.monsters.values()].filter(m=>!m.hidden&&(m.kind!=='slime'||m.aggro)&&dist(m,p)<=(m.slam?3:2)&&visible(p,m));
+      const foe=close.find(m=>m.slam)||nearest(p,close),far=o=>foe?Math.hypot(o.to.x-foe.x,o.to.y-foe.y):0;
+      const ways=[...dirs].sort((a,b)=>b[0]*p.dx+b[1]*p.dy-a[0]*p.dx-a[1]*p.dy).map(d=>({d,to:slide(d)})).filter(o=>o.to).sort((a,b)=>far(b)-far(a));
+      const best=ways.find(o=>!this.threat({...o.to,late:true}))||ways[0];
+      if(best){to=best.to;[dx,dy]=best.d}
+    }
+    if(!to)return;
+    p.casting=null;this.paths.delete(p.id);
+    Object.assign(p,to,{dx,dy,next:this.time+DASH});
+    this.swap(p,from,DASH);
+    p.cd.dodge=this.time+boonDash(p,DASH_CD);
+    this.event('dodge',p,p,0,{fromX:from.x,fromY:from.y});
+    this.slip(p,from,650);
+  }
+  // Out of marked ground at the last moment. One reward for each skill that was escaped.
+  slip(p,from,window){
+    if(!this.soloIce||!this.zones.length&&place!=='castle')return;
+    const soon=at=>at>this.time&&at-this.time<=window;
+    const z=this.zones.find(z=>soon(z.at)&&inside(z,from)&&visible(z,from)&&!this.zones.some(o=>o.owner===z.owner&&o.from===z.from&&inside(o,p)));
+    const lord=!z&&[...this.monsters.values()].find(m=>m.slam&&soon(m.slam)&&dist(m,from)<=3&&dist(m,p)>3);
+    const mark=z?z.owner+'@'+z.from:lord?lord.id+'@'+lord.slam:'';
+    if(!mark||p.slipped===mark)return;
+    p.slipped=mark;p.keenUntil=this.time+4000;
+    const gain=Math.min(p.maxMp-p.mp,4+Math.ceil(p.maxMp*.08));p.mp+=gain;
+    this.event('graze',p,p,gain);
+    boonGraze(this,p,14+1.5*sp(p));
   }
 
   npcAt(p,role){
@@ -1339,6 +1440,11 @@ export class World {
       }
       case 'stop': this.paths.delete(id); break;
       case 'cast': this.cast(p,c); break;
+      case 'dodge': this.dodge(p,c.dx,c.dy); break;
+      case 'tier': this.difficulty(p,c.to); break;
+      case 'stake': this.stake(p,c.more===true); break;
+      case 'trial': this.enter(p,c.leave===true); break;
+      case 'boon': this.pickBoon(p,c.key); break;
       case 'school': selectSchool(this,p,c,safe(p)); break;
       case 'pet': {
         // One creature when named, otherwise the whole squad.
@@ -1353,6 +1459,11 @@ export class World {
         break;
       }
       case 'squad': this.choose(p,c.breed); break;
+      case 'rune': {
+        if(typeof c.skill!=='string'||!Object.hasOwn(skills,c.skill)||c.rune!==null&&typeof c.rune!=='string')break;
+        const why=socket(data,p,c.skill,c.rune);if(why)this.msg(p,why);
+        break;
+      }
       case 'use':
       case 'discard':
         if(typeof c.item==='string'&&Object.hasOwn(p.items,c.item)&&p.items[c.item]>0)
@@ -1479,7 +1590,7 @@ export class World {
   // The porter of the village opens every map. A waystone elsewhere leads home.
   travel(p,to){
     const m=maps.find(m=>m.id===to);
-    if(!m||to===place)return;
+    if(!m||m.hidden||to===place)return;
     if(!this.soloIce)return this.msg(p,'其他地圖目前只在單機模式開放');
     if(!this.npcAt(p,'teleport')&&!(to==='home'&&this.stoneAt(p)))return this.msg(p,'請靠近傳送師或傳送石');
     const fee=to==='home'?0:rules.stone;
@@ -1558,7 +1669,7 @@ export class World {
       if(!missing.length) return this.msg(p,'召喚隊伍已到齊');
       if(p.mp<breeds[missing[0]].mp) return this.msg(p,'魔力不足');
       target=p;
-    }else if(p.mp<s.mp) return this.msg(p,'魔力不足');
+    }else if(p.mp<castCost(p,k,s.mp)) return this.msg(p,'魔力不足');
     else if(s.aim==='self'){
       if(k==='rally'&&!this.petsOf(p.id).length) return this.msg(p,'沒有召喚怪物');
       if(k==='nova'&&safe(p)) return this.msg(p,'離開安全區才能攻擊');
@@ -1603,7 +1714,7 @@ export class World {
     for(const k of this.missing(p,only)){
       const b=breeds[k];
       if(p.mp<spent+b.mp||!spots.length)break;
-      const tag=k==='guard'?p.id:p.id+':'+k,hp=Math.round((b.hp+Math.floor(p.level*b.hpLv))*power);
+      const tag=k==='guard'?p.id:p.id+':'+k,hp=Math.round((b.hp+Math.floor(p.level*b.hpLv))*power*starPower(starsOf(data,p,k)));
       const g={id:'pet:'+tag,kind:'pet',breed:k,owner:p.id,name:b.name,...spots.shift(),
         dx:p.dx,dy:p.dy,hp,maxHp:hp,mode:'follow',next:0};
       this.pets.set(tag,g);spent+=b.mp;
@@ -1612,20 +1723,26 @@ export class World {
     return spent;
   }
 
-  release(p) {
-    const {skill:k,target,goal,breed}=p.casting||{};
-    p.casting=null;
+  // An echo is the same cast again: no price, no cooldown, and never a third time.
+  release(p,again) {
+    const {skill:k,target,goal,breed}=again||p.casting||{};
+    if(!again)p.casting=null;
     const s=skills[k]; if(!s) return;
     const m=s.aim==='self'?p:s.aim==='ground'?goal:s.aim==='ally'?(this.players.get(target)??this.petOf(p,target)):this.monsters.get(target);
-    if(!m||dist(p,m)>s.range||!visible(p,m)||k!=='summon'&&p.mp<s.mp) return this.msg(p,'目標失效');
-    let price=s.mp;
+    if(!m||dist(p,m)>s.range||!visible(p,m)||!again&&k!=='summon'&&p.mp<castCost(p,k,s.mp)) return again?undefined:this.msg(p,'目標失效');
+    let price=castCost(p,k,s.mp);
     if(k==='summon'){
       price=this.summon(p,breed,goal);
       if(!price) return this.msg(p,'沒有召喚空間');
     }
-    p.mp-=price;
-    p.cd[k]=this.time+s.cd;
-    p.busy=this.time+250*haste(p,this.time);
+    if(!again){
+      // A dodge at the last moment makes the next attack spell strike harder.
+      if(k!=='attack'&&k!=='summon'&&(s.aim==='enemy'||s.aim==='ground'||k==='nova')){p.edge=p.keenUntil>this.time?1.5:1;p.keenUntil=0}
+      p.mp-=price;
+      p.cd[k]=this.time+castCool(p,k,s.cd);
+      p.busy=this.time+250*haste(p,this.time);
+      if(k!=='summon'&&k!=='attack'&&onCast(this,p,k))this.echoes.push({at:this.time+300,id:p.id,cast:{skill:k,target,goal}});
+    }
     if(k==='summon') return;
     if(k==='venom') return this.mire(p,goal);
     if(s.aim==='ground'||k==='nova') return this.blast(p,k,s.aim==='ground'?goal:point(p));
@@ -1694,13 +1811,14 @@ export class World {
     }
   }
 
+  sees(a,b){ return visible(a,b); }
   chance(p,m,k){
     const stats=statsOf(m);
     return (k==='turn'?(stats.turn??0):.92-(stats.mr||0)*.0025)+(p.gear.hat?.02:0)+bonusOf(p,'hat')*.005;
   }
   // A pool that keeps burning whoever stands in it.
   mire(p,goal){
-    this.fields.push({...goal,r:skills.venom.area,from:this.time,until:this.time+6000,next:this.time+500,by:p.id,damage:9+.9*sp(p)});
+    this.fields.push({...goal,r:skills.venom.area,from:this.time,until:this.time+6000,next:this.time+500,by:p.id,damage:(9+.9*sp(p))*(p.edge||1)});
     this.event('blast',p,goal,0,{skill:'venom',area:skills.venom.area});
   }
   // A spell on a place strikes everything standing there, one roll for each.
@@ -1737,6 +1855,11 @@ export class World {
     // Spirits hardly feel staffs and claws. Spells burn them as usual.
     if(s.ghost&&type==='attack')damage*=s.ghost;
     damage*=s.weak?.[type]??1;
+    if(a.kind==='mage'){
+      // What a spell hits in passing does not turn the squad away from her own target.
+      if(!extra?.side)a.mark=m.id;
+      if(type!=='attack'&&!extra?.side)damage*=strikeForce(a,m,extra?.area||type)*(type==='venom'?1:a.edge||1);
+    }
     // Without the keepsake a leader lasts twice as long, its shell included.
     const bare=this.bare(by,m);
     // Bone shields, stone and bark take the edge off the first few hits, then they are gone.
@@ -1771,12 +1894,14 @@ export class World {
     }
     this.event(type,a,m,amount,{kind:m.kind,elite:!!m.elite,heavy:amount>=m.maxHp*.25,lethal:m.hp<=0,...extra});
     if(m.hp<=0)this.killMonster(a,m,credit,type);
+    // Blows that a rune adds are marked with side, so they never start another.
+    if(a.kind==='mage'&&type!=='attack'&&!extra?.side)onStrike(this,a,m,extra?.area||type,amount,extra);
     return amount;
   }
 
   // One of the sworn stands before someone who lacks the keepsake. The shared online world keeps its old rules.
   bare(id,m){
-    const p=this.soloIce&&!m.rift&&!this.called(m)&&this.players.get(id);
+    const p=this.soloIce&&!m.rift&&!this.called(m)&&!m.foe&&this.players.get(id);
     return !!p&&!!lacks(data,p,swornOf(m));
   }
   // The sworn say a word when the fight begins, halfway, and at the end.
@@ -1806,9 +1931,11 @@ export class World {
     if(!called&&alone(spawns[idx]||[]))(this.fallen[place]??={})[idx]=this.respawn.get(idx);
     const involved=[...this.players.values()].filter(p=>credit.has(p.id));
     for(const p of involved){
-      const share = Math.max(1, Math.floor((stats.xp||0)*(m.rift?.6:m.risen||m.caller?.3:1)*(m.kind==='boss'?1:(1+rules.partyBonus*(involved.length-1))/Math.max(1,involved.length))));
+      const share = Math.max(1, Math.floor((stats.xp||0)*(m.rift?.6:m.risen||m.caller?.3:1)*scale(this.tier).xp*(m.kind==='boss'?1:(1+rules.partyBonus*(involved.length-1))/Math.max(1,involved.length))));
       const reign=this.castle?.owners?.includes(p.id);
       p.xp+=reign?Math.floor(share*1.25):share;
+      if(!m.caller&&!m.risen&&!m.small)study(this,p,m,monsters[m.kind].name);
+      boonFall(p);
       p.kills++;p.lawful=Math.min(32767,(p.lawful||0)+(m.kind==='boss'?30:1));
       p.gold += m.kind==='boss' ? 50 : 0;
       this.levelUp(p);
@@ -1826,7 +1953,8 @@ export class World {
     }
     this.credits.delete(m.id);
     // Creatures that were called give experience only. A rift pays at the end.
-    if(!called)this.dropLoot(m, involved);
+    if(m.foe)for(const p of involved)this.revenge(p,m);
+    if(!called||m.foe)this.dropLoot(m, involved);
   }
 
   called(m){ return m.id[0]==='x'; }
@@ -1840,8 +1968,9 @@ export class World {
     }
     const spot=here?point(here):choice(spots,this.random);
     if(!spot)return;
-    const s=monsters[kind],id='x'+ ++this.serial,hp=Math.round(s.hp*(extra.power||1));
+    const s=statsOf({kind,elite:extra.elite}),id='x'+ ++this.serial,hp=Math.round(s.hp*(extra.power||1));
     const m={id,kind,name:s.name,...spot,hp,maxHp:hp,mp:s.mp??0,dx:-1,dy:0,next:this.time+700,slowUntil:0,home:point(at),rest:0,...extra};
+    this.grade(m);
     this.monsters.set(id,m);this.credits.set(id,new Set());
     this.event('rise',m,m,0,extra.from?{from:extra.from}:{});
     return m;
@@ -1971,7 +2100,8 @@ export class World {
   // A tear in the world near the player. Touch it, then hold out for a minute.
   tend(){
     const R=rules.rift,f=this.rift,p=[...this.players.values()][0];
-    if(!p)return;
+    if(!p||this.trial)return;
+    if(f?.offer){if(f.until<=this.time||dist(p,f)>16)this.bank();return}
     if(!f){
       if(this.time<this.riftAt||this.time%1000||this.players.size>1||p.level<R.level||safe(p))return;
       const land=landOf(p.x,p.y);
@@ -1993,32 +2123,169 @@ export class World {
     f.wave=this.time+R.wave;
     const alive=[...this.monsters.values()].filter(m=>m.rift).length;
     // A rift grows with whoever opens it, so an old forest stays worth a visit.
-    const power=1+Math.max(0,p.level-(LANDS[f.land].level?.[1]??p.level))*.05;
+    const power=(1+Math.max(0,p.level-(LANDS[f.land].level?.[1]??p.level))*.05)*(1+.3*((f.round||1)-1));
     for(let i=0;i<3&&alive+i<R.most;i++)this.call(f,choice(data.rifts[f.land],this.random),{rift:true,aggro:p.id,hidden:false,power},2+i%3);
   }
   close(pay){
     const f=this.rift;this.rift=null;this.riftAt=this.time+rules.rift.every;
+    const held=f.pot;
     for(const m of [...this.monsters.values()])if(m.rift){this.event('fade',m);this.monsters.delete(m.id);this.credits.delete(m.id)}
     if(!f.open)return;
     const p=[...this.players.values()][0],tier=f.goals.filter(n=>f.kills>=n).length;
     this.event('riftclose',f,f,tier);
-    if(!p||!pay||!tier)return p&&this.msg(p,'裂隙關閉，擊倒 '+f.kills+' 隻');
+    if(!p||!pay||!tier)return p&&this.msg(p,held?'加碼失敗，獎勵沒了':'裂隙關閉，擊倒 '+f.kills+' 隻');
+    // The reward stands open: take it, or hold out once more for twice as much.
+    const round=f.round||1,pot={tier:Math.max(tier,held?.tier||0),times:2**(round-1)};
+    this.rift={...f,open:false,offer:true,round,pot,until:this.time+15000};
+    if(round>2||!this.soloIce)this.bank();
+  }
+  stake(p,more){
+    const f=this.rift;if(!f?.offer)return;
+    if(!more)return this.bank();
+    if(dist(p,f)>16||p.hp<=0)return;
+    Object.assign(f,{offer:false,open:true,round:f.round+1,kills:0,until:this.time+rules.rift.last,wave:this.time+600});
+    this.event('riftopen',p,f);
+  }
+  bank(){
+    const f=this.rift,p=[...this.players.values()][0],{tier,times}=f.pot;
+    this.rift=null;this.riftAt=this.time+rules.rift.every;
     const drop=(item,count=1)=>{
       const d={id:'d'+ ++this.serial,...point(f),item,count,name:items[item].name,rare:rarity(item),expires:this.time+DROP_LIFE};
       this.drops.push(d);this.event('loot',f,d,count,{item,count,rare:d.rare});
     };
-    const hard=Object.keys(LANDS).indexOf(f.land);
-    drop('gold',Math.round((60+40*hard)*tier));
-    drop(choice(['orange','blue','green'],this.random),tier);
+    const hard=Object.keys(LANDS).indexOf(f.land),luck=scale(this.tier).drop;
+    drop('gold',Math.round((60+40*hard)*tier*times*scale(this.tier).gold));
+    drop(choice(['orange','blue','green'],this.random),tier*times);
+    const own=[...new Set(data.rifts[f.land].flatMap(k=>Object.keys(data.hoard[k]||{})))].filter(k=>items[k].rare||items[k].worth);
+    for(let i=0;i<times;i++){
     drop(choice(data.groups.scroll,this.random));
-    if(tier>1&&this.random()<.45)drop(choice(data.groups.gear,this.random));
+    if(tier>1&&this.random()<.45*luck)drop(choice(data.groups.gear,this.random));
+    if(tier>1&&this.soloIce&&this.random()<.12*luck)drop(this.runeFor(p));
     if(tier>2){
-      if(this.random()<.35)drop(choice(data.groups.blessing,this.random));
+      if(this.random()<.35*luck)drop(choice(data.groups.blessing,this.random));
       // The land's own treasures, one roll among all of them.
-      const own=[...new Set(data.rifts[f.land].flatMap(k=>Object.keys(data.hoard[k]||{})))].filter(k=>items[k].rare||items[k].worth);
-      if(own.length&&this.random()<.22)drop(choice(own,this.random));
+      if(own.length&&this.random()<.22*luck)drop(choice(own,this.random));
     }
-    this.msg(p,'守住裂隙！擊倒 '+f.kills+' 隻，獎勵 '+tier+' 級');
+    }
+    this.msg(p,'守住裂隙！擊倒 '+f.kills+' 隻，獎勵 '+tier+' 級'+(times>1?' ×'+times:''));
+  }
+  // A rune the mage does not have yet, as long as there is one.
+  runeFor(p){
+    const fresh=RUNE_ITEMS.filter(k=>!p.runes.includes(items[k].rune)&&!p.items[k]&&!p.bank[k]);
+    return choice(fresh.length?fresh:RUNE_ITEMS,this.random);
+  }
+
+  // A common monster that strikes a mage down makes a name for itself and keeps her gold.
+  rival(m,p){
+    let f=p.foes.find(f=>f.id===m.foe);
+    if(!f&&p.foes.length>=3)return;
+    const take=Math.min(3000,Math.floor(p.gold*.1));p.gold-=take;
+    // It keeps the difficulty it grew up in, however low she goes afterwards.
+    if(f){f.rank=Math.min(5,f.rank+1);f.gold+=take;f.tier=Math.max(f.tier||1,this.tier)}
+    else{
+      const free=EPITHETS.filter(n=>!p.foes.some(f=>f.name===n)),at=m.home||m;
+      f={id:'f'+ ++this.serial,kind:m.kind,name:choice(free,this.random),rank:1,gold:take,tier:this.tier,land:place,x:at.x,y:at.y};
+      p.foes.push(f);
+    }
+    if(m.rift||m.small){this.monsters.delete(m.id);this.credits.delete(m.id)}else this.crown(m,f);
+    this.event('rival',m,p,take,{name:f.name,rank:f.rank});
+  }
+  crown(m,f){
+    m.foe=f.id;m.name=f.name;m.title='宿敵';m.might=1+.12*f.rank;
+    m.least=f.tier||1;m.tier=Math.max(this.tier,m.least);
+    m.hp=m.maxHp=Math.round(monsters[m.kind].hp*scale(m.tier).hp*(1.6+.4*f.rank));
+    return m;
+  }
+  // Rivals wait where they won, whenever she comes back to that map.
+  haunt(){
+    if(!this.soloIce||this.trial)return;
+    for(const p of this.players.values())for(const f of p.foes){
+      if(f.land!==place||dist(p,f)<7||[...this.monsters.values()].some(m=>m.foe===f.id))continue;
+      const m=this.call(f,f.kind,{},1);if(m)this.crown(m,f);
+    }
+  }
+  revenge(p,m){
+    const f=p.foes.find(f=>f.id===m.foe);if(!f)return;
+    p.foes=p.foes.filter(o=>o!==f);
+    // Interest has a limit, and a weak monster teaches a strong mage nothing: falling on purpose pays badly.
+    const worthy=monsters[m.kind].xp>=p.level*3,back=f.gold+Math.min(Math.round(f.gold*.5),10*p.level*f.rank)+40*f.rank;p.gold+=back;
+    const give=item=>{const d={id:'d'+ ++this.serial,...point(m),item,count:1,name:items[item].name,rare:rarity(item),expires:this.time+DROP_LIFE};this.drops.push(d);this.event('loot',m,d,1,{item,count:1,rare:d.rare})};
+    give(choice(data.groups.gear,this.random));
+    if(worthy&&this.random()<.15*f.rank)give(this.runeFor(p));
+    this.event('revenge',p,m,back,{name:f.name});
+  }
+
+  // The trial: five rounds in a hall of its own, one gift of three after each.
+  enter(p,leave){
+    if(!this.soloIce)return;
+    if(leave){if(place==='trial')this.leaving={to:'home',fee:0};return}
+    if(place!=='home'||!this.npcAt(p,'teleport'))return this.msg(p,'請靠近傳送師');
+    if(p.level<rules.trial.level)return this.msg(p,'Lv.'+rules.trial.level+' 才能進入試煉');
+    this.leaving={to:'trial',fee:0};
+  }
+  begin(p){
+    Object.assign(p,{hp:p.maxHp,mp:p.maxMp,poisonUntil:0,boons:[]});
+    // Who waits inside is settled at the door, like the time for an easy pass. A level gained on the way changes neither.
+    this.trial={round:0,phase:'rest',at:this.time+2500,fought:0,low:1,tier:p.tier,level:p.level,par:parOf(rules.trial,p.level,p.tier),picks:[],waves:[]};
+  }
+  contest(){
+    if(place!=='trial')return;
+    const p=[...this.players.values()][0],R=rules.trial;if(!p)return;
+    // Whoever comes back to a closed game finds the trial over.
+    const t=this.trial||={round:0,phase:'lost',at:this.time+400,fought:0,low:0,tier:p.tier,picks:[],waves:[]};
+    if(t.phase==='lost'&&t.at<=this.time){t.at=Infinity;this.leaving={to:'home',fee:0};return}
+    if(t.phase==='rest'&&t.at<=this.time){
+      t.round++;t.phase='fight';t.next=this.time;
+      const level=t.level||p.level,band=R.bands.find(b=>level<=b.upto)||R.bands.at(-1),power=1+Math.max(0,level-band.upto)*.05;
+      t.waves=t.round<R.rounds?Array.from({length:R.count+t.round},(_,i)=>({kind:band.kinds[(i+t.round)%band.kinds.length],power})):[(([kind,elite])=>({kind,elite,power}))(choice(band.leaders,this.random))];
+      this.event('round',p,p,t.round,{});
+    }
+    if(t.phase!=='fight')return;
+    if(!safe(p))for(const m of this.monsters.values())m.aggro||=p.id;
+    t.fought+=50;t.low=Math.min(t.low,p.hp/p.maxHp);
+    if(t.waves.length&&t.next<=this.time&&this.monsters.size<R.most){
+      const {kind,elite,power}=t.waves[0],spot=choice(walkFloor.filter(s=>dist(s,p)>=5&&dist(s,p)<=9&&visible(p,s)),this.random);
+      if(spot&&this.call(spot,kind,{power,aggro:p.id,hidden:false,...elite&&{elite,name:data.elites[elite].name}},0))t.waves.shift();
+      t.next=this.time+R.gap;
+    }
+    if(t.waves.length||this.monsters.size)return;
+    this.zones=[];this.hazards=[];this.rising=[];p.poisonUntil=0;
+    if(t.round>=R.rounds)return this.triumph(p,t);
+    p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*.3));p.mp=Math.min(p.maxMp,p.mp+Math.round(p.maxMp*.5));
+    const pool=Object.keys(BOONS).filter(k=>!(BOONS[k].single&&p.boons.includes(k)));
+    t.picks=[];while(t.picks.length<3&&pool.length)t.picks.push(...pool.splice(Math.floor(this.random()*pool.length),1));
+    if(t.picks.length)t.phase='pick';else{t.phase='rest';t.at=this.time+1500}
+  }
+  pickBoon(p,k){
+    const t=this.trial;if(t?.phase!=='pick'||!t.picks.includes(k))return;
+    p.boons.push(k);t.picks=[];t.phase='rest';t.at=this.time+1500;
+    this.event('boon',p,p,0,{key:k});
+  }
+  triumph(p,t){
+    p.poisonUntil=0;
+    const s=scale(t.tier),easy=t.fought<=t.par&&t.low>=.5,up=Math.min(TOP,t.tier+(easy?2:1)),opened=up>p.tierMax;
+    if(opened)p.tierMax=up;
+    Object.assign(t,{phase:'won',easy,opened:opened?up:0});
+    // Nobody has to search the floor before going home: the prizes and whatever still lies here are hers,
+    // and what is too heavy waits in the storage.
+    const take=(item,count)=>{
+      if(item==='gold')p.gold+=count;
+      else if(p.weight+(items[item]?.weight||0)*count>carryOf(data,p))p.bank[item]=(p.bank[item]||0)+count;
+      else{p.items[item]=(p.items[item]||0)+count;p.weight=weight(p)}
+    };
+    p.weight=weight(p);
+    for(const d of this.drops)take(d.item,d.count);
+    this.drops=[];t.loot=[];
+    const give=(item,count=1)=>{t.loot.push({item,count});take(item,count);this.event('loot',p,p,count,{item,count,rare:rarity(item)})};
+    give('gold',Math.round((150+12*p.level)*s.gold));
+    give(choice(['weaponScroll','armorScroll'],this.random),2);
+    give(choice(data.groups.gear,this.random));
+    if(opened||this.random()<.25*s.drop)give(this.runeFor(p));
+    if(this.random()<.2*s.drop)give(choice(data.groups.blessing,this.random));
+    const best=prizes(data,t.tier);
+    if(best.length&&this.random()<.12*s.drop)give(choice(best,this.random));
+    p.xp+=Math.round((120+p.level*p.level*3)*s.xp);this.levelUp(p);
+    this.event('triumph',p,p,opened?up:0,{easy});
   }
 
   levelUp(p){
@@ -2044,7 +2311,8 @@ export class World {
       this.drops.push(d);
       this.event('loot',m,d,count,{item,count,rare:d.rare});
     };
-    drop('gold', isBoss ? 120+Math.floor(this.random()*80) : 10+Math.floor(this.random()*11));
+    const s=scale(this.tier);
+    drop('gold',Math.round((isBoss ? 120+Math.floor(this.random()*80) : 10+Math.floor(this.random()*11))*s.gold));
     for(const p of involved){
       if(m.elite)p.gold+=75;
       // Nobody leaves the first hunt without something to wear.
@@ -2066,11 +2334,17 @@ export class World {
     }
     // What everything may drop, then what only this one carries.
     const own=data.hoard[isBoss?'boss':m.elite?(data.elites[m.elite]?m.elite:'warden'):m.kind]||{};
-    for(const [kind,chance] of [...Object.entries(isBoss?data.trove:data.loot),...Object.entries(own)]){
-      if(this.random()<chance) {
+    const known=involved[0]?luck(involved[0],m.elite||m.kind):1;
+    for(const [kind,chance] of [...Object.entries(isBoss?data.trove:data.loot),...Object.entries(own).map(([k,n])=>[k,n*known])]){
+      if(this.random()<chance*s.drop) {
         if(data.groups[kind]) drop(choice(data.groups[kind],this.random));
         else drop(kind);
       }
+    }
+    if(this.soloIce&&involved.length){
+      const great=isBoss||m.elite,best=prizes(data,this.tier);
+      if(this.random()<(great?.12:.0025)*s.drop)drop(this.runeFor(involved[0]));
+      if(best.length&&this.random()<(great?.05:.0006)*s.drop)drop(choice(best,this.random));
     }
     if(isBoss && involved.length){
       for(const p of involved) {
@@ -2143,8 +2417,15 @@ export class World {
       p.spells.push(item.teach);
       return this.event('unlock',p,p,0,{text:'學會新法術 · '+s.name});
     }
+    if(item.rune){
+      if(p.runes.includes(item.rune))return this.msg(p,'已經有這顆符文，可以賣給雜貨商');
+      if(!this.takeItem(p,k))return;
+      p.runes.push(item.rune);
+      return this.event('unlock',p,p,0,{text:'獲得'+item.name+' · 到法術筆記裝上'});
+    }
     if(item.pact){
       const b=breeds[item.pact];
+      if(p.pacts.includes(item.pact)&&(p.items[k]||0)>0&&addStar(this,p,item.pact,b.name)){this.takeItem(p,k);return}
       if(p.pacts.includes(item.pact))return this.msg(p,'已經有'+b.name+'的契約，可以賣給雜貨商');
       if(!this.takeItem(p,k))return;
       p.pacts.push(item.pact);
@@ -2196,6 +2477,8 @@ export class World {
     if(this.schools.length&&owner)owner.combatUntil=this.time+10000;
     const foe=m!==a&&this.monsters.get(m.id);
     if(foe&&owner){this.speak(foe,'meet');if(this.bare(owner.id,foe))damage*=data.saga.without.dealt}
+    if(m!==a)damage*=scale(Math.max(this.tier,foe?.least||1)).hit*(foe?.might||1);
+    if(m!==a&&a.kind==='mage')damage*=pairGuard(this,a)*boonGuard(a);
     // Magic resistance answers spells. Armour answers blows, and never more than 65% of one,
     // so that a full set still has a reason to dodge.
     const block = a.kind!=='mage' ? Math.min(damage*.5,breedOf(a).armor||0) : magic ? damage*mrOf(a)/100 : Math.min(damage*.65,armorDef(a)*.35);
@@ -2203,17 +2486,24 @@ export class World {
     a.hp=Math.max(0,a.hp-final);
     if(m!==a)a.hurtAt=this.time;
     if(m!==a&&a.hp>0)this.stagger(a);
-    this.event('hurt',m,a,final,{arrow:m.kind==='archer'&&!m.zone,bolt:m.zone?undefined:statsOf(m)?.bolt});
+    this.event('hurt',m,a,final,{big:final>=a.maxHp*.2,arrow:m.kind==='archer'&&!m.zone,bolt:m.zone?undefined:statsOf(m)?.bolt});
     if(a.hp>0) return;
     if(a.kind==='pet') { this.event('fall',m,a,0,{breed:a.breed||'guard',look:breedOf(a).look}); this.dismiss(a); return; }
     // player death
     delete a.combo;
+    if(this.trial){if(this.trial.phase!=='won')this.fail()}
+    else if(this.soloIce&&foe&&foe.kind!=='boss'&&!foe.elite)this.rival(foe,a);
     if(this.rift?.open)this.close(false);
+    else if(this.rift?.offer)this.bank();
     const wake=this.campSpot(a);
     Object.assign(a,wake,{warp:(a.warp||0)+1,hp:Math.ceil(a.maxHp*rules.reviveHp),mp:Math.max(a.mp,Math.floor(a.maxMp*rules.reviveMp)),casting:null,poisonUntil:0,blueUntil:0,greenUntil:0,wardUntil:0,aegisUntil:0});
     this.disband(a.id);
     this.paths.delete(a.id);
-    this.msg(a,a.camp?'已在營地復活':'已在村莊復活');
+    this.msg(a,this.trial?'試煉結束':a.camp?'已在營地復活':'已在村莊復活');
+  }
+  fail(){
+    Object.assign(this.trial,{phase:'lost',at:this.time+2500,waves:[]});
+    this.monsters.clear();this.credits.clear();this.zones=[];this.hazards=[];this.rising=[];
   }
 
   // Marked ground under someone. They need a moment to notice it.
@@ -2278,7 +2568,7 @@ export class World {
     g.next=this.time+b.cd*(rally?.8:1);
     g.dx=Math.sign(m.x-g.x);g.dy=Math.sign(m.y-g.y);
     if(b.slow&&m.kind!=='boss')m.slowUntil=Math.max(m.slowUntil||0,this.time+b.slow);
-    const damage=(b.hit+Math.floor(p.level*b.hitLv))*(1+rules.charm*charm(data,p))*(rally?1.3:1);
+    const damage=pairStrike(this,p,g,m,(b.hit+Math.floor(p.level*b.hitLv))*(1+rules.charm*charm(data,p))*(rally?1.3:1)*starPower(starsOf(data,p,g.breed||'guard'))*boonHerd(p));
     this.hit(g,m,b.bolt?'bolt':'attack',damage,b.bolt?{look:b.bolt}:undefined);
   }
 
@@ -2373,7 +2663,7 @@ export class World {
       m.aggro=null;
       if((m.kind==='boss'||m.elite)&&m.hp<m.maxHp&&this.time-(m.foughtAt||0)>=rules.resetAfter){
         for(const p of this.players.values())if(p.combo?.target===m.id)delete p.combo;
-        m.hp=m.maxHp=s.hp;delete m.phase;delete m.shell;delete m.calledUp;delete m.said;this.credits.set(m.id,new Set());
+        m.hp=m.maxHp=Math.round(s.hp*scale(m.tier||1).hp);delete m.phase;delete m.shell;delete m.calledUp;delete m.said;this.credits.set(m.id,new Set());
       }
       if(m.hidden)return;
       if(m.post&&dist(m,m.post)>1&&this.move(m,this.route(m,m.post,true),speed))return;
@@ -2493,9 +2783,13 @@ export class World {
     if(this.time%STORM===80000)for(const p of this.players.values())if(landOf(p.x,p.y)==='frost')this.msg(p,'暴風雪來了，靠近篝火才能回魔');
     this.strikeZones();
     this.burn();
+    for(const e of this.echoes.filter(e=>e.at<=this.time)){const p=this.players.get(e.id);if(p&&(!safe(p)||['heal','mend'].includes(e.cast.skill)))this.release(p,e.cast)}
+    this.echoes=this.echoes.filter(e=>e.at>this.time);
     this.smoulder();
     this.wake();
     this.tend();
+    this.contest();
+    if(this.time%1000===0)this.haunt();
     for(const g of [...this.pets.values()]) this.guard(g);
     for(const m of [...this.monsters.values()]) if(this.monsters.has(m.id)) this.enemy(m);
   }
@@ -2532,6 +2826,7 @@ export class World {
       w.keepFallen();
       for(const [id,g] of state.pets||[])if(w.players.has(g?.owner))w.pets.set(id,g);
       for(const p of w.players.values())w.gather(p);
+      w.regrade();
       return w;
     }
     w.fallen=state.fallen||{};
@@ -2562,6 +2857,7 @@ export class World {
       m.home={x:def[1],y:def[2]};
     }
     for(let i=0;i<spawns.length;i++){ if(!w.monsters.has('m'+i) && !w.respawn.has(i)) w.respawn.set(i,w.time+1000); }
+    w.regrade();
     return w;
   }
 }

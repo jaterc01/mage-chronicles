@@ -23,7 +23,7 @@ function floor(x,y,map) {
   return land==='frost' ? 'snow' : 'grass'
 }
 // These come from the rules, not from a blow. They have a sound and their own picture in omens.js.
-const signs = new Set(['crack','howl','drift','omen','burst','ambush','shield','block','roar','fade','rift','riftopen','riftclose','stone'])
+const signs = new Set(['crack','howl','drift','omen','burst','ambush','shield','block','roar','fade','rift','riftopen','riftclose','stone','dodge','graze','boon','triumph','rival','revenge','round','teleport'])
 
 function label(e) {
   const v=e.value
@@ -75,12 +75,12 @@ export function createFX() {
         // A spell on a place carries its own picture. The blows it deals follow as ordinary hits.
         const type=e.type==='blast'?e.skill:e.type
         if(type==='enhance'||type==='break'){
-          if(e.source===meId)audio.play(e.success?'enhance':'break')
+          if(e.source===meId){const as=e.success?'enhance':'break';audio.sample({type:as})||audio.play(as)}
           continue
         }
         if (signs.has(type)) {
-          const by=type==='omen'||type==='ambush'||type==='roar'||type==='howl'||type==='drift'?spots.get(e.source):null
-          audio.sample({type,look:e.look},0,1,by||{x:(e.x-e.y)*48,y:(e.x+e.y)*24})
+          const by=type==='omen'||type==='ambush'||type==='roar'||type==='howl'||type==='drift'||type==='dodge'?spots.get(e.source):null
+          audio.sample({type,look:e.look},0,1,type==='teleport'?null:by||{x:(e.x-e.y)*48,y:(e.x+e.y)*24})
           if (['stone','riftopen','riftclose'].includes(type)) audio.score?.rest(2.6)
           if (type==='burst'||type==='roar'||type==='riftopen') {
             const near=spots.get(meId)
@@ -120,16 +120,16 @@ export function createFX() {
         if (type==='rise') continue
         const when=type==='drain'?0:e.type==='blast'&&type!=='meteor'?.12:delay/1000
         if (type==='cast') {
-          audio.play(type)
+          audio.sample({type:'charge'},0,1,here)||audio.play(type)
           if (e.skill==='turn'||e.skill==='meteor') audio.sample({type:'cast',skill:e.skill},0,.7,here)
         } else {
           // The fall of the enemy has its own event, so the blow leaves it out.
           const hit=type==='hurt'&&e.target!==meId
-          audio.sample({type:hit?'attack':e.type,skill:e.skill,kind:hit?'pet':e.kind,elite:e.elite,by:e.by,item:e.item,look:e.look},when,pet||hit?.45:e.hop?.6:group&&type==='heal'?.35:1,there)||audio.play(spells.kin[type]||type,e.item,when)
+          audio.sample({type:hit?'attack':type==='hurt'&&e.source===e.target?'poison':e.type,big:e.big,skill:e.skill,kind:hit?'pet':e.kind,elite:e.elite,by:e.by,item:e.item,look:e.look},when,pet||hit?.45:e.hop?.6:group&&type==='heal'?.35:1,there)||audio.play(spells.kin[type]||type,e.item,when)
           if (e.heavy) audio.thump(when)
           if (type==='level'&&e.target===meId) audio.score?.rest(2.2)
           // A rare find rings out by itself once it has landed.
-          if (type==='loot' && e.rare) audio.play('rare',e.item,when+.2)
+          if (type==='loot' && e.rare) audio.sample({type:'rare'},when+.2,1,there)||audio.play('rare',e.item,when+.2)
         }
         if ((e.source===meId || e.target===meId) && (e.heavy || ['fire','ice','turn','blaze','frost','meteor','nova'].includes(type)&&!pet)) {
           impact=now+delay

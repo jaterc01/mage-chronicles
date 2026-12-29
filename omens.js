@@ -77,6 +77,9 @@ export function createOmens(){
         else if(e.type==='stone'||e.type==='riftclose'||e.type==='riftopen')bursts.push({kind:'ring',color:e.type==='stone'?'#7fe8ff':RIFT,...iso(e),at:ms,n:e.id,last:1500});
         else if(e.type==='ambush')bursts.push({kind:'splash',...iso({x:e.fromX??e.x,y:e.fromY??e.y}),at:ms,n:e.id,last:700});
         else if(e.type==='crack')bursts.push({kind:'chips',...iso({x:e.x,y:e.y}),at:ms,n:e.id,last:700});
+        else if(e.type==='dodge')for(let i=0;i<4;i++)bursts.push({kind:'dash',...iso({x:e.fromX+(e.x-e.fromX)*i/4,y:e.fromY+(e.y-e.fromY)*i/4}),at:ms+i*35,n:e.id+i,last:420});
+        else if(e.type==='graze')bursts.push({kind:'ring',color:'#7fe8ff',...iso({x:e.x,y:e.y}),at:ms,n:e.id,last:700});
+        else if(['boon','triumph','rival','revenge'].includes(e.type))bursts.push({kind:'ring',color:e.type==='rival'?'#ff5a3c':'#ffd98a',...iso({x:e.x,y:e.y}),at:ms,n:e.id,last:1300});
         else if(e.type==='drift'||e.type==='rise'&&e.from)bursts.push({kind:'mist',...iso({x:e.x,y:e.y}),at:ms,n:e.id,last:800});
         else if(e.type==='howl')bursts.push({kind:'howl',...iso({x:e.x,y:e.y}),at:ms,n:e.id,last:800});
         else if(e.type==='roar')bursts.push({kind:'roar',...iso({x:e.fromX??e.x,y:e.fromY??e.y}),at:ms,n:e.id,last:900});
@@ -122,7 +125,7 @@ export function createOmens(){
         c.globalCompositeOperation='lighter';
         const ring=out(t*1.5),color=b.color||LOOKS[b.kind]?.light||(b.kind==='nova'?'#8fdcff':b.kind==='venom'?'#9be84e':'#ffd9a0'),R=(b.r??1.2)+.5;
         if(b.kind==='howl')for(let i=0;i<2;i++){const q=clamp(t*1.5-i*.25);c.globalAlpha=(1-q)*.5*(q>0);c.strokeStyle='#ffc6a0';c.lineWidth=2.5;c.beginPath();c.ellipse(0,-20,q*130,q*65,0,0,tau);c.stroke()}
-        else if(!['splash','roar','chips','mist'].includes(b.kind)){
+        else if(!['splash','roar','chips','mist','dash'].includes(b.kind)){
           glow(c,0,0,R*78,color,.6*(1-t)**2);
           c.globalAlpha=(1-t)**1.6;c.strokeStyle=color;c.lineWidth=9*(1-t)+1;c.beginPath();c.ellipse(0,0,R*78*ring,R*39*ring,0,0,tau);c.stroke();
         }
@@ -158,6 +161,9 @@ export function createOmens(){
       }else if(b.kind==='soul'||b.kind==='mist'){
         c.globalCompositeOperation='lighter';const col=b.kind==='mist'?'#b9c8d8':'#9a7cff';
         for(let i=0;i<12;i++){const a=i*2.4,q=Math.sqrt((i+.5)/12)*R;glow(c,Math.cos(a)*q*58,Math.sin(a)*q*29-t*70*(.4+rnd(i)),12+18*rnd(i,1),col,.5*(1-t))}
+      }else if(b.kind==='dash'){
+        c.globalCompositeOperation='lighter';
+        glow(c,0,-34,30,'#7fd8ff',.5*(1-t));glow(c,0,-60,20,'#c9f1ff',.35*(1-t));glow(c,0,-8,26,'#4aa8ff',.4*(1-t));
       }else if(b.kind==='web'){
         c.strokeStyle='#f2f2ff';c.lineWidth=1.3;c.globalAlpha=(1-t)*.9;
         for(let i=0;i<9;i++){const a=i*tau/9;c.beginPath();c.moveTo(0,-46*(1-up));c.lineTo(Math.cos(a)*R*66*up,Math.sin(a)*R*33*up);c.stroke()}

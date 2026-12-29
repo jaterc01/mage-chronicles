@@ -42,7 +42,7 @@ export class Solo {
     const old=this.world,fee=old.leaving?.fee||0;
     old.leaving=null;
     this.world=World.cross(old,map);
-    this.leg=this.walk=this.turn=null;this.halt=false;this.shown=null;
+    this.leg=this.walk=this.turn=null;this.halt=false;this.shown=null;this.warp=null;
     this.player=this.world.players.get(id);this.player.gold-=fee;
   }
   save(){
@@ -58,7 +58,7 @@ export class Solo {
   // tile under its feet, so a release or a turn acts at once.
   cut(time,keep,dir){
     const w=this.world,p=this.player,leg=this.leg;
-    if(!leg||time>=leg.end)return;
+    if(!leg||leg.dash||time>=leg.end)return;
     const at=legAt(leg,time),here={x:p.x,y:p.y},under={x:Math.round(at.x),y:Math.round(at.y)};
     let rest=Math.abs(at.x-p.x)<=.5&&Math.abs(at.y-p.y)<=.5;
     if(!rest&&!keep&&w.route(p,under,false,true)){Object.assign(p,under);w.swap(p,here,250);rest=true}
@@ -74,7 +74,9 @@ export class Solo {
   // Turn the tile the world just entered into a timed path from the drawn position.
   follow(from){
     const w=this.world,p=this.player;
-    if(p.warp!==from.warp||Math.max(Math.abs(p.x-from.x),Math.abs(p.y-from.y))>1){this.leg=null;return}
+    // A jump may also have come between two ticks.
+    const warp=p.warp||0,jumped=warp!==(this.warp??(from.warp||0));this.warp=warp;
+    if(jumped||Math.max(Math.abs(p.x-from.x),Math.abs(p.y-from.y))>1){this.leg=null;return}
     if(p.x===from.x&&p.y===from.y)return;
     const last=this.leg,x=last?.tx??from.x,y=last?.ty??from.y;
     const start=Math.max(w.time,last?.end||0);
@@ -96,8 +98,19 @@ export class Solo {
     }else if(c.type==='stop'||c.type==='move')this.walk=null;
     if(c.type==='stop'&&w.paths.get(id)?.step&&p.next<=w.time)return;
     const {casting,warp}=p;
+    if(c.type==='dodge'){
+      // One quick glide from where she is drawn. Whoever keeps steering runs on from there.
+      const now=w.time+this.elapsed,at=this.leg?legAt(this.leg,now):{x:p.x,y:p.y},cd=p.cd.dodge;
+      w.command(id,c);
+      if(p.cd.dodge===cd)return;
+      this.turn=null;this.halt=false;
+      this.leg={...at,tx:p.x,ty:p.y,start:now,end:p.next,dash:true};
+      p.next=this.leg.end-50;
+      if(this.shown)this.shown.leg=this.leg;
+      return;
+    }
     w.command(id,c);
-    if(p.warp!==warp){this.leg=null;this.walk=null}
+    if(p.warp!==warp){this.leg=null;this.walk=null;this.warp=p.warp||0}
     if(p.casting&&p.casting!==casting){this.walk=this.turn=null;this.cut(w.time+this.elapsed,true)}
   }
   advance(ms,update){

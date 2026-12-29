@@ -1,6 +1,7 @@
 // Client-side intent checks. The server stays authoritative; these only avoid
 // sending casts that cannot start, so a wasted key press never stops walking.
 import {absent} from './squad.js';
+import {castCost} from './runes.js';
 export const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 
 // Reasons that walking can solve.
@@ -33,7 +34,7 @@ export function castBlock(data,me,k,target,time,travel=150,pets=[]){
   const missing=absent(data,me,pets);
   return !missing.length?'召喚隊伍已到齊':me.mp<data.breeds[missing[0]].mp?'魔力不足':null;
  }
- if(me.mp<skill.mp)return '魔力不足';
+ if(me.mp<castCost(me,k,skill.mp))return '魔力不足';
  if(k==='rally'&&!pets.some(g=>g.owner===me.id))return '沒有召喚怪物';
  if(skill.aim==='self')return skill.area&&data.map[me.y]?.[me.x]==='s'?SAFE:null;
  if(!target)return '附近沒有敵人';

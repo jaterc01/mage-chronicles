@@ -890,10 +890,79 @@ Object.assign(palettes, {
   atlas: ['#e8b35e','#593212'], quest: ['#e6c98a','#4a3420'], music: ['#ffd266','#6b3812'], musicoff: ['#d97a5e','#4d1e20'],
 });
 
+// v24: new ways icons (5 UI, 8 runes, 3 tier gear)
+{
+const P=path,L=line,D=dot,E=ellipse,G=group,S=star,B='url(#bone)',R=(d,c,w=7)=>L(d,c,w)+L(d,white,+(w*.38).toFixed(1));
+// A boot in the wind, in the ivory of the buttons beside it.
+artwork.dodge='';silhouettes.dodge='M46 18H68V48Q70 56 80 58 87 60 87 70V78H42V56ZM12 28H36V35H12ZM20 45H37V52H20ZM10 62H34V69H10Z';
+artwork.trial=P('M28 77V44Q28 24 48 24Q68 24 68 44V77Z','#140c24',ink,2.5)+P('M33 75V46Q33 31 48 31Q63 31 63 46V75Z','#3b1536')+
+ P('M17 77V43Q17 13 48 13Q79 13 79 43V77H66V44Q66 26 48 26Q30 26 30 44V77Z',iron,ink,3)+
+ L('M22 75V43Q22 18 48 18Q74 18 74 43V75',gold,2.8)+L('M30 75V44Q30 26 48 26Q66 26 66 44V75','#ffe89e',1.8)+
+ P('M12 75H84V82H12Z',gold,ink,2.6)+P('M17 70H32V76H17ZM64 70H79V76H64Z',gold,ink,2)+
+ P('M48 33L53 42L48 51L43 42ZM37 48L42 56L37 64L32 56ZM59 48L64 56L59 64L54 56Z',gem,'#fff4c2',1.8)+
+ D(48,42,2.2,white)+D(37,56,1.9,white)+D(59,56,1.9,white)+
+ D(48,18,3.2,'#fff0a8',ink,1.4)+D(26,29,2.6,'#fff0a8',ink,1.4)+D(70,29,2.6,'#fff0a8',ink,1.4);
+artwork.guide=P('M11 26Q30 18 48 27Q66 18 85 26L83 76Q65 69 48 77Q31 69 13 76Z',leather,ink,3)+
+ L('M13 74Q31 67 48 75Q65 67 83 74',gold,2.6)+
+ P('M16 24Q32 17 47 26V71Q32 63 17 70ZM80 24Q64 17 49 26V71Q64 63 79 70Z',B,ink,2.4)+
+ P('M44 26L48 28L52 26V71L48 73L44 71Z','#8a6842')+
+ D(31,36,4.5,'#784824')+D(26,30,1.8,'#784824')+D(31,28,1.8,'#784824')+D(36,30,1.8,'#784824')+
+ L('M22 48L41 50M22 55L40 57M23 62L36 63','#8c6138',2)+L('M55 34L73 32M55 41L74 39M55 56L72 54','#a88055',1.8)+
+ P('M67 19Q57 38 41 62Q54 44 72 23ZM76 28Q64 47 47 70Q61 52 80 33ZM82 40Q71 57 57 76Q69 61 85 45Z','#c91c22',ink,2.2)+
+ L('M69 22Q58 39 45 58M77 31Q65 48 51 66M83 43Q73 57 61 72','#ffad75',1.5);
+artwork.tier=P('M24 76Q13 61 23 39Q26 51 33 49L48 29L63 49Q70 51 73 39Q83 61 72 76Q60 85 48 85Q36 85 24 76Z','#e03314',ink,2.8)+
+ P('M28 74Q21 62 28 49Q33 56 38 55L48 40L58 55Q63 56 68 49Q75 62 68 74Q58 81 48 81Q38 81 28 74Z','#ff9d24')+
+ P('M48 33L63 52L48 81L33 52Z',gem,ink,2.8)+P('M48 35V53L35 52Z','#fff6dc')+P('M48 53L61 52L48 79Z','#5e0b2b')+
+ L('M48 35V79M35 52L48 53L61 52','#ffe0a8',1.5)+P('M33 34L29 18L40 26L48 12L56 26L67 18L63 34Q48 37 33 34Z',gold,ink,2.6)+
+ L('M34 31Q48 34 62 31','#fff6cc',1.8)+D(29,17,2.4,white,ink,1.2)+D(48,12,2.8,white,ink,1.2)+D(67,17,2.4,white,ink,1.2)+S(44,46,6);
+artwork.foe=P('M23 24Q48 12 73 24Q76 53 66 72Q57 83 48 84Q39 83 30 72Q20 53 23 24Z',B,ink,3)+
+ P('M48 15Q60 16 71 25Q74 52 65 71Q57 81 48 82Z','#b59d82')+P('M27 27Q36 18 47 18Q35 23 30 39Z',white)+
+ L('M28 28Q48 21 68 28',gold,2.4)+P('M29 41Q38 38 44 45Q36 49 29 41ZM67 41Q58 38 52 45Q60 49 67 41Z',ink)+
+ L('M39 67Q48 64 57 67','#3d2c28',2.6)+D(59,43.5,2.5,'#ff3b4a')+D(37,43.5,1.8,'#ff8a7a')+
+ L('M60 17L55 29L62 38L51 50L55 60L42 71L38 80',ink,4.8)+L('M60 17L55 29L62 38L51 50L55 60L42 71L38 80','#ff3b4e',2.2)+
+ P('M65 15L75 20L71 28L63 23Z',B,ink,2.2);
+// One carved basalt tablet, eight distinct glowing glyphs and colours.
+const stone=(g,c)=>P('M32 12H64L76 25V71L64 84H32L20 71V25Z','#2a2e3f',ink,3)+P('M33 14H63L73 25L66 29H30L23 25Z','#6a738c')+
+ P('M22 27L29 30V66L22 69Z','#4d556b')+P('M74 27L67 30V66L74 69ZM33 82H63L72 71L66 67H30L24 71Z','#161824')+
+ P('M31 24H65L68 28V68L65 72H31L28 68V28Z','#131520',c,1.8)+L('M24 44L30 47M72 54L66 51','#5a6278',1.6)+g;
+for(const [k,pal,c,g] of [
+ ['split',['#ffe042','#8c5208'],'#ffcf33',R('M48 67V49M48 49L35 32M48 49L61 32M34 40L35 32L43 34M53 34L61 32L62 40','#ffcf33')],
+ ['burst',['#ff6e1f','#8c1e08'],'#ff6a1a',P('M48 27L52 40L63 33L56 44L66 48L56 52L63 63L52 56L48 69L44 56L33 63L40 52L30 48L40 44L33 33L44 40Z',gem,'#ff6a1a',2)+D(48,48,4.5,white)],
+ ['frost',['#75f0ff','#12598c'],'#5ce6ff',R('M48 29V67M33 39L63 57M63 39L33 57M43 33L48 37L53 33M43 63L48 59L53 63','#5ce6ff',6.2)+D(48,48,3.2,'#131520',white,2)],
+ ['leech',['#ff2442','#6e081c'],'#ff2b4a',P('M48 27Q62 46 61 55A13 13 0 1 1 35 55Q34 46 48 27Z',gem,'#ff2b4a',2.4)+P('M43 45Q39 54 44 61Q40 53 45 48Z',white)+D(44,42,2.2,white)],
+ ['swift',['#42eb6e','#0d5e34'],'#36e068',R('M33 34L46 48L33 62M48 34L61 48L48 62','#36e068')],
+ ['thrift',['#4d88ff','#122882'],'#4782ff',P('M57 33A17 17 0 1 0 57 63A15 15 0 0 1 57 33Z',gem,'#4782ff',2.2)+P('M58 41L63 48L58 55L53 48Z',white,'#4782ff',1.4)],
+ ['echo',['#b86bff','#461482'],'#b05cff',R('M42 40A10 10 0 0 0 42 56M54 40A10 10 0 0 1 54 56M38 35A17 17 0 0 0 38 61M58 35A17 17 0 0 1 58 61','#b05cff',5.2)+D(48,48,3.8,white,'#b05cff',1.6)],
+ ['hunter',['#ff5cc4','#75104b'],'#ff54bd',D(48,48,12,'none','#ff54bd',6.5)+D(48,48,12,'none',white,2.4)+R('M48 28V39M48 57V68M30 48H39M57 48H66','#ff54bd',6.2)+D(48,48,3.6,white)],
+]){artwork['rune.'+k]=stone(g,c);palettes['rune.'+k]=pal;}
+artwork.starcleaver=G('rotate(-34 48 48)',P('M45 43H51L50 86L48 93L46 86Z','#22184a',ink,2.8)+L('M47 45V85','#b89eff',1.8)+
+ P('M42 46H54V51H42ZM43 65H53V70H43ZM44 84H52L48 93Z',gold,ink,1.8)+
+ P('M45 45Q22 40 20 20Q28 9 39 11Q31 20 34 31Q37 38 46 39Z',silver,ink,2.6)+
+ P('M51 45Q74 40 76 20Q68 9 57 11Q65 20 62 31Q59 38 50 39Z',silver,ink,2.6)+
+ L('M22 21Q28 12 37 12M74 21Q68 12 59 12',white,1.6)+L('M34 32Q39 39 46 40M62 32Q57 39 50 40',gold,2.2)+
+ P('M46 5L42 18L32 22L42 26L46 36ZM50 5L54 18L64 22L54 26L50 36Z',gem,'#fff3b8',1.8)+
+ L('M48 3V38',white,2.4)+S(48,22,7.5)+D(27,10,2.2,'#ffe899')+D(69,10,2,'#ffe899'));
+artwork.voidrobe=P('M34 34Q34 15 48 11Q62 15 62 34Q48 39 34 34Z','#1b1433',ink,2.8)+
+ P('M39 32Q40 19 48 17Q56 19 57 32Q48 36 39 32Z','#06040a','#7c61c4',1.4)+
+ P('M33 32L12 58L24 64L32 51L21 82L36 78L48 85L60 78L75 82L64 51L72 64L84 58L63 32Q48 38 33 32Z','#151026',ink,3)+
+ P('M17 57L32 36L34 49L25 61ZM79 57L64 36L62 49L71 61ZM34 55L26 79L38 76L42 56ZM62 55L70 79L58 76L54 56Z','#090612')+
+ L('M37 22Q42 14 48 13Q54 14 59 22M14 57L24 62M82 57L72 62M23 80L36 76L48 83L60 76L73 80','#c7b3ff',2.4)+
+ P('M27 33Q48 45 69 33L65 41Q48 51 31 41Z','#2d2152',silver,1.8)+
+ D(48,55,9,gem,'#e8dbff',1.8)+D(48,55,6.2,'#06040a','#c9b3ff',1.4)+L('M48 65V81','#a68cff',2)+S(43,49,5)+D(34,67,1.6,'#d9ccff')+D(62,67,1.6,'#d9ccff');
+artwork.knell=E(48,61,25,20,'none',ink,14)+E(48,61,25,20,'none',iron,9.5)+L('M23 61A25 20 0 0 0 73 61',gold,3)+L('M27 56A21 16 0 0 1 69 56','#16131f',4)+
+ P('M22 49Q26 37 36 35L38 45Q29 48 25 56ZM74 49Q70 37 60 35L58 45Q67 48 71 56Z',gold,ink,2.4)+D(48,16,4.2,gold,ink,2)+
+ P('M48 18Q59 19 60 32L66 43Q48 48 30 43L36 32Q37 19 48 18Z',gold,ink,2.8)+
+ P('M41 23Q38 31 34 40L41 41Q43 32 45 22Z','#fff6cc')+P('M54 23Q57 31 62 40L56 41Q54 32 52 22Z','#7d4b1b')+
+ E(48,43,15,3.6,'#1a111c',ink,1.6)+D(48,45,4.2,gem,'#fff3bf',1.6)+
+ L('M21 24Q16 32 21 40M75 24Q80 32 75 40M15 28Q12 32 15 36M81 28Q84 32 81 36','#ffd980',2.2)+S(42,24,5.5);
+Object.assign(palettes,{dodge:['#58f0e8','#144c6e'],trial:['#ffb845','#6e2238'],guide:['#e89648','#5e2318'],
+ tier:['#ff7a33','#7a1238'],foe:['#ff4757','#540d22'],starcleaver:['#ffd466','#3d1975'],voidrobe:['#a68cff','#1a0e38'],knell:['#f2c265','#4a1830']});
+}
+
 export function icon(key) {
   if (!Object.hasOwn(artwork,key)) key = 'light';
   if (cache.has(key)) return cache.get(key);
-  const ivory=['light','fire','ice','turn','heal','summon','blaze','frost','aegis','attack','lock','pet',...newSpells].includes(key);
+  const ivory=['light','fire','ice','turn','heal','summon','blaze','frost','aegis','attack','lock','pet','dodge',...newSpells].includes(key);
   const [hue, shade] = ivory?['#fffde0','#ccaf75']:palettes[key] || ['#cf9346','#593518'];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round">
     <defs>${metals}

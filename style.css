@@ -230,7 +230,7 @@ label{display:none}.gold{padding:8px 0;margin-top:9px}
 @media(max-width:700px) and (orientation:landscape){
  #combat [data-k=pick]{position:absolute;right:304px;bottom:5px}
  #petbar button:not(.slot){display:none}
- #potions{right:calc(var(--r) + 180px);bottom:calc(var(--b) + var(--size) + 12px)}
+ #potions{right:calc(var(--r) + 248px);bottom:calc(var(--b) + var(--size) + 12px)}
  #place{top:auto;bottom:calc(var(--b) + 123px);right:var(--r)}
 }
 @media(pointer:coarse) and (min-width:701px),(max-width:1000px) and (min-width:701px),(min-width:691px) and (max-width:700px) and (orientation:landscape){
@@ -469,3 +469,41 @@ html[lang=en] h1{font-size:clamp(26px,3.4vw,44px);letter-spacing:.04em}
 .oathPage{padding:4px 14px 10px 44px;line-height:1.65;color:#d8d0bb}
 .oathPage p{margin:6px 0}.oathPage .clue{color:#a9c8ea}.oathPage .warn{color:#ff9d7a}
 .oathPage .gift{display:flex;gap:10px;align-items:center;color:#ffe2a0}.oathPage .gift img{width:30px;height:30px}
+
+/* Dodge, trial, difficulty, runes, field guide. */
+#combat [data-k=dodge]{border-color:#7fc4e8}
+#combat [data-k=dodge][hidden]{display:none!important}
+#hud.keen #spells [data-aim=enemy],#hud.keen #spells [data-aim=ground]{box-shadow:0 0 0 2px #7fe8ff,0 0 14px #4ab8ff}
+#hud>#stake{left:50%;top:51%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 10px;pointer-events:auto;z-index:6;border-color:#9a63e0;white-space:nowrap}
+#hud>#stake[hidden]{display:none}
+@media(max-height:480px) and (orientation:landscape){#hud>#stake{left:42%;top:47%}}
+#stake button{min-height:46px;padding:0 14px;border:1px solid #786342;border-radius:4px;background:#1e211e;color:#f6d99c;font-size:15px}
+#stake #stakeMore{background:#3a2160;border-color:#b06bff;color:#efdcff}
+#stake small{min-width:1.6em;text-align:center;color:#cbb6e2;font-size:15px}
+.tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+#content .tiers button{margin:0;min-height:44px;font-size:17px}
+#content .tiers .shut{opacity:.4}
+.prize{display:flex;align-items:center;gap:8px;color:#ffe2a0;margin:6px 0}.prize img{width:34px;height:34px}
+.boons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#content .boon{display:grid;justify-items:center;align-content:start;gap:4px;margin:0;padding:14px 6px;min-height:150px;line-height:1.35;border-color:#a77a35}
+.boon img{width:58px;height:58px}.boon b{font-size:18px;color:#ffe3a4}.boon small{font-size:13.5px;color:#d8d0bb}
+.owned{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 4px}.owned img{width:34px;height:34px}
+.prizes{justify-content:center;align-items:center;gap:8px}.prizes span{display:grid;justify-items:center;min-width:40px}
+.triumph{font-size:20px;color:#ffe2a0;text-align:center;margin:6px 0}
+#content .spell .socket{flex:none;width:44px;height:44px;min-width:44px;padding:0;margin:0 4px;border-radius:50%;font-size:13px;color:#8d8672;border:1px dashed #6d5a3a;background:#0c1011}
+#content .spell .socket.chosen{border:2px solid #7fc4e8;color:#cfefff;outline:none}
+.socket img{width:100%;height:100%;margin:0;border-radius:50%;display:block}
+.runeChoices{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px 10px}
+#content .runeChoices button{display:grid;justify-items:center;margin:0;padding:4px 6px;min-width:60px;min-height:44px;font-size:13px}.runeChoices img{width:40px;height:40px;margin:0}
+.pairs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pairs span{padding:7px 12px;border:1px solid #5d4e35;border-radius:16px;color:#9d977f;font-size:14px;touch-action:manipulation}
+.pairs .chosen{border-color:#ffd881;color:#ffe3a4;box-shadow:0 0 10px #ffc65c55}
+.beasts{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:5px;margin:4px 0 8px}
+#content .beast{display:grid;justify-items:center;align-content:center;gap:2px;margin:0;min-height:52px;padding:4px 2px;line-height:1.25}
+.beast b{font-size:14px;font-weight:normal}.beast small{color:#ffd881;letter-spacing:1px}
+#content .beast.lord{border-color:#b5703f}#content .beast.unknown{opacity:.55}
+.beastPage{scroll-margin:60px 0 8px;grid-column:1/-1;padding:4px 12px 10px;border-left:3px solid #ffd881;background:#12161a;line-height:1.6;color:#d8d0bb}
+.beastPage p{margin:5px 0}.beastPage .tale{color:#a9c8ea}.rival{color:#ff9d7a;margin:4px 0}
+@media(pointer:coarse),(max-width:1000px){#combat [data-k=dodge]{width:58px;height:58px}}
+@media(max-width:700px) and (orientation:portrait){#combat [data-k=pick]{position:absolute;right:124px;bottom:78px}}
+@media(pointer:coarse) and (min-width:701px),(max-width:1000px) and (min-width:701px){#petbar{right:calc(var(--r) + 309px)}}

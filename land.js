@@ -72,7 +72,7 @@ let rows = null, plan = null, land = 'home', ROAD_SEGS = [], segs = [];
 function learn(map, extra = {}) {
   rows = map;
   plan = extra.look?.length ? extra.look : null;
-  land = extra.id || 'home';
+  land = extra.land || extra.id || 'home';
   // One map's ground is 4 MB in memory, so only the open map keeps its own.
   // A sheet that could not be read is asked for again on the next visit.
   for (const id of Object.keys(sheets)) if (id !== land && id !== 'old') { delete real[id]; delete sheets[id]; delete textures[id]; }
@@ -884,7 +884,7 @@ function fetchAhead(id) {
 }
 
 export function createLand(map, extra = {}) {
-  extra = {id: extra.id, look: extra.look, roads: extra.roads};
+  extra = {id: extra.id, land: extra.land, look: extra.look, roads: extra.roads};
   learn(map, extra);
   const cache = new Map(), rough = new Set(), painted = new Set(); // painted: patches in the cache that are not from photographs
   const keep = (key, image, photo) => { cache.set(key, image); if (photo) painted.delete(key); else painted.add(key); };
@@ -1138,8 +1138,8 @@ const FILL = {home: forest, grave: deadwood, castle: bailey, swamp: wilds, frost
 
 // Everything that stands on the map. The places come first, hand-placed in the map file,
 // and the wild growth fills what is left.
-export function landscape(map, iso, {id = 'home', look = [], stones = [], fires = [], tents = [], decor = [], spawn, destinations = [], clear = []} = {}) {
-  const open = [...stones, ...fires], fill = FILL[id];
+export function landscape(map, iso, {id = 'home', land, look = [], stones = [], fires = [], tents = [], decor = [], spawn, destinations = [], clear = []} = {}) {
+  const open = [...stones, ...fires], fill = FILL[land || id];
   hubs = [...clear, ...[spawn, ...stones, ...destinations].filter(Boolean).map(p => [p.x, p.y, 2.2])];
   const result = [];
   const H = map.length;

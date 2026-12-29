@@ -1,5 +1,6 @@
 // Everything on screen about the summoned squad: the strip of portraits and the panel.
 import {squadOf,absent,ready,tamed,charm,cost} from './squad.js';
+import {starsOf,teacherOf,pairsOf,PAIRS} from './beasts.js';
 export const orders={follow:'跟隨',attack:'攻擊',stay:'停留'};
 // Which monsters carry a thing. Nobody should have to guess where a book comes from.
 export const carriers=(data,k)=>Object.entries(data.hoard).filter(([,list])=>k in list)
@@ -33,7 +34,7 @@ export class Strip{
  }
 }
 
-export const squadKey=(me,pets)=>JSON.stringify([me.level,me.squad,me.pacts,me.cha,me.slots,Math.floor(me.mp/5),
+export const squadKey=(me,pets)=>JSON.stringify([me.level,me.squad,me.pacts,me.stars,me.tome,me.cha,me.slots,Math.floor(me.mp/5),
  pets.filter(g=>g.owner===me.id).map(g=>[g.id,g.mode,Math.ceil(g.hp/g.maxHp*20)])]);
 export function company({me,pets,data,el,btn,icon,act}){
  const own=pets.filter(g=>g.owner===me.id),squad=squadOf(data,me),missing=absent(data,me,pets);
@@ -53,6 +54,15 @@ export function company({me,pets,data,el,btn,icon,act}){
  btn('解散',()=>act.order('dismiss'),call).disabled=!own.length;
  const title=el('div','編隊　'+squad.length+' / '+me.slots);title.className='gearTitle';
  const auto=btn(me.squad?'改用自動編隊':'自動編隊中',()=>act.choose(null),title);auto.disabled=!me.squad;
+ // Two that fight well together. Those who stand in the field shine, the rest can be made.
+ const here=pairsOf(data,own.map(g=>g.breed)),able=PAIRS.filter(o=>o.with.every(k=>ready(data,me,k)));
+ if(able.length){
+  const row=el('div','');row.className='pairs';
+  for(const o of able){
+   const p=el('span',o.name,row);p.classList.toggle('chosen',here.includes(o));p.tabIndex=0;
+   p.dataset.tip=o.name+'\n'+o.with.map(k=>data.breeds[k].name).join(' + ')+'\n'+o.desc;
+  }
+ }
  const list=el('div','');list.className='breeds';
  // Those who can come first, then by level.
  const rank=k=>squad.includes(k)?0:ready(data,me,k)?1:2;
@@ -61,8 +71,9 @@ export function company({me,pets,data,el,btn,icon,act}){
   line.className='breed';line.dataset.k=k;line.classList.toggle('chosen',squad.includes(k));line.classList.toggle('shut',!can);
   el('img','',line).src=icon('pet.'+k);
   const text=el('span','',line);
-  el('b',s.name+'　'+s.role,text);
-  el('small',s.desc,text).className='more';text.dataset.tip=s.name+'\n'+s.desc;
+  const stars=starsOf(data,me,k);
+  el('b',s.name+(stars?' '+'★'.repeat(stars):'')+'　'+s.role,text);
+  el('small',s.desc,text).className='more';text.dataset.tip=s.name+'\n'+s.desc+'\n'+(teacherOf(k)?'圖鑑記得越多，星星越多':'重複的契約可以升星')+'，每星生命與傷害 +10%';
   const why=!tamed(data,me,k)?'需要契約，由 '+carriers(data,'pact.'+k).join('、')+' 掉落'+(me.level<s.level?'（Lv.'+s.level+' 起）':''):
    me.level<s.level?'Lv.'+s.level+' 可以召喚':'';
   el('small',why||s.mp+' MP'+(g?'　生命 '+g.hp+' / '+g.maxHp+'　'+orders[g.mode]:''),text);
