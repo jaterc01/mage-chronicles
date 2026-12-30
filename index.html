@@ -16,6 +16,7 @@
 <div class="sub"><select id="playMode" hidden aria-label="遊玩模式" autocomplete="off">
 <option value="solo">單機遊玩 · 儲存在這台裝置</option>
 </select>單機遊玩 · 自動存檔</div>
+<select id="lang" aria-label="Language" autocomplete="off" hidden></select>
 <label for="name">角色名稱</label>
 <input id="name" maxlength="10" autocomplete="off" placeholder="輸入你的名字" required>
 <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 32 位個人存檔碼" hidden>
@@ -47,5 +48,24 @@
 <dialog id="window"><header><b id="heading"></b><button id="close" aria-label="關閉">×</button></header><article id="content"></article></dialog>
 <div id="tip" popover="manual" role="tooltip" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="main.js"></script>
+<script>(async(NAMES,WORDS)=>{
+    const known=l=>Object.hasOwn(NAMES,l)?l:'',of=l=>/^zh/i.test(l)?/hans|cn|sg|my/i.test(l)?'zh-Hans':'zh-Hant':known(l.slice(0,2).toLowerCase());
+    let lang='';try{lang=known(localStorage.getItem('mage.lang')||'')}catch{}
+    // A game site may know the player's language better than the browser does. It gets a moment to say so.
+    if(!lang&&window.mageLocale)lang=of(String(await Promise.race([window.mageLocale,new Promise(r=>setTimeout(r,2000))]).catch(()=>'')||''));
+    lang||=(navigator.languages||[navigator.language]).map(of).find(Boolean)||'en';
+    const root=document.documentElement,words=WORDS[lang];root.lang=lang;
+    if(words){
+      const put=s=>words[s.trim()]??s,walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      while(walk.nextNode())if(walk.currentNode.parentNode.tagName!=='SCRIPT')walk.currentNode.data=put(walk.currentNode.data);
+      for(const e of document.querySelectorAll('[aria-label],[placeholder],[title]'))for(const a of ['aria-label','placeholder','title'])if(e.hasAttribute(a))e.setAttribute(a,put(e.getAttribute(a)));
+    }
+    // The same list on the title screen and in the settings.
+    window.mageLanguages=box=>{
+      for(const [k,name] of Object.entries(NAMES)){const o=new Option(name,k,k===lang,k===lang);o.lang=k;box.append(o)}
+      box.onchange=()=>{try{localStorage.setItem('mage.lang',box.value)}catch{}location.reload()};box.hidden=false;return box;
+    };
+    window.mageLanguages(document.getElementById('lang'));
+    import(lang==='zh-Hant'?'./main.js':'./'+lang+'/main.js');
+  })({"zh-Hant":"繁體中文","en":"English","zh-Hans":"简体中文","ja":"日本語","ko":"한국어"},{"en":{"法師紀元 · 開放世界":"Mage Chronicles · Open World","海島村與野外獵場":"Home island and the wild hunting grounds","法師紀元":"Mage Chronicles","遊玩模式":"Play mode","單機遊玩 · 儲存在這台裝置":"Single player · saved on this device","單機遊玩 · 自動存檔":"Saves by itself","角色名稱":"Character name","輸入你的名字":"Enter your name","貼上 32 位個人存檔碼":"Paste your 32-character save code","載入世界…":"Loading the world…","使用存檔碼":"Use a save code","不帶舊角色，建立新角色":"Start a new character instead","裂隙獎勵":"Rift reward","拿走獎勵":"Take reward","取消":"Cancel","召喚隊伍":"Summons","請備份角色。換手機或清除瀏覽器資料後，要靠它找回角色。":"Please back up your character. You need the code if you change phones or clear browser data.","複製存檔碼":"Copy save code","稍後":"Later","關閉":"Close"},"zh-Hans":{"法師紀元 · 開放世界":"法师纪元 · 开放世界","海島村與野外獵場":"海岛村与野外猎场","法師紀元":"法师纪元","遊玩模式":"游玩模式","單機遊玩 · 儲存在這台裝置":"单机游玩 · 保存在这台设备","單機遊玩 · 自動存檔":"单机游玩 · 自动存档","角色名稱":"角色名称","輸入你的名字":"输入你的名字","貼上 32 位個人存檔碼":"粘贴 32 位个人存档码","載入世界…":"加载世界…","使用存檔碼":"使用存档码","不帶舊角色，建立新角色":"不带旧角色，创建新角色","裂隙獎勵":"裂隙奖励","拿走獎勵":"拿走奖励","取消":"取消","召喚隊伍":"召唤队伍","請備份角色。換手機或清除瀏覽器資料後，要靠它找回角色。":"请备份角色。换手机或清除浏览器数据后，要靠它找回角色。","複製存檔碼":"复制存档码","稍後":"稍后","關閉":"关闭"},"ja":{"法師紀元 · 開放世界":"メイジクロニクル · オープンワールド","海島村與野外獵場":"島の村と野外の狩場","法師紀元":"メイジクロニクル","遊玩模式":"プレイモード","單機遊玩 · 儲存在這台裝置":"シングルプレイ · この端末に保存","單機遊玩 · 自動存檔":"シングルプレイ · 自動セーブ","角色名稱":"キャラクター名","輸入你的名字":"名前を入力","貼上 32 位個人存檔碼":"32 桁のセーブコードを貼り付け","載入世界…":"ワールドを読み込み中…","使用存檔碼":"セーブコードを使う","不帶舊角色，建立新角色":"引き継がずに新しいキャラクターで始める","裂隙獎勵":"裂け目の報酬","拿走獎勵":"報酬を受け取る","取消":"キャンセル","召喚隊伍":"召喚隊","請備份角色。換手機或清除瀏覽器資料後，要靠它找回角色。":"キャラクターのバックアップを取ってください。機種変更やブラウザのデータ削除の後、復元に必要です。","複製存檔碼":"セーブコードをコピー","稍後":"あとで","關閉":"閉じる"},"ko":{"法師紀元 · 開放世界":"메이지 크로니클 · 오픈 월드","海島村與野外獵場":"섬마을과 야외 사냥터","法師紀元":"메이지 크로니클","遊玩模式":"플레이 모드","單機遊玩 · 儲存在這台裝置":"싱글 플레이 · 이 기기에 저장","單機遊玩 · 自動存檔":"싱글 플레이 · 자동 저장","角色名稱":"캐릭터 이름","輸入你的名字":"이름을 입력하세요","貼上 32 位個人存檔碼":"32자리 저장 코드를 붙여넣기","載入世界…":"월드를 불러오는 중…","使用存檔碼":"저장 코드 사용","不帶舊角色，建立新角色":"이어받지 않고 새 캐릭터 만들기","裂隙獎勵":"균열 보상","拿走獎勵":"보상 받기","取消":"취소","召喚隊伍":"소환 부대","請備份角色。換手機或清除瀏覽器資料後，要靠它找回角色。":"캐릭터를 백업해 두세요. 기기를 바꾸거나 브라우저 데이터를 지운 뒤 복구할 때 필요합니다.","複製存檔碼":"저장 코드 복사","稍後":"나중에","關閉":"닫기"}})</script>
 </body></html>

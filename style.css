@@ -1,16 +1,22 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{color-scheme:dark;--gold:#efcf93;--line:#8d7149;--pad:clamp(12px,2vw,26px);--l:max(var(--pad),env(safe-area-inset-left));--r:max(var(--pad),env(safe-area-inset-right));--t:max(12px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom));--size:clamp(46px,4.6vw,68px)}
 [hidden]{display:none!important}
-html,body{margin:0;position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;background:#060e14;color:#f1e1c3;font:16px system-ui,"Microsoft JhengHei",sans-serif}
+:root{--ui:system-ui;--cjk:"Microsoft JhengHei";--song:"Noto Serif TC","PMingLiU"}
+:root:lang(zh-Hans){--ui:"PingFang SC","Microsoft YaHei UI";--cjk:"Microsoft YaHei","PingFang SC";--song:"Songti SC","SimSun"}
+:root:lang(ja){--ui:"Hiragino Sans","Yu Gothic UI";--cjk:"Yu Gothic UI","Hiragino Sans";--song:"Hiragino Mincho ProN","Yu Mincho"}
+:root:lang(ko){--ui:"Apple SD Gothic Neo","Malgun Gothic";--cjk:"Malgun Gothic","Apple SD Gothic Neo";--song:"AppleMyungjo","Batang"}
+html,body{margin:0;position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;background:#060e14;color:#f1e1c3;font:16px var(--ui),var(--cjk),sans-serif}
 #world,#lobby,#hud{position:absolute;inset:0;width:100%;height:100%;user-select:none;touch-action:none}
 #lobby{display:flex;align-items:center;background:linear-gradient(90deg,#03080cf5 0%,#051018e3 24%,#06131b77 42%,transparent 66%),linear-gradient(transparent 80%,#02060988)}
 #join{margin-left:clamp(34px,10vw,210px);width:clamp(320px,28vw,470px);text-align:center;position:relative}
 .crest{width:100%;filter:drop-shadow(0 0 9px #6ff7f461)}
-.en,.sub,label,h1,header,.gold,#level{font-family:Georgia,"Noto Serif TC","PMingLiU",serif}
+.en,.sub,label,h1,header,.gold,#level{font-family:Georgia,var(--song),serif}
 .en{font-size:13px;letter-spacing:5px;color:#d7b982;margin:10px 0}
 h1{font-size:clamp(57px,5.45vw,98px);font-weight:700;letter-spacing:.11em;text-indent:.11em;line-height:1.3;margin:0;background:linear-gradient(#fff8de,#f7d694 52%,#c0884b);background-clip:text;color:transparent;filter:drop-shadow(0 3px 2px #07090b)}
+#lang{margin:0 0 14px;text-align:center}
+#lang option{color:#f1e1c3;background:#0b141b}
 .sub{letter-spacing:.24em;color:#e8d2a8;margin:10px 0 clamp(26px,6vh,68px)}
-#playMode{width:100%;padding:8px;font:inherit;color:inherit;background:#060e14e8;border:1px solid #816c4a}
+#playMode,#lang{width:100%;padding:8px;font:inherit;color:inherit;background:#060e14e8;border:1px solid #816c4a}
 label{display:block;text-align:left;letter-spacing:.12em;margin-bottom:9px;color:var(--gold)}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:none;padding:0;background:none;border:0;user-select:none}
@@ -65,7 +71,7 @@ article small{display:block;color:#c2b492}
  border:3px double #ac9263;box-shadow:0 0 0 2px #171510,inset 0 0 12px 2px #050608,0 4px 12px #0009;
  border-radius:3px
 }
-#hud>*{font-family:Georgia,"PMingLiU",serif}
+#hud>*{font-family:Georgia,var(--song),serif}
 #hud aside{pointer-events:auto;position:absolute;top:55px;max-height:calc(100% - var(--bar) - 74px);overflow:auto;z-index:6;min-width:300px;padding:8px 14px 16px;touch-action:pan-y}
 #sheet{left:var(--l)}
 aside header{padding:0 0 0 4px;font-size:18px}
@@ -114,7 +120,7 @@ aside footer{border-top:1px solid #9a8056;color:#efdb92;text-align:center;margin
 #tools{right:var(--r);top:var(--t)}
 #map{top:calc(var(--t) + 74px);padding:3px;opacity:.85;cursor:pointer}
 #mini{width:135px}
-#place{right:var(--r);top:calc(var(--t) + 228px);text-align:right;letter-spacing:1px;font:bold 15px Georgia,"Microsoft JhengHei",sans-serif;color:#ffe7ae;text-shadow:1px 1px 2px #000,-1px -1px 2px #000,0 0 4px #000}
+#place{right:var(--r);top:calc(var(--t) + 228px);text-align:right;letter-spacing:1px;font:bold 15px Georgia,var(--cjk),sans-serif;color:#ffe7ae;text-shadow:1px 1px 2px #000,-1px -1px 2px #000,0 0 4px #000}
 #place.safe{color:#83e4ff}
 #petbar{top:var(--t);left:var(--l)}
 #buffs{left:var(--l);top:calc(var(--t) + 114px);color:#d4ffbe;text-shadow:1px 1px 2px #000}
@@ -134,7 +140,7 @@ aside footer{border-top:1px solid #9a8056;color:#efdb92;text-align:center;margin
 .mate.gone{background:#2a2622}.mate.gone img{filter:grayscale(1) brightness(.5)}
 .mate.gone:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;font:bold 20px Georgia;color:#ffe2a0;text-shadow:0 0 4px #000}
 .mate.aim{outline:2px solid #7dffc0;outline-offset:1px}
-.mate em{position:absolute;right:-3px;bottom:-3px;min-width:16px;border-radius:8px;background:#0b0f12e0;color:#ffe2a0;font:bold 11px/16px "Microsoft JhengHei",sans-serif}
+.mate em{position:absolute;right:-3px;bottom:-3px;min-width:16px;border-radius:8px;background:#0b0f12e0;color:#ffe2a0;font:bold 11px/16px var(--cjk),sans-serif}
 .mate em:empty{display:none}
 #toast{top:16%}
 @media(pointer:coarse),(max-width:1000px){
@@ -293,7 +299,7 @@ label{display:none}.gold{padding:8px 0;margin-top:9px}
 #petbar button{min-width:44px}
 #hud>#backup{left:var(--l);top:calc(var(--t) + 96px);width:290px;padding:6px 12px 10px;z-index:5;pointer-events:auto;font-size:14px;line-height:1.5}
 #backup span{display:block;margin-bottom:6px}
-#backup button{min-height:44px;padding:0 12px;margin-right:8px;border:1px solid #786342;background:#1e211e;color:#f6d99c}
+#backup button{min-height:44px;padding:0 12px;margin:4px 8px 0 0;border:1px solid #786342;background:#1e211e;color:#f6d99c}
 #hint:has(~ #backup:not([hidden])){display:none}
 @media(max-width:690px),(max-width:700px) and (orientation:portrait){
  #hint{top:calc(var(--t) + 130px)}
@@ -312,7 +318,7 @@ label{display:none}.gold{padding:8px 0;margin-top:9px}
 #spells .shut img{filter:grayscale(1) brightness(.32)}
 #spells .shut:after{content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='20'%3E%3Cpath d='M5 9V6a4 4 0 0 1 8 0v3' fill='none' stroke='%23d8c9a4' stroke-width='2'/%3E%3Crect x='3' y='9' width='12' height='9' rx='1.5' fill='%23d8c9a4'/%3E%3C/svg%3E");position:absolute;inset:0;display:grid;place-items:center;color:#d9c08c;font-size:14px;text-shadow:0 1px 3px #000}
 #spells .aiming{outline:3px solid #ffe28a;outline-offset:-1px;box-shadow:0 0 16px #ffcf5a;z-index:1}
-#spells .strike:after{content:'擊';position:absolute;left:3px;bottom:3px;width:17px;height:17px;border-radius:50%;background:#a63c22;color:#fff3d0;font:bold 11px/17px "Microsoft JhengHei",sans-serif;box-shadow:0 0 4px #000}
+#spells .strike:after{content:'⚔\fe0e';position:absolute;left:3px;bottom:3px;width:17px;height:17px;border-radius:50%;background:#a63c22;color:#fff3d0;font:bold 11px/17px var(--cjk),sans-serif;box-shadow:0 0 4px #000}
 #spells .vacant{background:#0b0f12b8;border:1px dashed #8a7550;box-shadow:inset 0 0 9px #000}
 #spells .vacant:after{content:'+';color:#8a7550;font-size:20px}
 #spells [data-aim=ground]:before,#spells [data-aim=ally]:before{position:absolute;right:4px;top:3px;z-index:1;color:#fff0c0;font:bold 12px/1 sans-serif;text-shadow:0 0 3px #000,0 0 3px #000}
@@ -440,14 +446,18 @@ label{display:none}.gold{padding:8px 0;margin-top:9px}
 #content button.wide{display:block;width:100%;margin:8px 0 2px}
 
 html[lang=en] .en{display:none}
+html[lang=en] #petbar button:not(.slot){padding:5px 0;font-size:14px}
 html[lang=en] h1{font-size:clamp(26px,3.4vw,44px);letter-spacing:.04em}
+html[lang=ja] h1,html[lang=ko] h1{font-size:clamp(32px,3.6vw,50px);letter-spacing:.02em;text-indent:0;white-space:nowrap}
+html[lang=ko] #content,html[lang=ko] #backup{word-break:keep-all}
+#content select{min-height:44px;padding:0 12px;color:inherit;background:#0b141b;border:1px solid #786342;font:inherit}
 
 /* The quest list and the words of the sworn. */
 #quest{position:absolute;top:calc(var(--t) + 70px);right:calc(var(--r) + 164px);width:44px;height:44px;pointer-events:auto;z-index:4}
 #quest.fresh{box-shadow:0 0 0 2px #ffe2a0,0 0 16px #ffc65c;animation:questGlow 1.6s ease-in-out infinite alternate}
 @keyframes questGlow{to{box-shadow:0 0 0 2px #ffe2a0,0 0 26px #ffc65c}}
 @media(prefers-reduced-motion:reduce){#quest.fresh{animation:none}}
-#speech{position:absolute;left:50%;bottom:calc(var(--b) + var(--size) + 74px);transform:translateX(-50%);width:max-content;max-width:min(560px,64vw);text-align:center;pointer-events:none;z-index:6;padding:8px 26px;background:linear-gradient(90deg,#0000,#07090de0 18%,#07090de0 82%,#0000);color:#f3ead4;font:17px/1.6 Georgia,"Noto Serif TC","PMingLiU",serif;text-shadow:0 1px 3px #000}
+#speech{position:absolute;left:50%;bottom:calc(var(--b) + var(--size) + 74px);transform:translateX(-50%);width:max-content;max-width:min(560px,64vw);text-align:center;pointer-events:none;z-index:6;padding:8px 26px;background:linear-gradient(90deg,#0000,#07090de0 18%,#07090de0 82%,#0000);color:#f3ead4;font:17px/1.6 Georgia,var(--song),serif;text-shadow:0 1px 3px #000}
 #speech[hidden]{display:none}
 #quest.need::after{content:'!';position:absolute;right:-7px;top:-8px;width:21px;height:21px;border-radius:50%;background:#c8321f;color:#fff;font:bold 15px/21px Georgia,serif;text-align:center;box-shadow:0 0 10px #ff5a3c}
 @media(max-height:460px) and (orientation:landscape){#speech{bottom:calc(var(--b) + 112px);max-width:56vw;padding:4px 22px;font-size:15px;line-height:1.45}#hud #speech b{display:inline;margin-right:.7em}#hud.quiet #enemy{left:var(--l);top:calc(var(--t) + 84px);transform:none;max-width:34vw}}

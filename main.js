@@ -24,7 +24,8 @@ import {createAtlas,arrow,pathway} from './atlas.js';
 import {LANDS,landOf,setLand,stormy,STORM} from './lands.js';
 import {sceneOf} from './score.js';
 const $=id=>document.getElementById(id);
-const data=await fetch('data.json').then(r=>r.json());
+// Each language has its own copy of these beside this file.
+const HERE=import.meta.url,data=await fetch(new URL('data.json',HERE)).then(r=>r.json());
 const npcs=[],hunt=new Hunt(),fx=createFX();
 let motion,atlas,renderer;
 // data.json carries the home map. Every other map is a file of its own, read on the way there,
@@ -33,7 +34,7 @@ const MAP=['id','map','look','spawn','spawns','npcs','destinations','stones','fi
 const home=Object.fromEntries(MAP.map(k=>[k,data[k]]));home.id='home';
 async function readMap(id){
  if(id==='home')return home;
- const res=await fetch('map-'+id+'.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)}).catch(()=>null);
+ const res=await fetch(new URL('map-'+id+'.json',HERE),{cache:'no-cache',signal:AbortSignal.timeout(15000)}).catch(()=>null);
  if(!res?.ok)throw Error('地圖讀取失敗，請檢查網路');
  return res.json().catch(()=>{throw Error('地圖讀取失敗，請檢查網路')});
 }
@@ -1236,6 +1237,7 @@ function panel(which,firstTab='items'){
    btn('複製存檔碼',async()=>{await copyCode();txt('heading','已複製存檔碼')});
   }
   if(!store)btn('分享遊戲網址',async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname);txt('heading','已複製遊戲網址')}catch{prompt('遊戲網址',location.origin+location.pathname)}});
+  if(window.mageLanguages){el('p','Language');window.mageLanguages(el('select','')).setAttribute('aria-label','Language')}
   el('p','音量');
   const vol=el('input','');vol.type='range';vol.min=0;vol.max=100;vol.value=storage.get('volume')||'65';
   vol.oninput=()=>{fx.volume(+vol.value/100);storage.set('volume',vol.value)};

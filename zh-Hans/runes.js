@@ -1,0 +1,82 @@
+// Runes change what a spell does. One rune per spell, one spell per rune. The boons of a
+// trial use the same effects, but on every spell at once and only until the trial ends.
+// Shared by the world rules and the spell book. No imports: the build inlines this file.
+const STRIKING=['light','fire','ice','siphon','root','chain','blaze','frost','meteor','venom','nova'],CARING=['heal','mend','aegis'];
+// A pool of poison burns every second, so nothing may spread from it.
+const SPREADING=STRIKING.filter(k=>k!=='venom');
+export const RUNES={split:SPREADING,burst:SPREADING,frost:STRIKING,leech:STRIKING,hunter:STRIKING,
+  swift:[...STRIKING,...CARING],thrift:[...STRIKING,...CARING],echo:[...STRIKING,'heal','mend']};
+// Those marked single do nothing more the second time and are offered once.
+export const BOONS={
+  split:{name:'裂光',desc:'攻击法术裂出两道小光',icon:'rune.split',single:true},
+  burst:{name:'炸开',desc:'命中时伤到旁边一圈',icon:'rune.burst',single:true},
+  frost:{name:'寒意',desc:'打中的敌人走慢 2 秒',icon:'rune.frost',single:true},
+  leech:{name:'饮光',desc:'造成伤害会回复生命',icon:'rune.leech',single:true},
+  echo:{name:'余音',desc:'两成机会免费再放一次',icon:'rune.echo',single:true},
+  swift:{name:'疾念',desc:'法术冷却缩短四分之一',icon:'rune.swift'},
+  thrift:{name:'静水',desc:'法术魔力消耗少三成五',icon:'rune.thrift'},
+  power:{name:'炽心',desc:'法术伤害加两成',icon:'fire'},
+  rage:{name:'残烛',desc:'生命低于一半，伤害加五成',icon:'meteor',single:true},
+  harvest:{name:'收魂',desc:'每击倒一只回复 8 魔力',icon:'siphon'},
+  skin:{name:'石肤',desc:'受到的伤害少两成',icon:'aegis'},
+  herd:{name:'群兽',desc:'召唤怪物伤害加四成',icon:'summon'},
+  dance:{name:'轻步',desc:'闪避的冷却减半',icon:'dodge',single:true},
+  flare:{name:'回光',desc:'惊险闪过时炸伤身旁敌人',icon:'nova',single:true}
+};
+export const fits=(data,r,k)=>Object.hasOwn(RUNES,r)&&RUNES[r].includes(k);
+const boonCount=(p,b)=>(p.boons||[]).reduce((n,k)=>n+(k===b),0);
+// How many times an effect acts on a spell: once for its rune, once for each boon.
+const effect=(p,k,r)=>RUNES[r].includes(k)?(p.sockets?.[k]===r)+boonCount(p,r):0;
+export const effects=(p,k)=>new Set(Object.keys(RUNES).filter(r=>effect(p,k,r)));
+// Repairs what a save brought: p.runes is a list of keys, p.sockets is {spell:rune}.
+export function normRunes(data,p){
+  p.runes=[...new Set(Array.isArray(p.runes)?p.runes:[])].filter(r=>typeof r==='string'&&Object.hasOwn(RUNES,r));
+  const kept={},old=p.sockets&&typeof p.sockets==='object'&&!Array.isArray(p.sockets)?Object.entries(p.sockets):[];
+  for(const [k,r] of old)if(p.runes.includes(r)&&fits(data,r,k)&&!Object.values(kept).includes(r))kept[k]=r;
+  p.sockets=kept;
+}
+// Puts a rune on a spell, or takes it off with rune null. Returns the reason when it cannot.
+export function socket(data,p,k,r){
+  if(p.casting)return '施法中不能换符文';
+  if(r===null){delete p.sockets[k];return ''}
+  if(!p.runes.includes(r))return '还没有这颗符文';
+  if(!fits(data,r,k))return '这个法术装不了这颗符文';
+  for(const o of Object.keys(p.sockets))if(p.sockets[o]===r)delete p.sockets[o];
+  p.sockets[k]=r;return '';
+}
+export const castCost=(p,k,mp)=>{const n=effect(p,k,'thrift');return n?Math.max(1,Math.round(mp*.65**n)):mp};
+export const castCool=(p,k,cd)=>Math.round(cd*.75**effect(p,k,'swift'));
+// When a spell leaves the staff. True lets it happen once more a moment later, for free.
+export const onCast=(w,p,k)=>effect(p,k,'echo')>0&&w.random()<.2;
+// Multiplies the damage of a spell on this monster, before armour.
+export function strikeForce(p,m,k){
+  let force=1+.2*boonCount(p,'power');
+  if(p.hp<p.maxHp/2&&boonCount(p,'rage'))force*=1.5;
+  if((m.elite||m.kind==='boss')&&effect(p,k,'hunter'))force*=1.2;
+  return force;
+}
+const awake=o=>o.hp>0&&(o.kind!=='slime'||o.aggro);
+const others=(w,at,m,r)=>[...w.monsters.values()].filter(o=>o!==m&&awake(o)&&Math.max(Math.abs(o.x-at.x),Math.abs(o.y-at.y))<=r&&w.sees(at,o));
+// Whoever is hurt in passing knows who did it.
+const strikeToo=(w,p,o,...how)=>{if(o.kind!=='boss')o.aggro=p.id;w.hit(p,o,...how)};
+// After a spell of the mage has struck. m keeps its place even when it has just fallen.
+export function onStrike(w,p,m,k,amount){
+  if(!STRIKING.includes(k)||!(amount>0))return;
+  if(effect(p,k,'frost'))m.slowUntil=Math.max(m.slowUntil||0,w.time+2000);
+  if(effect(p,k,'leech'))p.hp=Math.min(p.maxHp,p.hp+Math.min(8,Math.floor(amount*.12)));
+  const split=effect(p,k,'split'),burst=effect(p,k,'burst'),cast=k+'@'+w.time;
+  // A spell that strikes many at once spreads only from the first of them.
+  if(!split&&!burst||p.spread===cast)return;
+  p.spread=cast;
+  const from={side:true,fromX:m.x,fromY:m.y},far=o=>Math.hypot(o.x-m.x,o.y-m.y);
+  if(split)for(const o of others(w,m,m,2).sort((a,b)=>far(a)-far(b)).slice(0,2))strikeToo(w,p,o,'light',amount*.4,from);
+  if(burst)for(const o of others(w,m,m,1))strikeToo(w,p,o,'fire',amount*.35,from);
+}
+// What only the boons of a trial do.
+export const boonGuard=p=>.8**boonCount(p,'skin');
+export const boonDash=(p,cd)=>boonCount(p,'dance')?cd/2:cd;
+export const boonHerd=p=>1+.4*boonCount(p,'herd');
+export function boonFall(p){p.mp=Math.min(p.maxMp,p.mp+8*boonCount(p,'harvest'))}
+export function boonGraze(w,p,damage){
+  if(boonCount(p,'flare'))for(const o of others(w,p,null,2))strikeToo(w,p,o,'fire',damage,{side:true,fromX:p.x,fromY:p.y});
+}

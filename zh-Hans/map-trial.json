@@ -1,0 +1,338 @@
+{
+ "id": "trial",
+ "name": "试炼场",
+ "land": "castle",
+ "map": [
+  "########################################",
+  "########################################",
+  "########################################",
+  "#####.....#####################.....####",
+  "#####.....#####################.....####",
+  "#####.....#####################.....####",
+  "#####...............................####",
+  "#####...............................####",
+  "########.........................#######",
+  "########.........................#######",
+  "########.....#.............#.....#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.....#.............#.....#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.....#.............#.....#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.........................#######",
+  "########.....#.............#.....#######",
+  "########.........................#######",
+  "########.........................#######",
+  "#####...............................####",
+  "#####...............................####",
+  "#####.....#########...#########.....####",
+  "#####.....#########...#########.....####",
+  "#####.....#########sss#########.....####",
+  "###################sss##################",
+  "###################sss##################",
+  "########################################",
+  "########################################",
+  "########################################",
+  "########################################"
+ ],
+ "look": [
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc",
+  "cccccccccccccccccccccccccccccccccccccccc"
+ ],
+ "spawn": {
+  "x": 20,
+  "y": 34
+ },
+ "spawns": [],
+ "npcs": [],
+ "destinations": [],
+ "stones": [],
+ "fires": [
+  {
+   "x": 6,
+   "y": 4
+  },
+  {
+   "x": 34,
+   "y": 4
+  },
+  {
+   "x": 6,
+   "y": 32
+  },
+  {
+   "x": 34,
+   "y": 32
+  },
+  {
+   "x": 17,
+   "y": 30
+  },
+  {
+   "x": 23,
+   "y": 30
+  }
+ ],
+ "tents": [],
+ "roads": [],
+ "decor": [
+  [
+   "shrine",
+   20,
+   6
+  ],
+  [
+   "candles",
+   19,
+   6
+  ],
+  [
+   "candles",
+   21,
+   6
+  ],
+  [
+   "candles",
+   19,
+   7
+  ],
+  [
+   "candles",
+   21,
+   7
+  ],
+  [
+   "statue",
+   17,
+   6,
+   0
+  ],
+  [
+   "statue",
+   23,
+   6,
+   1
+  ],
+  [
+   "standard",
+   14,
+   6,
+   0
+  ],
+  [
+   "standard",
+   26,
+   6,
+   1
+  ],
+  [
+   "bench",
+   8,
+   12
+  ],
+  [
+   "rack",
+   8,
+   15
+  ],
+  [
+   "rack",
+   8,
+   21
+  ],
+  [
+   "bench",
+   8,
+   24
+  ],
+  [
+   "bench",
+   32,
+   12
+  ],
+  [
+   "rack",
+   32,
+   15
+  ],
+  [
+   "rack",
+   32,
+   21
+  ],
+  [
+   "bench",
+   32,
+   24
+  ],
+  [
+   "menhir",
+   5,
+   3,
+   0
+  ],
+  [
+   "statue",
+   8,
+   3,
+   2
+  ],
+  [
+   "candles",
+   5,
+   5
+  ],
+  [
+   "menhir",
+   35,
+   3,
+   1
+  ],
+  [
+   "statue",
+   32,
+   3,
+   3
+  ],
+  [
+   "candles",
+   35,
+   5
+  ],
+  [
+   "bell",
+   5,
+   33
+  ],
+  [
+   "candles",
+   5,
+   31
+  ],
+  [
+   "standard",
+   8,
+   33,
+   2
+  ],
+  [
+   "menhir",
+   35,
+   33,
+   2
+  ],
+  [
+   "candles",
+   35,
+   31
+  ],
+  [
+   "standard",
+   32,
+   33,
+   3
+  ],
+  [
+   "candles",
+   19,
+   32
+  ],
+  [
+   "candles",
+   21,
+   32
+  ]
+ ],
+ "places": [
+  {
+   "name": "试炼场",
+   "x": 20,
+   "y": 18,
+   "big": true
+  }
+ ],
+ "gates": [
+  [
+   20,
+   31
+  ],
+  [
+   20,
+   8
+  ]
+ ],
+ "banners": [
+  [
+   15,
+   6
+  ],
+  [
+   25,
+   6
+  ],
+  [
+   8,
+   18
+  ],
+  [
+   32,
+   18
+  ],
+  [
+   18,
+   30
+  ],
+  [
+   22,
+   30
+  ]
+ ],
+ "clear": []
+}
