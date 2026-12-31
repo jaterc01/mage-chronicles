@@ -120,12 +120,12 @@ export function createFX() {
         if (type==='rise') continue
         const when=type==='drain'?0:e.type==='blast'&&type!=='meteor'?.12:delay/1000
         if (type==='cast') {
-          audio.sample({type:'charge'},0,1,here)||audio.play(type)
+          audio.sample({type:'charge',skill:e.skill},0,1,here)||audio.play(type)
           if (e.skill==='turn'||e.skill==='meteor') audio.sample({type:'cast',skill:e.skill},0,.7,here)
         } else {
           // The fall of the enemy has its own event, so the blow leaves it out.
           const hit=type==='hurt'&&e.target!==meId
-          audio.sample({type:hit?'attack':type==='hurt'&&e.source===e.target?'poison':e.type,big:e.big,skill:e.skill,kind:hit?'pet':e.kind,elite:e.elite,by:e.by,item:e.item,look:e.look},when,pet||hit?.45:e.hop?.6:group&&type==='heal'?.35:1,there)||audio.play(spells.kin[type]||type,e.item,when)
+          audio.sample({type:hit?'attack':type==='hurt'&&e.source===e.target?'poison':e.type,big:e.big,skill:e.skill,kind:hit?'pet':e.kind,elite:e.elite,by:e.by,item:e.item,look:e.look,heavy:e.heavy&&!pet,hop:e.hop},when,pet||hit?.45:e.hop?.6:group&&type==='heal'?.35:1,there)||audio.play(spells.kin[type]||type,e.item,when)
           if (e.heavy) audio.thump(when)
           if (type==='level'&&e.target===meId) audio.score?.rest(2.2)
           // A rare find rings out by itself once it has landed.

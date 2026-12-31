@@ -1251,6 +1251,8 @@ function panel(which,firstTab='items'){
   el('small','数字键或 F1–F12 使用技能栏，[ ] 换页，M 开法术笔记，N 开世界地图。Q／R／F 喝红、蓝露与疾风露。C 召唤，V 召唤队伍，E 拾取，Tab 换目标，空格键敲杖，H 开关说明文字。').className='more';
   el('small','点法术后光标会变成准星，再点敌人、队友或地面施放。右键或 Esc 取消，再按一次同一个法术会自动选目标。').className='more';
   el('small','手机点法术后再点目标，按住杖形按钮近战。点召唤怪物的头像打开队伍，点旁边文字切换全队命令。').className='more';
+  // One of the sound packs asks to be named, together with its licence and that it was changed.
+  const credit=el('details','');credit.className='credits';credit.innerHTML='<summary>Credits</summary>Some spell sounds: <a href="https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1" target="_blank" rel="noopener">Fantasy SFX Pack Vol 1</a> by JC Sounds, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, edited and mixed.'
  }
  if(!dialog.open)dialog.showModal();
 }

@@ -1251,6 +1251,8 @@ function panel(which,firstTab='items'){
   el('small','Number keys or F1–F12 use the skill bar, [ ] change page, M spells, N world map. Q / R / F drink red, blue and swift dew. C summon, V squad orders, E pick up, Tab next target, Space Staff Strike, H tips.').className='more';
   el('small','After choosing a spell, the pointer becomes a sight: click an enemy, a friend or the ground. Right-click or Esc cancels. Press the same spell again to aim by itself.').className='more';
   el('small','On a phone, tap a spell, then its target. Hold the staff button to strike. Tap a summon\'s portrait to open the squad, or the text beside it to change orders.').className='more';
+  // One of the sound packs asks to be named, together with its licence and that it was changed.
+  const credit=el('details','');credit.className='credits';credit.innerHTML='<summary>Credits</summary>Some spell sounds: <a href="https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1" target="_blank" rel="noopener">Fantasy SFX Pack Vol 1</a> by JC Sounds, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, edited and mixed.'
  }
  if(!dialog.open)dialog.showModal();
 }

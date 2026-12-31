@@ -1251,6 +1251,8 @@ function panel(which,firstTab='items'){
   el('small','数字キーか F1–F12 でスキルバー、[ ] でページ切り替え、M で魔法ノート、N でワールドマップ。Q／R／F で赤・青・疾風の露。C で召喚、V で召喚隊、E で拾う、Tab で標的切り替え、スペースで杖打ち、H で説明表示の切り替え。').className='more';
   el('small','魔法を選ぶとカーソルが照準になります。敵・仲間・地面をクリックして使います。右クリックか Esc で取り消し、同じ魔法をもう一度押すと自動で狙います。').className='more';
   el('small','スマートフォンでは魔法をタップしてから標的をタップ。杖のボタンを長押しで近接攻撃。召喚獣の顔をタップすると隊を開き、横の文字で全隊の命令を切り替えます。').className='more';
+  // One of the sound packs asks to be named, together with its licence and that it was changed.
+  const credit=el('details','');credit.className='credits';credit.innerHTML='<summary>Credits</summary>Some spell sounds: <a href="https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1" target="_blank" rel="noopener">Fantasy SFX Pack Vol 1</a> by JC Sounds, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, edited and mixed.'
  }
  if(!dialog.open)dialog.showModal();
 }

@@ -1251,6 +1251,8 @@ function panel(which,firstTab='items'){
   el('small','숫자 키나 F1–F12로 기술 바, [ ]로 페이지 전환, M 마법 노트, N 세계 지도. Q / R / F로 붉은·푸른·질풍 이슬. C 소환, V 소환 부대, E 줍기, Tab 대상 전환, 스페이스 지팡이 타격, H 도움말 켜고 끄기.').className='more';
   el('small','마법을 고르면 커서가 조준점으로 바뀝니다. 적, 동료, 땅을 눌러 시전하세요. 오른쪽 클릭이나 Esc로 취소하고, 같은 마법을 한 번 더 누르면 자동으로 겨냥합니다.').className='more';
   el('small','휴대전화에서는 마법을 누른 뒤 대상을 누르세요. 지팡이 버튼을 길게 누르면 근접 공격을 합니다. 소환수 얼굴을 누르면 부대가 열리고, 옆 글자를 누르면 명령이 바뀝니다.').className='more';
+  // One of the sound packs asks to be named, together with its licence and that it was changed.
+  const credit=el('details','');credit.className='credits';credit.innerHTML='<summary>Credits</summary>Some spell sounds: <a href="https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1" target="_blank" rel="noopener">Fantasy SFX Pack Vol 1</a> by JC Sounds, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, edited and mixed.'
  }
  if(!dialog.open)dialog.showModal();
 }

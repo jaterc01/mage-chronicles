@@ -517,3 +517,4 @@ html[lang=ko] #content,html[lang=ko] #backup{word-break:keep-all}
 @media(pointer:coarse),(max-width:1000px){#combat [data-k=dodge]{width:58px;height:58px}}
 @media(max-width:700px) and (orientation:portrait){#combat [data-k=pick]{position:absolute;right:124px;bottom:78px}}
 @media(pointer:coarse) and (min-width:701px),(max-width:1000px) and (min-width:701px){#petbar{right:calc(var(--r) + 309px)}}
+.credits{margin-top:14px;font-size:12px;line-height:1.6;opacity:.75}.credits summary{cursor:pointer;padding:10px 0}.credits a{color:inherit}
